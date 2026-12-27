@@ -11,10 +11,10 @@ final class ChannelReach {
     static void check(GameTestHelper h,long seed,int x,int z) {
         var reg=h.getLevel().registryAccess();
         var sampler=RandomState.create(reg.asGetterLookup(),NoiseGeneratorSettings.LARGE_BIOMES,seed).sampler();
-        byte[] levels=new byte[WIDTH*WIDTH];
+        short[] levels=new short[WIDTH*WIDTH];
         var grids=new Landform[64*64];
         int[] queue=new int[WIDTH*WIDTH];
-        for(int limit:new int[]{101,1}) {
+        for(int limit:new int[]{Integer.MAX_VALUE,1}) {
             int head=0,tail=1,max=0;
             boolean clipped=false;
             var seen=new java.util.BitSet(levels.length);
@@ -22,7 +22,7 @@ final class ChannelReach {
             seen.set(CENTER);
             var source=Landform.shape(Landform.single(sampler,x,z),75,62);
             h.assertTrue(source.channel(),"not a channel");
-            levels[CENTER]=(byte)source.water();
+            levels[CENTER]=(short)source.water();
             while(head<tail) {
                 int i=queue[head++],dx=i%WIDTH-512,dz=i/WIDTH-512;
                 max=Math.max(max,dx*dx+dz*dz);
@@ -37,7 +37,7 @@ final class ChannelReach {
                         int a=j%WIDTH,b=j/WIDTH,k=(a>>4)+(b>>4)*64;
                         if(grids[k]==null) grids[k]=new Landform(sampler,x-512+(a&~15),z-512+(b&~15));
                         var shape=Landform.shape(grids[k].at(a&15,b&15),75,62);
-                        levels[j]=(byte)(shape.channel()?shape.water():-1);
+                        levels[j]=(short)(shape.channel()?shape.water():-1);
                     }
                     if(levels[j]>0 && Math.abs(levels[j]-levels[i])<=limit) {
                         queue[tail++]=j;

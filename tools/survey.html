@@ -14,30 +14,34 @@ p{color:#bed0ce}output{display:block;font-variant-numeric:tabular-nums}
 <section>
 <article><h2>大きなバイオーム　16.38 km</h2><canvas width="128" height="128"></canvas></article>
 <article><h2>Strata　16.38 km</h2><canvas width="128" height="128"></canvas></article>
-<article><h2>河道のつながり　1.02 km</h2><canvas width="256" height="256"></canvas></article>
+<article><h2>河道のつながり　1.02 km</h2><canvas width="1024" height="1024"></canvas></article>
 </section>
 <output></output>
-<p>広域図は128 m間隔。青は海面より低い地盤、緑から白は高地。赤い枠は拡大範囲。河道図は4 m間隔で、水色は中心から水面差1 m以内の隣接点をたどれる範囲、橙は大きな段差を許すとつながる部分、灰青は別の水域。</p>
+<p>広域図は128 m間隔。青は海面より低い地盤、緑から白は高地。赤い枠は拡大範囲。河道図は1 m間隔で、水色は中心から水面差1 m以内の隣接点をたどれる範囲、橙は大きな段差を許すとつながる部分、灰青は別の水域。</p>
 <h3>地形と水系</h3><div id="summary"></div>
 <h3>チャンク生成時間　シード42</h3><div id="timing"></div>
-<p>構造物・装飾・流体更新を含まない地形の推定。海域は Strata が海底処理を選んだ地点。河道は中心から上下左右に接続を調べ、直線距離の最大値を表示する。航行の可否や流向は判定しない。測定は予熱後の28組で、バイオーム作成から表面処理まで。実プレイ時のMSPTとは異なる。</p>
+<p>構造物・装飾・流体更新を含まない地形の推定。海域は Strata が海底処理を選んだ地点。河道は中心から上下左右に接続を調べ、直線距離の最大値を表示する。航行の可否や流向は判定しない。調査範囲の端で探索を打ち切る。測定は予熱後の28組で、バイオーム作成から表面処理まで。実プレイ時のMSPTとは異なる。</p>
 <script>
 const data=/*DATA*/,times=/*TIMES*/,select=document.querySelector('select'),out=document.querySelector('output');
 const height=y=>y<0?'#102e5b':y<23?'#155083':y<48?'#257da9':y<62?'#68b8c7':y<66?'#e3dbac':y<78?'#97b46e':y<94?'#518865':y<115?'#365e4c':y<140?'#887458':y<170?'#baa68e':'#fffaf1';
 function draw(){
  const d=data[select.selectedIndex],s=d.stats;
+ d.water=new Int16Array(1024*1024);d.group=new Uint8Array(1024*1024);
+ for(const [i,y,g] of d.channels){d.water[i]=y;d.group[i]=g}
  document.querySelectorAll('canvas').forEach((c,k)=>{
   const n=c.width,g=c.getContext('2d'),a=[d.base,d.floor,d.water][k];
+  g.fillStyle='#233238';g.fillRect(0,0,n,n);
   a.forEach((y,i)=>{
+   if(k===2 && !y)return;
    g.fillStyle=k<2?height(y):!y?'#233238':['#527183','#ff9a54','#58dfec'][d.group[i]];
    g.fillRect(i%n,Math.floor(i/n),1,1);
   });
   g.strokeStyle='#ee5144';
-  if(k<2)g.strokeRect(60+s.x/128,60+s.z/128,8,8);else g.strokeRect(126,126,5,5);
+  if(k<2)g.strokeRect(60+s.x/128,60+s.z/128,8,8);else g.strokeRect(504,504,17,17);
   c.onpointerdown=e=>{
    const b=c.getBoundingClientRect(),ix=Math.min(n-1,Math.floor(n*(e.clientX-b.left)/b.width)),iz=Math.min(n-1,Math.floor(n*(e.clientY-b.top)/b.height)),i=ix+n*iz;
    out.textContent=k<2?'X '+(ix-64)*128+'　Z '+(iz-64)*128+'　地盤 Y '+d.base[i]+' → '+d.floor[i]+'　'+['通常','海','山稜','岸','川','湖','渓谷'][d.kinds[i]]:
-    'X '+(s.x+(ix-128)*4)+'　Z '+(s.z+(iz-128)*4)+(a[i]?'　水面 Y '+a[i]:'　河道外');
+    'X '+(s.x+(ix-512))+'　Z '+(s.z+(iz-512))+(a[i]?'　水面 Y '+a[i]:'　河道外');
   };
  });
  out.textContent='河道図の中心　X '+s.x+'　Z '+s.z;

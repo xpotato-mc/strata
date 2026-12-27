@@ -63,19 +63,24 @@ def span(mask, n):
 
 def survey(seed):
     rows = grid(seed, 128, 128)
-    fine = grid(f'{seed}-channel', 256, 4)
+    cx, cz = min(((int(r['x']), int(r['z'])) for r in rows if r['kind']=='RIVER'),
+                 key=lambda p: p[0]**2+p[1]**2)
     base = [int(r['base']) for r in rows]
     floor = [int(r['floor']) for r in rows]
     sea = [r['kind'] == 'SEA' for r in rows]
-    water = [int(r['water']) for r in fine]
-    center = 128*256+128
+    water = [0]*(1024*1024)
+    for r in read(f'{seed}-channel'):
+        x, z = int(r['x'])-cx+512, int(r['z'])-cz+512
+        assert 0 <= x < 1024 and 0 <= z < 1024 and not water[x+1024*z]
+        water[x+1024*z] = int(r['water'])
+    center = 512*1024+512
     assert water[center]
-    connected = component(water, center, 256, 999)
-    gentle = component(water, center, 256, 1)
+    connected = component(water, center, 1024, 999)
+    gentle = component(water, center, 1024, 1)
     assert gentle <= connected
-    drops = [abs(water[a]-water[b]) for a, b in edges(256) if a in connected and b in connected]
+    drops = [abs(water[a]-water[b]) for a, b in edges(1024) if a in connected and b in connected]
     def reach(group):
-        return round(max(math.hypot(i%256-128, i//256-128) for i in group)*4)
+        return round(max(math.hypot(i%1024-512, i//1024-512) for i in group))
     def relief(heights):
         return percentile([abs(heights[a]-heights[b]) for a, b in edges(128)
                            if min(heights[a],heights[b]) >= 63], .95)
@@ -84,13 +89,13 @@ def survey(seed):
                  deep_strata=sum(ok and h<=22 for ok,h in zip(sea,floor)),
                  peak_base=max(base), peak_strata=max(floor),
                  relief95_base=relief(base), relief95_strata=relief(floor),
-                 x=int(fine[center]['x']), z=int(fine[center]['z']),
+                 x=cx, z=cz,
                  cells=len(connected), gentle=len(gentle), reach_m=reach(connected),
                  gentle_m=reach(gentle), step3=sum(d>=3 for d in drops), max_step=max(drops,default=0))
     print(stats)
-    return dict(stats=stats,base=base,floor=floor,water=water,
+    return dict(stats=stats,base=base,floor=floor,
                 kinds=['BASE SEA RIDGE BANK RIVER LAKE GORGE'.split().index(r['kind']) for r in rows],
-                group=[2 if i in gentle else 1 if i in connected else 0 for i in range(len(water))])
+                channels=[[i,y,2 if i in gentle else 1 if i in connected else 0] for i,y in enumerate(water) if y])
 
 
 data = [survey(s) for s in (42,-731,20261227)]

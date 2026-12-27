@@ -49,9 +49,12 @@ final class TerrainSurvey {
                 // Channel membership and stage do not use the input ground height.
                 try(var file=Files.newBufferedWriter(dir.resolve(seed+"-channel.csv"))) {
                     file.write("x,z,water\n");
-                    for(int z=cz-512;z<cz+512;z+=4) for(int x=cx-512;x<cx+512;x+=4) {
-                        var s=Landform.shape(Landform.Point.sample(state.sampler(),x,z),75,62);
-                        file.write(x+","+z+","+(s.channel()?s.water():0)+"\n");
+                    for(int z=cz-512;z<cz+512;z+=16) for(int x=cx-512;x<cx+512;x+=16) {
+                        var grid=new Landform(state.sampler(),x,z);
+                        for(int b=0;b<16;b++) for(int a=0;a<16;a++) {
+                            var s=Landform.shape(grid.at(a,b),75,62);
+                            if(s.channel()) file.write((x+a)+","+(z+b)+","+s.water()+"\n");
+                        }
                     }
                 }
             }
