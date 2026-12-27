@@ -24,8 +24,11 @@ public final class Watershed {
 
     void sample(long seed,int x0,int z0,int step) {
         var terrain=new Relief(seed);
-        for(int z=0,i=0;z<side;z++) for(int x=0;x<side;x++,i++)
-            ground[i]=(short)Math.round(terrain.elevation(x0+x*step,z0+z*step)*10);
+        for(int z=0,i=0;z<side;z++) {
+            if(Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
+            for(int x=0;x<side;x++,i++)
+                ground[i]=(short)Math.round(terrain.elevation(x0+x*step,z0+z*step)*10);
+        }
     }
     private void offer(int i,int level,int dir) {
         direction[i]=(byte)dir;

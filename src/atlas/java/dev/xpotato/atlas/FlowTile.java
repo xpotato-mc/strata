@@ -6,12 +6,20 @@ final class FlowTile {
     private final long[] data=new long[(WIDTH+1)*(WIDTH+1)];
     private final int x0,z0;
 
-    FlowTile(long seed,int tx,int tz) {
+    static final class Workspace {
+        final Watershed grid=new Watershed(WIDTH+1+2*LocalFlow.PAD);
+        final LocalFlow flow=new LocalFlow(grid);
+    }
+    FlowTile(long seed,int tx,int tz) { this(seed,tx,tz,new Workspace()); }
+    FlowTile(long seed,int tx,int tz,Workspace scratch) {
+        if(Math.abs((long)tx)>3663 || Math.abs((long)tz)>3663)
+            throw new IllegalArgumentException("tile bounds");
         x0=Math.multiplyExact(tx,BLOCKS); z0=Math.multiplyExact(tz,BLOCKS);
         int p=LocalFlow.PAD;
-        var w=new Watershed(WIDTH+1+2*p);
+        var w=scratch.grid;
         w.sample(seed,x0-p*STEP,z0-p*STEP,STEP);
-        new LocalFlow(w).route();
+        if(Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
+        scratch.flow.route();
         for(int z=0;z<=WIDTH;z++) for(int x=0;x<=WIDTH;x++)
             data[x+(WIDTH+1)*z]=pack(w,x+p+(z+p)*w.side);
     }

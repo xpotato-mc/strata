@@ -30,10 +30,12 @@ public final class Atlas {
         return channel(a,b,16,t,shade)|channel(a,b,8,t,shade)|channel(a,b,0,t,shade);
     }
 
-    public static void main(String[] args) throws IOException {
-        boolean local=args.length==6 && args[5].equals("local");
-        if(args.length>5 && !local) throw new IllegalArgumentException("seed [pixels [centerX [centerZ [directory [local]]]]]");
+    public static void main(String[] args) throws IOException,InterruptedException,java.util.concurrent.ExecutionException {
+        boolean tiles=(args.length==6 || args.length==7) && args[5].equals("tiles");
+        boolean local=tiles || args.length==6 && args[5].equals("local");
+        if(args.length>5 && !local) throw new IllegalArgumentException("seed [pixels [centerX [centerZ [directory [local|tiles [snapshot.tsv]]]]]]");
         long seed=args.length==0 ? 42 : Long.parseLong(args[0]);
+        SiteProfile.Geology geology=args.length==7?GeologySamples.read(Path.of(args[6]),seed):SiteProfile.Geology.UNKNOWN;
         int n=args.length<2 ? 512 : Integer.parseInt(args[1]);
         int x=args.length<3 ? 0 : Integer.parseInt(args[2]);
         int z=args.length<4 ? 0 : Integer.parseInt(args[3]);
@@ -42,14 +44,17 @@ public final class Atlas {
         Path dir=Path.of(args.length<5?"preview":args[4]);
         Files.createDirectories(dir);
         if(local && (x%64!=0 || z%64!=0)) throw new IllegalArgumentException("align centre to 64 m");
-        int pad=local ? LocalFlow.PAD : PAD;
+        int pad=tiles ? 1 : local ? LocalFlow.PAD : PAD;
         var w=new Watershed(n+2*pad);
         int x0=x-n*32,z0=z-n*32;
-        w.sample(seed,x0-pad*64,z0-pad*64,64);
-        if(local) new LocalFlow(w).route(); else w.route();
+        if(tiles) TileSurvey.render(w,seed,x0,z0);
+        else {
+            w.sample(seed,x0-pad*64,z0-pad*64,64);
+            if(local) new LocalFlow(w).route(); else w.route();
+        }
         var image=new BufferedImage(n,n,BufferedImage.TYPE_INT_RGB);
         int sea=0,river=0,lake=0,falls=0,springs=0;
-        String name=(local?"flow-":"atlas-")+seed+"-"+n+"-"+x+"-"+z;
+        String name=(tiles?"tiles-":local?"flow-":"atlas-")+seed+"-"+n+"-"+x+"-"+z;
         String template;
         try(var in=Atlas.class.getResourceAsStream("/viewer.html")) {
             template=new String(in.readAllBytes(),StandardCharsets.UTF_8);
@@ -57,7 +62,10 @@ public final class Atlas {
         var html=template.replace("@LOCAL@",Boolean.toString(local)).replace("@SIZE@",Integer.toString(n)).replace("@SEED@",Long.toString(seed))
                 .replace("@X@",Integer.toString(x0)).replace("@Z@",Integer.toString(z0));
         int marker=html.indexOf("@DATA@");
-        try(var file=new BufferedOutputStream(Files.newOutputStream(dir.resolve(name+".html")))) {
+        var terrain=new Relief(seed);
+        try(var file=new BufferedOutputStream(Files.newOutputStream(dir.resolve(name+".html")));
+            var sites=tiles?Files.newBufferedWriter(dir.resolve(name+"-sites.csv")):null) {
+            if(tiles) sites.write("x,z,fall_candidate,max_downhill_grade,spring_status\n");
             file.write(html.substring(0,marker).getBytes(StandardCharsets.UTF_8));
             var out=new DataOutputStream(new BufferedOutputStream(Base64.getEncoder().wrap(file)));
             for(int j=0;j<n;j++) for(int k=0;k<n;k++) {
@@ -67,7 +75,12 @@ public final class Atlas {
                 if(w.sea(i)) sea++;
                 else if(w.water[i]>w.ground[i]+5) lake++;
                 else if(stream) river++;
-                int flags=local?LocalFlow.features(w,i):0;
+                int flags=tiles?w.order[i]:local?LocalFlow.features(w,i):0;
+                if(tiles && flags!=0) {
+                    int bx=x0+k*64,bz=z0+j*64;
+                    var profile=SiteProfile.inspect(terrain,geology,bx,bz,w.direction[i],flags);
+                    sites.write(bx+","+bz+","+((flags&1)!=0)+","+profile.maxGrade()+","+profile.spring()+"\n");
+                }
                 if((flags&1)!=0) falls++;
                 if((flags&2)!=0) springs++;
                 image.setRGB(k,j,(flags&1)!=0?0xffbe5c:flags!=0?0xf3f9e1:stream?0x69d5ee:c);
