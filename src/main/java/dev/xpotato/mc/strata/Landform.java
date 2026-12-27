@@ -12,6 +12,7 @@ final class Landform {
                     sampler.weirdness().compute(p));
         }
         Point mix(Point b,double f) {
+            if(f==0) return this;
             if(f==1) return b;
             return new Point(coast+(b.coast-coast)*f,erosion+(b.erosion-erosion)*f,
                     valley+(b.valley-valley)*f);
@@ -62,8 +63,12 @@ final class Landform {
     static Point single(Climate.Sampler sampler,int x,int z) {
         int a=x & ~3,b=z & ~3;
         double u=(x-a)*.25,v=(z-b)*.25;
-        return Point.sample(sampler,a,b).mix(Point.sample(sampler,a+4,b),u)
-                .mix(Point.sample(sampler,a,b+4).mix(Point.sample(sampler,a+4,b+4),u),v);
+        Point top=Point.sample(sampler,a,b);
+        if(u!=0) top=top.mix(Point.sample(sampler,a+4,b),u);
+        if(v==0) return top;
+        Point bottom=Point.sample(sampler,a,b+4);
+        if(u!=0) bottom=bottom.mix(Point.sample(sampler,a+4,b+4),u);
+        return top.mix(bottom,v);
     }
     static double ramp(double a,double b,double t) {
         double v=Math.clamp((t-a)/(b-a),0,1);

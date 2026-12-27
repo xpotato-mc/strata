@@ -106,6 +106,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         BlockPos.MutableBlockPos cursor=new BlockPos.MutableBlockPos();
         var starts=structures.startsForStructure(origin,s->s.terrainAdaptation()!=TerrainAdjustment.NONE);
         var shapes=new Landform.Shape[256];
+        boolean finish=false;
         for(int z=0;z<16;z++) for(int x=0;x<16;x++) {
             int a=x0+x,b=z0+z;
             int floor=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,a,b);
@@ -114,10 +115,14 @@ final class Continents extends NoiseBasedChunkGenerator {
                 for(var start:starts) shape=protect(shape,floor,a,b,start.getBoundingBox());
             shapes[x+16*z]=shape;
             if(shape.kind()==Landform.Kind.BASE) continue;
+            finish|=shape.channel() || shape.kind()==Landform.Kind.BANK;
             int top=chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,a,b);
-            shapeColumn(shape,floor,top,chunk,(y,block)->chunk.setBlockState(cursor.set(a,y,b),block,false));
+            shapeColumn(shape,floor,top,chunk,(y,block)->{
+                cursor.set(a,y,b);
+                if(chunk.getBlockState(cursor)!=block) chunk.setBlockState(cursor,block,false);
+            });
         }
         super.buildSurface(chunk,context,state,structures,biomes,registry,blender);
-        Channels.finish(chunk,grid,shapes,x0,z0,getSeaLevel()-1);
+        if(finish) Channels.finish(chunk,grid,shapes,x0,z0,getSeaLevel()-1);
     }
 }
