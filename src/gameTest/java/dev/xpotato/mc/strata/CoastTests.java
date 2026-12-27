@@ -41,7 +41,7 @@ final class CoastTests {
             for(int j=0;j<256;j+=5) {
                 int x=j&15,z=j>>4;
                 var p=network(single(state.sampler(),a+x,b+z));
-                int ground=(j%3==0?49:j%3==1?65:75);
+                int ground=switch(j&3) { case 0 -> 58; case 1 -> 49; case 2 -> 65; default -> 75; };
                 var old=inland.profile(state,a+x,b+z,ground,p);
                 var s=grid.column(x,z,ground,62);
                 h.assertTrue(s.equals(gen.profile(state,a+x,b+z,ground,p)),"shore seam");

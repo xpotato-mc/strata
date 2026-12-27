@@ -11,7 +11,7 @@ final class Coasts {
             // A gently deepening shelf merges into the deeper of the two profiles.
             // Never fill a shipping channel or truncate a submarine ridge.
             if(offshore<.48) {
-                int shelf=sea-4-(int)Math.round(7*ramp(.22,.29,offshore)+8*ramp(.29,.45,offshore));
+                int shelf=sea-4-(int)Math.round(11*ramp(.22,.30,offshore)+7*ramp(.30,.45,offshore));
                 if(shelf<s.floor()) return new Shape(Kind.SEA,shelf,sea,Form.SHELF);
             }
             if(offshore>.46 && p.erosion()>.14 && p.erosion()<.38) {
