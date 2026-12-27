@@ -1,5 +1,15 @@
 {
   "values": [
-    "strata:ubame_oak_leaves"
+    "strata:ubame_oak_leaves",
+    "strata:sugi_leaves",
+    "strata:red_pine_leaves",
+    "strata:kaya_leaves",
+    "strata:ginkgo_leaves",
+    "strata:mulberry_leaves",
+    "strata:european_beech_leaves",
+    "strata:larch_leaves",
+    "strata:eucalyptus_leaves",
+    "strata:kapok_leaves",
+    "strata:umbrella_thorn_leaves"
   ]
 }

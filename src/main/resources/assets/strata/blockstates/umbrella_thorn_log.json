@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/umbrella_thorn_log"
+    },
+    "axis=x": {
+      "model": "strata:block/umbrella_thorn_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "strata:block/umbrella_thorn_log",
+      "x": 90
+    }
+  }
+}

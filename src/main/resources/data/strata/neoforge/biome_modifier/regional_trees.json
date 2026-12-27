@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#strata:regional_trees",
+  "features": "strata:regional_trees",
+  "step": "vegetal_decoration"
+}

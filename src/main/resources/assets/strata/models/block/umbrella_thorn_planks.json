@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "strata:block/umbrella_thorn_planks"
+  }
+}

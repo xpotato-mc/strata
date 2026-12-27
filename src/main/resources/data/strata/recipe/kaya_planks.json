@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "strata:kaya_log"
+    }
+  ],
+  "result": {
+    "id": "strata:kaya_planks",
+    "count": 4
+  }
+}

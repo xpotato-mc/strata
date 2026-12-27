@@ -1,5 +1,15 @@
 {
   "values": [
-    "strata:ubame_oak_log"
+    "strata:ubame_oak_log",
+    "strata:sugi_log",
+    "strata:red_pine_log",
+    "strata:kaya_log",
+    "strata:ginkgo_log",
+    "strata:mulberry_log",
+    "strata:european_beech_log",
+    "strata:larch_log",
+    "strata:eucalyptus_log",
+    "strata:kapok_log",
+    "strata:umbrella_thorn_log"
   ]
 }

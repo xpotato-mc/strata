@@ -1,0 +1,9 @@
+{
+  "feature": "strata:regional_trees",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 3
+    }
+  ]
+}

@@ -1,5 +1,15 @@
 {
   "values": [
-    "strata:ubame_oak_sapling"
+    "strata:ubame_oak_sapling",
+    "strata:sugi_sapling",
+    "strata:red_pine_sapling",
+    "strata:kaya_sapling",
+    "strata:ginkgo_sapling",
+    "strata:mulberry_sapling",
+    "strata:european_beech_sapling",
+    "strata:larch_sapling",
+    "strata:eucalyptus_sapling",
+    "strata:kapok_sapling",
+    "strata:umbrella_thorn_sapling"
   ]
 }

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "strata:larch_log"
+    }
+  ],
+  "result": {
+    "id": "strata:larch_planks",
+    "count": 4
+  }
+}

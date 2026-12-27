@@ -1,3 +1,4 @@
+import {trees,forests} from "./trees.mjs";
 import {flora} from "./flora.mjs";
 import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import {crc32,deflateSync} from "node:zlib";
@@ -81,21 +82,6 @@ for (const b of [log,leaf,sap,plank]){
     [pool(leaf,[intact]),pool(sap,[...loose,chance(.075)]),pool("acorn",[...loose,chance(.045)])]:[pool(b,[survive])]});
 }
 json(a+"models/item/acorn",{parent:"minecraft:item/generated",textures:{layer0:"strata:item/acorn"}});
-const wild=flora({pixels,json,ns,a,d,m});
-for(const [code,stem,names] of [["ja_jp","ウバメガシの",["原木","板材","葉","苗木","ドングリ"]],["en_us","Ubame Oak ",["Log","Planks","Leaves","Sapling","Acorn"]]]){
-  const l={"item.strata.acorn":names[4]};
-  [log,plank,leaf,sap].forEach((b,i)=>l["block.strata."+b]=stem+names[i]);
-  l["block.strata.riverbed"]=code==="ja_jp"?"河床の砂利":"Riverbed Gravel";
-  l["generator.strata.continents"]=code==="ja_jp"?"Strata 大陸と深海":"Strata Continents";
-  json(a+"lang/"+code,{...l,...wild.names[code]});
-}
-for(const [tag,b] of [["logs_that_burn",log],["planks",plank],["leaves",leaf],["saplings",sap],["mineable/axe",log],["mineable/hoe",leaf]]){
-  for(const type of tag.includes("/")?["block"]:["block","item"])
-    json("data/minecraft/tags/"+type+"/"+tag,{values:tag==="mineable/axe"?[ns+log,ns+plank]:[ns+b]});
-}
-for(const type of ["block","item"])json("data/c/tags/"+type+"/logs/ubame_oak",{values:[ns+log]});
-json(d+"recipe/"+plank,{type:"minecraft:crafting_shapeless",ingredients:[{item:ns+log}],result:{id:ns+plank,count:4}});
-json("data/neoforge/data_maps/item/compostables",{values:{...wild.compost,"strata:acorn":{chance:0.3}}});
 const state=(b,Properties)=>({Name:ns+b,Properties});
 const provider=s=>({type:"minecraft:simple_state_provider",state:s});
 json(d+"worldgen/configured_feature/"+id,{type:"minecraft:tree",config:{
@@ -114,3 +100,20 @@ json(d+"neoforge/biome_modifier/"+id,{type:"neoforge:add_features",biomes:"#stra
 json("data/neoforge/loot_modifiers/global_loot_modifiers",{replace:false,entries:["strata:oak_drops"]});
 json(d+"loot_modifiers/oak_drops",{type:"strata:oak_drops",conditions:[{condition:"minecraft:any_of",terms:
   ["oak_leaves","dark_oak_leaves"].map(b=>({condition:"neoforge:loot_table_id",loot_table_id:"minecraft:blocks/"+b}))}]});
+const wild=flora({pixels,json,ns,a,d,m});
+const woods=forests({pixels,json,ns,a,d,base,hash});
+for(const [code,stem,names] of [["ja_jp","ウバメガシの",["原木","板材","葉","苗木","ドングリ"]],["en_us","Ubame Oak ",["Log","Planks","Leaves","Sapling","Acorn"]]]){
+  const l={"item.strata.acorn":names[4]};
+  [log,plank,leaf,sap].forEach((b,i)=>l["block.strata."+b]=stem+names[i]);
+  l["block.strata.riverbed"]=code==="ja_jp"?"河床の砂利":"Riverbed Gravel";
+  l["generator.strata.continents"]=code==="ja_jp"?"Strata 大陸と深海":"Strata Continents";
+  json(a+"lang/"+code,{...l,...wild.names[code],...woods.names[code]});
+}
+const all=[id,...trees.map(t=>t[0])];
+for(const [tag,suffix] of [["logs_that_burn","_log"],["planks","_planks"],["leaves","_leaves"],["saplings","_sapling"],["mineable/axe","_log"],["mineable/hoe","_leaves"]]){
+  for(const type of tag.includes("/")?["block"]:["block","item"])
+    json("data/minecraft/tags/"+type+"/"+tag,{values:all.flatMap(t=>tag==="mineable/axe"?[ns+t+suffix,ns+t+"_planks"]:[ns+t+suffix])});
+}
+for(const type of ["block","item"])json("data/c/tags/"+type+"/logs/ubame_oak",{values:[ns+log]});
+json(d+"recipe/"+plank,{type:"minecraft:crafting_shapeless",ingredients:[{item:ns+log}],result:{id:ns+plank,count:4}});
+json("data/neoforge/data_maps/item/compostables",{values:{...wild.compost,...woods.compost,"strata:acorn":{chance:0.3}}});

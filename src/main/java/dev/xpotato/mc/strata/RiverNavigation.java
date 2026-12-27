@@ -27,6 +27,9 @@ final class RiverNavigation {
     private static final ModConfigSpec.BooleanValue FLORA=CONFIG.comment("Add regional wild plants in newly generated overworld chunks.")
             .define("generateWildPlants",true);
     static boolean wildPlants() { return FLORA.get(); }
+    private static final ModConfigSpec.BooleanValue TREES=CONFIG.comment("Generate additional regional trees in new overworld chunks.")
+            .define("generateRegionalTrees",true);
+    static boolean regionalTrees() { return TREES.get(); }
 
     static void register(ModContainer mod) {
         mod.registerConfig(ModConfig.Type.SERVER,CONFIG.build(),"strata-server.toml");

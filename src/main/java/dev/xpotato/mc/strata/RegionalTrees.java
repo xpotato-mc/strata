@@ -1,0 +1,94 @@
+package dev.xpotato.mc.strata;
+
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.grower.TreeGrower;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.*;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** One placement draw for the entire forest palette, independent of registry size. */
+final class RegionalTrees extends Feature<NoneFeatureConfiguration> {
+    enum Tree {
+        SUGI, RED_PINE, KAYA, GINKGO, MULBERRY, EUROPEAN_BEECH, LARCH, EUCALYPTUS, KAPOK, UMBRELLA_THORN;
+        final String id=name().toLowerCase(Locale.ROOT);
+        final ResourceKey<ConfiguredFeature<?,?>> key=ResourceKey.create(Registries.CONFIGURED_FEATURE,
+                ResourceLocation.parse("strata:"+id));
+    }
+    record Wood(Supplier<? extends Block> log,Supplier<? extends Block> planks,
+                Supplier<? extends Block> leaves,Supplier<? extends Block> sapling) {}
+    static final EnumMap<Tree,Wood> WOODS=new EnumMap<>(Tree.class);
+    static void register(IEventBus bus,DeferredRegister.Blocks blocks,DeferredRegister.Items items) {
+        for(Tree t:Tree.values()) {
+            var grower=new TreeGrower("strata:"+t.id,Optional.empty(),Optional.of(t.key),Optional.empty());
+            var wood=new Wood(
+                blocks.register(t.id+"_log",()->new RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG))),
+                blocks.register(t.id+"_planks",()->new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS))),
+                blocks.register(t.id+"_leaves",()->new LeavesBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES))),
+                blocks.register(t.id+"_sapling",()->new SaplingBlock(grower,BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING))));
+            WOODS.put(t,wood);
+            items.registerSimpleBlockItem(t.id+"_log",wood.log);
+            items.registerSimpleBlockItem(t.id+"_planks",wood.planks);
+            items.registerSimpleBlockItem(t.id+"_leaves",wood.leaves);
+            items.registerSimpleBlockItem(t.id+"_sapling",wood.sapling);
+        }
+        var features=DeferredRegister.create(Registries.FEATURE,"strata");
+        features.register("regional_trees",RegionalTrees::new);
+        features.register(bus);
+    }
+    private RegionalTrees() { super(NoneFeatureConfiguration.CODEC); }
+    private static TagKey<Biome> tag(String key) {
+        return TagKey.create(Registries.BIOME,ResourceLocation.parse("strata:"+key));
+    }
+    static final TagKey<Biome> HABITAT=tag("regional_trees");
+    private static final TagKey<Biome> TROPICS=tag("tropical_flora"),SAVANNA=tag("savanna_flora");
+    static Tree choose(Holder<Biome> biome,int height,boolean wet,int roll) {
+        if(!biome.is(HABITAT) || height<0 || height>=88) return null;
+        if(biome.is(SAVANNA)) return roll<5?Tree.UMBRELLA_THORN:Tree.EUCALYPTUS;
+        if(biome.is(TROPICS)) return Tree.KAPOK;
+        if(biome.value().getBaseTemperature()<=.30f || height>=56)
+            return roll<6?Tree.LARCH:Tree.RED_PINE;
+        if(wet) return roll<5?Tree.SUGI:Tree.MULBERRY;
+        return switch(roll) {
+            case 0,1 -> Tree.EUROPEAN_BEECH;
+            case 2 -> Tree.KAYA;
+            case 3 -> Tree.GINKGO;
+            case 4 -> Tree.MULBERRY;
+            case 5 -> Tree.SUGI;
+            default -> Tree.RED_PINE;
+        };
+    }
+    @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        var world=ctx.level();
+        if(!RiverNavigation.regionalTrees() || !world.getLevel().dimension().equals(Level.OVERWORLD)) return false;
+        var rng=ctx.random();
+        int x=(ctx.origin().getX()&~15)+rng.nextInt(16),z=(ctx.origin().getZ()&~15)+rng.nextInt(16);
+        int y=world.getHeight(Heightmap.Types.OCEAN_FLOOR,x,z);
+        if(y<=world.getMinBuildHeight() || y+16>=world.getMaxBuildHeight()) return false;
+        var p=new BlockPos(x,y,z);
+        var b=world.getBiome(p);
+        if(!b.is(HABITAT) || (b.is(SAVANNA) && rng.nextBoolean())) return false;
+        if(!world.getBlockState(p.below()).is(BlockTags.DIRT) || !world.getFluidState(p).isEmpty()
+                || !world.getBlockState(p).canBeReplaced() || !world.ensureCanWrite(p)) return false;
+        int height=y-ctx.chunkGenerator().getSeaLevel();
+        var t=choose(b,height,WildPlants.waterside(world,p.below()),rng.nextInt(8));
+        if(t==null) return false;
+        var feature=world.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).get(t.key);
+        return feature!=null && feature.place(world,ctx.chunkGenerator(),rng,p);
+    }
+}

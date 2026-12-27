@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/larch_log"
+    },
+    "axis=x": {
+      "model": "strata:block/larch_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "strata:block/larch_log",
+      "x": 90
+    }
+  }
+}

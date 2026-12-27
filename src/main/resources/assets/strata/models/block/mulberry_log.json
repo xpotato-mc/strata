@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "strata:block/mulberry_log_top",
+    "side": "strata:block/mulberry_log"
+  }
+}

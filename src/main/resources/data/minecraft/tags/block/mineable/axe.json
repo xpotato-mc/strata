@@ -1,6 +1,26 @@
 {
   "values": [
     "strata:ubame_oak_log",
-    "strata:ubame_oak_planks"
+    "strata:ubame_oak_planks",
+    "strata:sugi_log",
+    "strata:sugi_planks",
+    "strata:red_pine_log",
+    "strata:red_pine_planks",
+    "strata:kaya_log",
+    "strata:kaya_planks",
+    "strata:ginkgo_log",
+    "strata:ginkgo_planks",
+    "strata:mulberry_log",
+    "strata:mulberry_planks",
+    "strata:european_beech_log",
+    "strata:european_beech_planks",
+    "strata:larch_log",
+    "strata:larch_planks",
+    "strata:eucalyptus_log",
+    "strata:eucalyptus_planks",
+    "strata:kapok_log",
+    "strata:kapok_planks",
+    "strata:umbrella_thorn_log",
+    "strata:umbrella_thorn_planks"
   ]
 }

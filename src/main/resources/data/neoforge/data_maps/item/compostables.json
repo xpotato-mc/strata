@@ -156,6 +156,66 @@
     "strata:scurvy_grass": {
       "chance": 0.3
     },
+    "strata:sugi_leaves": {
+      "chance": 0.3
+    },
+    "strata:sugi_sapling": {
+      "chance": 0.3
+    },
+    "strata:red_pine_leaves": {
+      "chance": 0.3
+    },
+    "strata:red_pine_sapling": {
+      "chance": 0.3
+    },
+    "strata:kaya_leaves": {
+      "chance": 0.3
+    },
+    "strata:kaya_sapling": {
+      "chance": 0.3
+    },
+    "strata:ginkgo_leaves": {
+      "chance": 0.3
+    },
+    "strata:ginkgo_sapling": {
+      "chance": 0.3
+    },
+    "strata:mulberry_leaves": {
+      "chance": 0.3
+    },
+    "strata:mulberry_sapling": {
+      "chance": 0.3
+    },
+    "strata:european_beech_leaves": {
+      "chance": 0.3
+    },
+    "strata:european_beech_sapling": {
+      "chance": 0.3
+    },
+    "strata:larch_leaves": {
+      "chance": 0.3
+    },
+    "strata:larch_sapling": {
+      "chance": 0.3
+    },
+    "strata:eucalyptus_leaves": {
+      "chance": 0.3
+    },
+    "strata:eucalyptus_sapling": {
+      "chance": 0.3
+    },
+    "strata:kapok_leaves": {
+      "chance": 0.3
+    },
+    "strata:kapok_sapling": {
+      "chance": 0.3
+    },
+    "strata:umbrella_thorn_leaves": {
+      "chance": 0.3
+    },
+    "strata:umbrella_thorn_sapling": {
+      "chance": 0.3
+    },
     "strata:acorn": {
       "chance": 0.3
     }
