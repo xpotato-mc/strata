@@ -216,6 +216,24 @@
     "strata:umbrella_thorn_sapling": {
       "chance": 0.3
     },
+    "strata:japanese_maple_leaves": {
+      "chance": 0.3
+    },
+    "strata:japanese_maple_sapling": {
+      "chance": 0.3
+    },
+    "strata:silver_fir_leaves": {
+      "chance": 0.3
+    },
+    "strata:silver_fir_sapling": {
+      "chance": 0.3
+    },
+    "strata:alder_leaves": {
+      "chance": 0.3
+    },
+    "strata:alder_sapling": {
+      "chance": 0.3
+    },
     "strata:acorn": {
       "chance": 0.3
     }

@@ -10,6 +10,9 @@
     "strata:larch_leaves",
     "strata:eucalyptus_leaves",
     "strata:kapok_leaves",
-    "strata:umbrella_thorn_leaves"
+    "strata:umbrella_thorn_leaves",
+    "strata:japanese_maple_leaves",
+    "strata:silver_fir_leaves",
+    "strata:alder_leaves"
   ]
 }

@@ -36,6 +36,7 @@ jobs:
           ./gradlew --no-daemon build atlasJar runGameTestServer | tee tests.log
           grep -F STRATA_TREE_OK tests.log
           grep -F STRATA_WOODS_OK tests.log
+          grep -F STRATA_FLOOR_OK tests.log
           grep -F STRATA_FLORA_OK tests.log
           grep -F STRATA_DROPS_OK tests.log
           grep -F STRATA_NAVIGATION_OK tests.log

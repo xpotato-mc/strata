@@ -25,7 +25,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /** One placement draw for the entire forest palette, independent of registry size. */
 final class RegionalTrees extends Feature<NoneFeatureConfiguration> {
     enum Tree {
-        SUGI, RED_PINE, KAYA, GINKGO, MULBERRY, EUROPEAN_BEECH, LARCH, EUCALYPTUS, KAPOK, UMBRELLA_THORN;
+        SUGI, RED_PINE, KAYA, GINKGO, MULBERRY, EUROPEAN_BEECH, LARCH, EUCALYPTUS, KAPOK, UMBRELLA_THORN, JAPANESE_MAPLE, SILVER_FIR, ALDER;
         final String id=name().toLowerCase(Locale.ROOT);
         final ResourceKey<ConfiguredFeature<?,?>> key=ResourceKey.create(Registries.CONFIGURED_FEATURE,
                 ResourceLocation.parse("strata:"+id));
@@ -62,10 +62,11 @@ final class RegionalTrees extends Feature<NoneFeatureConfiguration> {
         if(biome.is(SAVANNA)) return roll<5?Tree.UMBRELLA_THORN:Tree.EUCALYPTUS;
         if(biome.is(TROPICS)) return Tree.KAPOK;
         if(biome.value().getBaseTemperature()<=.30f || height>=56)
-            return roll<6?Tree.LARCH:Tree.RED_PINE;
-        if(wet) return roll<5?Tree.SUGI:Tree.MULBERRY;
+            return roll<3?Tree.LARCH:roll<6?Tree.SILVER_FIR:Tree.RED_PINE;
+        if(wet) return roll<4?Tree.ALDER:roll<6?Tree.SUGI:Tree.MULBERRY;
         return switch(roll) {
-            case 0,1 -> Tree.EUROPEAN_BEECH;
+            case 0 -> Tree.EUROPEAN_BEECH;
+            case 1 -> Tree.JAPANESE_MAPLE;
             case 2 -> Tree.KAYA;
             case 3 -> Tree.GINKGO;
             case 4 -> Tree.MULBERRY;
@@ -78,17 +79,49 @@ final class RegionalTrees extends Feature<NoneFeatureConfiguration> {
         if(!RiverNavigation.regionalTrees() || !world.getLevel().dimension().equals(Level.OVERWORLD)) return false;
         var rng=ctx.random();
         int x=(ctx.origin().getX()&~15)+rng.nextInt(16),z=(ctx.origin().getZ()&~15)+rng.nextInt(16);
+        double density=ForestFloor.density(world.getSeed(),x,z);
+        if(rng.nextDouble()>=density) return false;
         int y=world.getHeight(Heightmap.Types.OCEAN_FLOOR,x,z);
-        if(y<=world.getMinBuildHeight() || y+16>=world.getMaxBuildHeight()) return false;
+        if(y<=world.getMinBuildHeight() || y+20>=world.getMaxBuildHeight()) return false;
         var p=new BlockPos(x,y,z);
+        // Ocean floor includes solid leaves. A covered site may host understory only.
+        boolean shade=world.getBlockState(p.below()).is(BlockTags.LEAVES);
+        if(shade) {
+            if(!RiverNavigation.understory()) return false;
+            for(int i=0;i<18 && p.getY()>world.getMinBuildHeight()+1;i++) {
+                var below=world.getBlockState(p.below());
+                if(!below.isAir() && !below.is(BlockTags.LEAVES)) break;
+                p=p.below();
+            }
+        }
         var b=world.getBiome(p);
         if(!b.is(HABITAT) || (b.is(SAVANNA) && rng.nextBoolean())) return false;
         if(!world.getBlockState(p.below()).is(BlockTags.DIRT) || !world.getFluidState(p).isEmpty()
                 || !world.getBlockState(p).canBeReplaced() || !world.ensureCanWrite(p)) return false;
-        int height=y-ctx.chunkGenerator().getSeaLevel();
-        var t=choose(b,height,WildPlants.waterside(world,p.below()),rng.nextInt(8));
+        int height=p.getY()-ctx.chunkGenerator().getSeaLevel();
+        if(height<0 || height>=88) return false;
+        boolean wet=WildPlants.waterside(world,p.below());
+        var t=choose(b,height,wet,rng.nextInt(8));
         if(t==null) return false;
-        var feature=world.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).get(t.key);
-        return feature!=null && feature.place(world,ctx.chunkGenerator(),rng,p);
+        boolean changed=false;
+        if(!shade) {
+            if(RiverNavigation.fallenLogs() && rng.nextInt(12)==0) {
+                changed=ForestFloor.fall(world,p,WOODS.get(t).log().get(),
+                        ForestFloor.direction(rng.nextInt(4)),2+rng.nextInt(3));
+            } else {
+                var feature=world.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).get(t.key);
+                changed=feature!=null && feature.place(world,ctx.chunkGenerator(),rng,p);
+            }
+        }
+        if(RiverNavigation.understory() && (changed || shade)) {
+            for(int i=0;i<4;i++) {
+                var q=p.offset(rng.nextInt(5)-2,0,rng.nextInt(5)-2);
+                if(!ForestFloor.sameChunk(p,q)) continue;
+                Block cover=b.is(SAVANNA)?Blocks.SHORT_GRASS:
+                        (wet || b.is(TROPICS)) && rng.nextBoolean()?Blocks.MOSS_CARPET:Blocks.FERN;
+                changed|=ForestFloor.cover(world,q,cover);
+            }
+        }
+        return changed;
     }
 }

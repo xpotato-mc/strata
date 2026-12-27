@@ -97,5 +97,17 @@
   "block.strata.umbrella_thorn_log": "カサアカシアの原木",
   "block.strata.umbrella_thorn_planks": "カサアカシアの板材",
   "block.strata.umbrella_thorn_leaves": "カサアカシアの葉",
-  "block.strata.umbrella_thorn_sapling": "カサアカシアの苗木"
+  "block.strata.umbrella_thorn_sapling": "カサアカシアの苗木",
+  "block.strata.japanese_maple_log": "イロハモミジの原木",
+  "block.strata.japanese_maple_planks": "イロハモミジの板材",
+  "block.strata.japanese_maple_leaves": "イロハモミジの葉",
+  "block.strata.japanese_maple_sapling": "イロハモミジの苗木",
+  "block.strata.silver_fir_log": "ヨーロッパモミの原木",
+  "block.strata.silver_fir_planks": "ヨーロッパモミの板材",
+  "block.strata.silver_fir_leaves": "ヨーロッパモミの葉",
+  "block.strata.silver_fir_sapling": "ヨーロッパモミの苗木",
+  "block.strata.alder_log": "ハンノキの原木",
+  "block.strata.alder_planks": "ハンノキの板材",
+  "block.strata.alder_leaves": "ハンノキの葉",
+  "block.strata.alder_sapling": "ハンノキの苗木"
 }

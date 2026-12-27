@@ -21,6 +21,12 @@
     "strata:kapok_log",
     "strata:kapok_planks",
     "strata:umbrella_thorn_log",
-    "strata:umbrella_thorn_planks"
+    "strata:umbrella_thorn_planks",
+    "strata:japanese_maple_log",
+    "strata:japanese_maple_planks",
+    "strata:silver_fir_log",
+    "strata:silver_fir_planks",
+    "strata:alder_log",
+    "strata:alder_planks"
   ]
 }

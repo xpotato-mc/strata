@@ -31,7 +31,7 @@
       "type": "minecraft:spruce_foliage_placer",
       "radius": 2,
       "offset": 1,
-      "trunk_height": 2
+      "trunk_height": 1
     },
     "minimum_size": {
       "type": "minecraft:two_layers_feature_size",

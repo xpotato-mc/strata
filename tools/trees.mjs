@@ -11,7 +11,10 @@ export const trees=[
  ["larch","カラマツ","Larch","70533f","c5784c","809c3a",7,"spruce"],
  ["eucalyptus","ユーカリ","Eucalyptus","a59e89","b06a5e","53806b",8,"pine"],
  ["kapok","カポック","Kapok","817556","dab991","3e8a33",10,"broad"],
- ["umbrella_thorn","カサアカシア","Umbrella Thorn","665041","9c5438","869637",5,"flat"]
+ ["umbrella_thorn","カサアカシア","Umbrella Thorn","665041","9c5438","869637",5,"flat"],
+ ["japanese_maple","イロハモミジ","Japanese Maple","58463f","e3b989","c63d22",4,"fork"],
+ ["silver_fir","ヨーロッパモミ","Silver Fir","79716b","e4cfac","35615c",10,"spruce"],
+ ["alder","ハンノキ","Alder","54493b","ce8055","638439",6,"round"]
 ];
 export function forests({pixels,json,ns,a,d,base,hash}) {
  const names={ja_jp:{},en_us:{}}, compost={};
@@ -59,14 +62,26 @@ export function forests({pixels,json,ns,a,d,base,hash}) {
    const cfg=tree.config;
    cfg.trunk_placer.base_height=height;
    cfg.trunk_placer.height_rand_a=2;
-   cfg.foliage_placer={
-     spruce:{type:"minecraft:spruce_foliage_placer",radius:2,offset:1,trunk_height:2},
-     pine:{type:"minecraft:pine_foliage_placer",radius:2,offset:0,height:4},
-     spire:{type:"minecraft:spruce_foliage_placer",radius:2,offset:1,trunk_height:1},
-     broad:{type:"minecraft:blob_foliage_placer",radius:3,offset:0,height:3},
-     flat:{type:"minecraft:acacia_foliage_placer",radius:2,offset:0}
-   }[shape]??cfg.foliage_placer;
-   if(shape==="flat")cfg.trunk_placer.type="minecraft:forking_trunk_placer";
+   const spruce=(radius,trunk_height)=>({type:"minecraft:spruce_foliage_placer",radius,offset:1,trunk_height});
+   const blob=(radius,height)=>({type:"minecraft:blob_foliage_placer",radius,offset:0,height});
+   const pine=(radius,height)=>({type:"minecraft:pine_foliage_placer",radius,offset:0,height});
+   const [trunk,crown]={
+     sugi:["straight",spruce(2,1)],
+     red_pine:["forking",pine(1,3)],
+     kaya:["straight",blob(2,4)],
+     ginkgo:["straight",spruce(3,2)],
+     mulberry:["forking",blob(2,2)],
+     european_beech:["fancy",{type:"minecraft:fancy_foliage_placer",radius:2,offset:4,height:4}],
+     larch:["straight",pine(1,5)],
+     eucalyptus:["forking",blob(2,3)],
+     kapok:["straight",{type:"minecraft:jungle_foliage_placer",radius:2,offset:0,height:3}],
+     umbrella_thorn:["forking",{type:"minecraft:acacia_foliage_placer",radius:2,offset:0}],
+     japanese_maple:["forking",{type:"minecraft:fancy_foliage_placer",radius:2,offset:1,height:3}],
+     silver_fir:["straight",spruce(3,1)],
+     alder:["straight",blob(2,3)]
+   }[id];
+   cfg.trunk_placer.type="minecraft:"+trunk+"_trunk_placer";
+   cfg.foliage_placer=crown;
    json(d+"worldgen/configured_feature/"+id,tree);
  }
  json(d+"tags/worldgen/biome/regional_trees",{values:[
@@ -74,7 +89,7 @@ export function forests({pixels,json,ns,a,d,base,hash}) {
   "minecraft:meadow","minecraft:grove","minecraft:windswept_forest","minecraft:cherry_grove"
  ]});
  json(d+"worldgen/configured_feature/regional_trees",{type:ns+"regional_trees",config:{}});
- json(d+"worldgen/placed_feature/regional_trees",{feature:ns+"regional_trees",placement:[{type:"minecraft:rarity_filter",chance:3}]});
+ json(d+"worldgen/placed_feature/regional_trees",{feature:ns+"regional_trees",placement:[]});
  json(d+"neoforge/biome_modifier/regional_trees",{type:"neoforge:add_features",biomes:"#strata:regional_trees",features:ns+"regional_trees",step:"vegetal_decoration"});
  return {names,compost};
 }

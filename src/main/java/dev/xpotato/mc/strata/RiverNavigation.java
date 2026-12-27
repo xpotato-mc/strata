@@ -30,6 +30,10 @@ final class RiverNavigation {
     private static final ModConfigSpec.BooleanValue TREES=CONFIG.comment("Generate additional regional trees in new overworld chunks.")
             .define("generateRegionalTrees",true);
     static boolean regionalTrees() { return TREES.get(); }
+    private static final ModConfigSpec.BooleanValue FALLEN=CONFIG.define("generateFallenLogs",true);
+    private static final ModConfigSpec.BooleanValue FLOOR=CONFIG.define("generateUnderstory",true);
+    static boolean fallenLogs() { return FALLEN.get(); }
+    static boolean understory() { return FLOOR.get(); }
 
     static void register(ModContainer mod) {
         mod.registerConfig(ModConfig.Type.SERVER,CONFIG.build(),"strata-server.toml");

@@ -10,6 +10,9 @@
     "strata:larch_sapling",
     "strata:eucalyptus_sapling",
     "strata:kapok_sapling",
-    "strata:umbrella_thorn_sapling"
+    "strata:umbrella_thorn_sapling",
+    "strata:japanese_maple_sapling",
+    "strata:silver_fir_sapling",
+    "strata:alder_sapling"
   ]
 }

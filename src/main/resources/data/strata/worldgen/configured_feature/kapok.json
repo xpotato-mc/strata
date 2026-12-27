@@ -28,8 +28,8 @@
       }
     },
     "foliage_placer": {
-      "type": "minecraft:blob_foliage_placer",
-      "radius": 3,
+      "type": "minecraft:jungle_foliage_placer",
+      "radius": 2,
       "offset": 0,
       "height": 3
     },

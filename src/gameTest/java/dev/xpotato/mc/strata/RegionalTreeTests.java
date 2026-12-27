@@ -31,7 +31,10 @@ public final class RegionalTreeTests {
             var biome=biomes.getHolderOrThrow(key);
             h.assertTrue(biome.value().getGenerationSettings().hasFeature(placed),"forest feature "+key);
             h.assertTrue(RegionalTrees.choose(biome,88,false,0)==null,"treeline");
-            for(int n=0;n<8;n++) seen.add(RegionalTrees.choose(biome,15,false,n));
+            for(int n=0;n<8;n++) {
+                seen.add(RegionalTrees.choose(biome,15,false,n));
+                seen.add(RegionalTrees.choose(biome,15,true,n));
+            }
         }
         h.assertTrue(seen.size()==RegionalTrees.Tree.values().length,"unreachable tree");
         h.assertTrue(RegionalTrees.choose(biomes.getHolderOrThrow(Biomes.DESERT),10,false,0)==null,"desert");
@@ -61,6 +64,7 @@ public final class RegionalTreeTests {
             }
             h.assertTrue(leaves>0,"crown "+t);
         }
+        world.setBlock(p.below(),Blocks.AIR.defaultBlockState(),2);
         com.mojang.logging.LogUtils.getLogger().info("STRATA_WOODS_OK trees={}",seen.size());
         h.succeed();
     }
