@@ -77,7 +77,7 @@ public final class VerifyCache {
     private static void geology() throws IOException {
         Path file=Files.createTempFile("strata-",".tsv");
         try {
-            Files.writeString(file,"seed=42\n-64\t0\t82.5\t1\t0\n");
+            Files.writeString(file,"\ufeffseed=42\n-64\t0\t82.5\t1\t0\n\n");
             var snapshot=GeologySamples.read(file,42);
             check(snapshot.at(0,40,0).isEmpty());
             check(snapshot.at(-64,40,0).orElseThrow().equals(new SiteProfile.Strata(82.5,true,false)));

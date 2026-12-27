@@ -18,8 +18,11 @@ final class GeologySamples {
         if(Files.size(file)>512*1024) throw new IOException("snapshot exceeds 512 KiB");
         Map<Point,SiteProfile.Strata> samples=new HashMap<>();
         try(var reader=Files.newBufferedReader(file)) {
-            if(!("seed="+seed).equals(reader.readLine())) throw new IOException("snapshot seed mismatch");
+            String header=reader.readLine();
+            if(header!=null && header.startsWith("\ufeff")) header=header.substring(1);
+            if(!("seed="+seed).equals(header)) throw new IOException("snapshot seed mismatch");
             for(String row;(row=reader.readLine())!=null;) {
+                if(row.isBlank()) continue;
                 String[] f=row.split("\t",-1);
                 if(f.length!=5 || samples.size()>=8192) throw new IOException("invalid snapshot size");
                 var point=new Point(Integer.parseInt(f[0]),Integer.parseInt(f[1]));
