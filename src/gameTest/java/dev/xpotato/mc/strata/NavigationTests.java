@@ -17,10 +17,10 @@ public final class NavigationTests {
     @GameTest(templateNamespace="strata",template="boat_course",setupTicks=40)
     public static void course(GameTestHelper h) {
         var level=h.getLevel();
-        var p=h.absolutePos(new BlockPos(12,0,4));
+        var p=h.absolutePos(new BlockPos(12,1,4));
         var bed=level.getBlockState(p);
         h.assertTrue(bed.is(Strata.BED.get()) && bed.getValue(Riverbed.FLOW)==1
-                && bed.getValue(Riverbed.DOWNSTREAM)==Direction.EAST,"course direction");
+                && bed.getValue(Riverbed.DOWNSTREAM)==Direction.EAST,"course direction "+bed+" below="+level.getBlockState(p.below())+" above="+level.getBlockState(p.above()));
         h.assertTrue(level.getFluidState(p.west(4).above(2)).isSource(),"upper pool");
         h.assertTrue(level.getBlockState(p.above(2)).is(Blocks.WATER)
                 && !level.getFluidState(p.above(2)).isSource(),"flowing step");
