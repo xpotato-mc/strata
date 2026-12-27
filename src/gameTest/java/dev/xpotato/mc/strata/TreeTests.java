@@ -9,6 +9,8 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.biome.Biomes;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -16,6 +18,34 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("strata")
 @PrefixGameTestTemplate(false)
 public final class TreeTests {
+    @GameTest(templateNamespace="minecraft",template="bastion/mobs/empty")
+    public static void oakFruit(GameTestHelper h) {
+        var level=h.getLevel();
+        var pos=h.absolutePos(new BlockPos(0,1,0));
+        var silk=new ItemStack(Items.DIAMOND_HOE);
+        silk.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT)
+                .getHolderOrThrow(Enchantments.SILK_TOUCH),1);
+        for(var leaves:java.util.List.of(Blocks.OAK_LEAVES,Blocks.DARK_OAK_LEAVES,Strata.LEAVES.get())) {
+            var state=leaves.defaultBlockState();
+            for (var tool:java.util.List.of(silk,new ItemStack(Items.SHEARS))) {
+                var intact=Block.getDrops(state,level,pos,null,null,tool);
+                h.assertTrue(intact.size()==1 && intact.getFirst().is(leaves.asItem()),"intact "+leaves);
+            }
+            boolean acorn=false, sapling=false, stick=false;
+            for(int i=0;i<8192 && !(acorn && sapling && (stick || leaves==Strata.LEAVES.get()));i++) {
+                for (var drop:Block.getDrops(state,level,pos,null,null,ItemStack.EMPTY)) {
+                    h.assertTrue(!drop.is(Items.APPLE),"unreplaced apple "+leaves);
+                    acorn |= drop.is(Strata.ACORN.get());
+                    sapling |= drop.is(ItemTags.SAPLINGS);
+                    stick |= drop.is(Items.STICK);
+                }
+            }
+            h.assertTrue(acorn && sapling && (stick || leaves==Strata.LEAVES.get()),"leaf drops "+leaves);
+        }
+        com.mojang.logging.LogUtils.getLogger().info("STRATA_DROPS_OK");
+        h.succeed();
+    }
+
     @GameTest(templateNamespace="minecraft",template="bastion/mobs/empty")
     public static void tree(GameTestHelper h) {
         var level=h.getLevel();
