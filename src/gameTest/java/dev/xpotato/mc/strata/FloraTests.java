@@ -65,6 +65,11 @@ public final class FloraTests {
         h.assertTrue(choose(biomes.getHolderOrThrow(Biomes.JUNGLE),5,Soil.SAND,false,false)==null,"wrong soil");
         world.setBlock(p.below(),Blocks.OAK_PLANKS.defaultBlockState(),2);
         h.assertTrue(!plant(world,p,Species.YARROW),"building protection");
+        var side=(p.getX()&15)<8?net.minecraft.core.Direction.EAST:net.minecraft.core.Direction.WEST;
+        var water=p.relative(side,3);
+        world.setBlock(water,Blocks.WATER.defaultBlockState(),2);
+        h.assertTrue(waterside(world,p),"shore radius");
+        world.setBlock(water,Blocks.AIR.defaultBlockState(),2);
         com.mojang.logging.LogUtils.getLogger().info("STRATA_FLORA_OK species={}",covered.size());
         h.succeed();
     }

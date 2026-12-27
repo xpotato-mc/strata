@@ -45,7 +45,7 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
         }
     }
     private static final Direction[] SIDES={Direction.NORTH,Direction.SOUTH,Direction.EAST,Direction.WEST};
-    static final EnumMap<Species,Supplier<Block>> PLANTS=new EnumMap<>(Species.class);
+    static final EnumMap<Species,Supplier<? extends Block>> PLANTS=new EnumMap<>(Species.class);
     private static TagKey<Biome> tag(String id) {
         return TagKey.create(Registries.BIOME,ResourceLocation.parse("strata:"+id));
     }
