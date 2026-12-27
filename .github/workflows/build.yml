@@ -20,7 +20,7 @@ jobs:
       - run: node tools/course.mjs --check
       - run: |
           set -o pipefail
-          ./gradlew --no-daemon build atlasJar runGameTestServer | tee tests.log
+          STRATA_SURVEY=1 ./gradlew --no-daemon build atlasJar runGameTestServer | tee tests.log
           grep -F STRATA_TREE_OK tests.log
           grep -F STRATA_DROPS_OK tests.log
           grep -F STRATA_NAVIGATION_OK tests.log
@@ -47,7 +47,7 @@ jobs:
           jar tf build/libs/strata-neoforge-*.jar > entries.txt
           grep -Fx META-INF/accesstransformer.cfg entries.txt
           grep -Fx data/strata/worldgen/world_preset/continents.json entries.txt
-          if grep -E 'dev/xpotato/atlas/|viewer.html|TerrainProbe|TerrainTests' entries.txt; then exit 1; fi
+          if grep -E 'dev/xpotato/atlas/|viewer.html|TerrainProbe|TerrainTests|TerrainSurvey' entries.txt; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: strata-atlas
@@ -57,4 +57,9 @@ jobs:
         with:
           name: strata-neoforge-1.21.1
           path: build/libs/*.jar
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strata-survey
+          path: build/gametest/survey/
           if-no-files-found: error
