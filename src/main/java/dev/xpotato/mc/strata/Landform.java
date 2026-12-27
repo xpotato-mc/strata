@@ -63,7 +63,7 @@ final class Landform {
         return outside(false,i).mix(outside(false,i+1),u).mix(nodes[i].mix(nodes[i+1],u),.75);
     }
     Shape neighbour(int x,int z,int sea) {
-        return shape(border(x-originX,z-originZ),sea,sea,modern);
+        return shape(border(x,z),sea,sea,modern);
     }
     private final Point[] nodes=new Point[25];
     Landform(Climate.Sampler sampler,int x,int z) {

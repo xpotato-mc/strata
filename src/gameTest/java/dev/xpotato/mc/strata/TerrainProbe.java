@@ -3,6 +3,7 @@ package dev.xpotato.mc.strata;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.ChunkPos;
@@ -18,6 +19,49 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 final class TerrainProbe {
+    static void routing(GameTestHelper h,RandomState state) {
+        var grid=new Landform(state.sampler(),0,0,true);
+        var shapes=new Landform.Shape[256];
+        var dry=new Landform.Shape(Landform.Kind.BANK,85,85);
+        java.util.Arrays.fill(shapes,dry);
+        int i=8+8*16;
+        shapes[i]=new Landform.Shape(Landform.Kind.RIVER,77,80);
+        shapes[i-1]=new Landform.Shape(Landform.Kind.RIVER,78,81);
+        shapes[i-16]=new Landform.Shape(Landform.Kind.RIVER,78,81);
+        h.assertTrue(Channels.route(grid,shapes,8,8,62)==null,"do not direct boats uphill or ashore");
+        shapes[i+16]=new Landform.Shape(Landform.Kind.RIVER,76,79);
+        for(int drop=1;drop<=5;drop++) {
+            shapes[i+1]=new Landform.Shape(Landform.Kind.RIVER,77-drop,80-drop);
+            var route=Channels.route(grid,shapes,8,8,62);
+            h.assertTrue(route!=null && (route.downstream()==Direction.EAST ||
+                    drop==1 && route.downstream()==Direction.SOUTH),"confluence outlet");
+            h.assertTrue(route.flow()==(drop==1?1:drop==2?3:4) && route.spill()==(drop>=3),"stage "+drop);
+        }
+        // Actual preset samples, including negative coordinates and every chunk edge.
+        int tested=0,seams=0;
+        for(int k=0;k<2048;k++) {
+            int a=(k*109%2048-1024)*16,b=(k*311%2048-1024)*16;
+            grid=new Landform(state.sampler(),a,b,true);
+            if(Math.abs(grid.at(8,8).valley())>.09) continue;
+            for(int j=0;j<256;j++) shapes[j]=Landform.shape(grid.at(j%16,j/16),75,62,true);
+            for(int j=0;j<256;j++) {
+                if(!shapes[j].channel()) continue;
+                int x=j%16,z=j/16;
+                var r=Channels.route(grid,shapes,x,z,62);
+                if(r==null || r.flow()==4) continue;
+                int nx=x+r.downstream().getStepX(),nz=z+r.downstream().getStepZ();
+                var pt=Landform.network(Landform.single(state.sampler(),a+nx,b+nz));
+                var next=Landform.shape(pt,75,62,true);
+                h.assertTrue(next.channel() && (next.water()<shapes[j].water() ||
+                        next.water()==shapes[j].water() && pt.coast()<grid.at(x,z).coast()),"uphill or bank");
+                tested++;
+                if(nx<0 || nx>=16 || nz<0 || nz>=16) seams++;
+            }
+        }
+        h.assertTrue(tested>0 && seams>0,"missing natural routes");
+        com.mojang.logging.LogUtils.getLogger().info("STRATA_ROUTE_OK routes={} seams={}",tested,seams);
+    }
+
     // Generate real noise and surface passes in memory without requesting world chunks.
     static void run(GameTestHelper h,Continents generator,RandomState state,int x,int z,Landform.Kind kind) {
         var level=h.getLevel();
@@ -115,6 +159,7 @@ final class TerrainProbe {
         for(int k=1;k<=2;k++) {
             var bed=chunk.getBlockState(new BlockPos(x+k,shapes[i+k].floor(),7));
             h.assertTrue(bed.is(Strata.BED.get()) && bed.getValue(Riverbed.FLOW)==4,"fall marker");
+            h.assertTrue(bed.getValue(Riverbed.DOWNSTREAM)==Direction.EAST,"fall orientation");
         }
     }
 }

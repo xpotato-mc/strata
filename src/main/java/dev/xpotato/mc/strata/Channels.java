@@ -18,6 +18,45 @@ final class Channels {
                 east.coast()-p.coast(),south.coast()-p.coast(),-1);
     }
 
+    record Route(Direction downstream,int flow,boolean spill) {}
+
+    private static Landform.Shape adjacent(Landform grid,Landform.Shape[] shapes,int x,int z,int sea) {
+        if(x>=0 && x<16 && z>=0 && z<16) return shapes[x+16*z];
+        return grid.neighbour(x,z,sea);
+    }
+
+    // Follow stage before the estimated valley tangent. On a terrace require a
+    // strict decrease in continentalness, preventing two-way pushes and cycles.
+    static Route route(Landform grid,Landform.Shape[] shapes,int x,int z,int sea) {
+        var here=shapes[x+16*z];
+        Direction tangent=direction(grid,x,z),out=null,in=null;
+        int drop=0,rise=0;
+        double coast=grid.at(x,z).coast(),best=coast;
+        for(Direction d:CARDINAL) {
+            int nx=x+d.getStepX(),nz=z+d.getStepZ();
+            var next=adjacent(grid,shapes,nx,nz,sea);
+            if(!next.channel()) continue;
+            int delta=here.water()-next.water();
+            if(-delta>rise) { rise=-delta; in=d; }
+            if(delta>drop || (delta==drop && delta>0 && d==tangent)) {
+                drop=delta;
+                out=d;
+            } else if(delta==0 && drop==0 && tangent!=null && d!=tangent.getOpposite()) {
+                double c=grid.border(nx,nz).coast();
+                if(c<coast && (d==tangent || (out!=tangent && c<best && next.floor()<=here.floor()))) {
+                    best=c;
+                    out=d;
+                }
+            }
+        }
+        int step=Math.max(rise,drop);
+        // At a plunge pool the incoming face is known even if no onward path
+        // is resolved. Flow 4 disables both propulsion and assisted climbing.
+        if(step>=3) return new Route(out!=null?out:in.getOpposite(),4,drop>=3);
+        if(out==null || here.kind()==Landform.Kind.LAKE) return null;
+        return new Route(out,step==2?3:here.kind()==Landform.Kind.GORGE?2:1,false);
+    }
+
     static void finish(ChunkAccess chunk,Landform grid,Landform.Shape[] shapes,int x0,int z0,int sea) {
         var pos=new BlockPos.MutableBlockPos();
         boolean beds=RiverNavigation.generate();
@@ -32,27 +71,17 @@ final class Channels {
             pos.set(a,s.floor(),b);
             if(!chunk.getBlockState(pos).blocksMotion())
                 chunk.setBlockState(pos,Blocks.STONE.defaultBlockState(),false);
-            boolean falls=false;
-            for(Direction d:CARDINAL) {
-                int nx=x+d.getStepX(),nz=z+d.getStepZ();
-                var next=nx>=0 && nx<16 && nz>=0 && nz<16 ? shapes[nx+16*nz]
-                        :grid.neighbour(x0+nx,z0+nz,sea);
-                if(next.channel() && Math.abs(s.water()-next.water())>=3) {
-                    falls=true;
-                    if(s.water()>next.water())
-                        chunk.markPosForPostprocessing(pos.set(a,s.water(),b).immutable());
-                }
-            }
+            var route=route(grid,shapes,x,z,sea);
+            if(route==null) continue;
+            if(route.spill() && chunk.getBlockState(pos.set(a,s.water(),b)).is(Blocks.WATER))
+                chunk.markPosForPostprocessing(pos.immutable());
             if(!beds || s.kind()==Landform.Kind.LAKE) continue;
-            Direction downstream=direction(grid,x,z);
-            if(downstream==null && !falls) continue;
             if(!chunk.getBlockState(pos.set(a,s.floor()+1,b)).is(Blocks.WATER)) continue;
             var old=chunk.getBlockState(pos.set(a,s.floor(),b));
             if(!old.is(Blocks.GRAVEL) && !old.is(Blocks.STONE) && !old.is(Blocks.DIRT)) continue;
-            int flow=falls?4:s.kind()==Landform.Kind.GORGE?2:1;
             chunk.setBlockState(pos,Strata.BED.get().defaultBlockState()
-                    .setValue(Riverbed.DOWNSTREAM,downstream==null?Direction.NORTH:downstream)
-                    .setValue(Riverbed.FLOW,flow).setValue(Riverbed.NATURAL,true),false);
+                    .setValue(Riverbed.DOWNSTREAM,route.downstream())
+                    .setValue(Riverbed.FLOW,route.flow()).setValue(Riverbed.NATURAL,true),false);
         }
     }
 
@@ -68,9 +97,12 @@ final class Channels {
         if(!springCandidate(a,b)) return;
         for(Direction d:CARDINAL) {
             int nx=x+d.getStepX(),nz=z+d.getStepZ();
-            var next=nx>=0 && nx<16 && nz>=0 && nz<16 ? shapes[nx+16*nz]
-                    :grid.neighbour(x0+nx,z0+nz,sea);
+            var next=adjacent(grid,shapes,nx,nz,sea);
             if(!next.channel() || next.water()!=y-1) continue;
+            // Only a bank bordering a real water outlet can feed a seep.
+            // Across a seam rely on the immutable channel plan, never load a chunk.
+            if(nx>=0 && nx<16 && nz>=0 && nz<16 &&
+                    !chunk.getBlockState(new BlockPos(x0+nx,y-1,z0+nz)).is(Blocks.WATER)) continue;
             var p=new BlockPos(a,y,b);
             if(!chunk.getBlockState(p.above()).isAir() || !chunk.getBlockState(p.below()).blocksMotion()
                     || !chunk.getBlockState(p).blocksMotion()) return;

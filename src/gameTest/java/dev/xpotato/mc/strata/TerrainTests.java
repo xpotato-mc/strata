@@ -36,6 +36,7 @@ public final class TerrainTests {
         h.assertTrue(Landform.single(state.sampler(),8100,512).coast()!=Landform.single(original.sampler(),8100,512).coast(),"continental scale");
         TerrainProbe.contacts(h,state);
         TerrainProbe.outlets(h,state);
+        TerrainProbe.routing(h,state);
         h.assertTrue(generator.getTypeNameForDataFixer().orElseThrow().location().equals(ResourceLocation.parse("strata:continents")),"Core selector");
         var sampler=state.sampler();
         var kinds=java.util.EnumSet.noneOf(Landform.Kind.class);

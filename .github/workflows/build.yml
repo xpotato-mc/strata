@@ -38,6 +38,7 @@ jobs:
           grep -F STRATA_DROPS_OK tests.log
           grep -F STRATA_NAVIGATION_OK tests.log
           grep -F STRATA_BED_OK tests.log
+          grep -F STRATA_ROUTE_OK tests.log
           grep -F STRATA_TERRAIN_OK tests.log
           grep -F 'required tests passed' tests.log
       - run: cat build/gametest/survey/timing.csv
