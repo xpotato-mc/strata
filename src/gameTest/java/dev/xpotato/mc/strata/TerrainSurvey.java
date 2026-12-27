@@ -49,7 +49,7 @@ final class TerrainSurvey {
                         int base=vanilla.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,state)-1;
                         int terrain=vanilla.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,changed)-1;
                         var point=Landform.network(Landform.Point.sample(changed.sampler(),x,z));
-                        var shape=Landform.shape(point,terrain,62,true);
+                        var shape=generator.profile(changed,x,z,terrain,point);
                         boolean ocean=base<62 && Landform.Point.sample(state.sampler(),x,z).coast()<-.22;
                         if(((x+z)&1023)==0)
                             h.assertTrue(shape.floor()==generator.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,changed)-1,"survey floor");

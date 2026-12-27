@@ -41,9 +41,9 @@ final class TerrainProbe {
         int tested=0,seams=0;
         for(int k=0;k<2048;k++) {
             int a=(k*109%2048-1024)*16,b=(k*311%2048-1024)*16;
-            grid=new Landform(state.sampler(),a,b,true);
+            grid=new Landform(state.sampler(),a,b,4);
             if(Math.abs(grid.at(8,8).valley())>.09) continue;
-            for(int j=0;j<256;j++) shapes[j]=Landform.shape(grid.at(j%16,j/16),75,62,true);
+            for(int j=0;j<256;j++) shapes[j]=grid.column(j%16,j/16,75,62);
             for(int j=0;j<256;j++) {
                 if(!shapes[j].channel()) continue;
                 int x=j%16,z=j/16;
@@ -97,7 +97,7 @@ final class TerrainProbe {
         com.mojang.logging.LogUtils.getLogger().info("STRATA_TERRAIN {} x={} z={} floor={} top={} surfaceMicros={}",kind,x,z,floor,top,micros);
         h.assertTrue(floor<=top && floor>level.getMinBuildHeight() && top<level.getMaxBuildHeight(),"surface range");
         if(kind==Landform.Kind.RIVER || kind==Landform.Kind.LAKE || kind==Landform.Kind.GORGE) {
-            var expected=Landform.shape(Landform.network(Landform.single(state.sampler(),x,z)),70,62,true);
+            var expected=generator.profile(state,x,z,70,Landform.network(Landform.single(state.sampler(),x,z)));
             h.assertTrue(top==expected.water() && floor==expected.floor(),"water profile "+kind+" "+floor+" "+top+" "+expected+" block "+chunk.getBlockState(new BlockPos(x,expected.floor(),z)));
             h.assertTrue(!chunk.getBlockState(new BlockPos(x,top,z)).getFluidState().isEmpty(),"missing water");
         }

@@ -14,7 +14,7 @@ final class Basins {
                     // A low-frequency backbone with a smaller contribution from local peninsulas.
                     var broad=DensityFunctions.shiftedNoise2d(n.shiftX(),n.shiftZ(),
                             n.xzScale()*.54,n.noise().noiseData());
-                    if(layout==3) {
+                    if(layout>=3) {
                         // Only the negative lobe of the broad field can move a coastline.
                         var basin=DensityFunctions.min(broad,DensityFunctions.constant(0));
                         return DensityFunctions.add(DensityFunctions.constant(-.065),

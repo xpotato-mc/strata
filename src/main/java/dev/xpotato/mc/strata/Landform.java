@@ -20,7 +20,8 @@ final class Landform {
     }
     enum Kind { BASE, SEA, RIDGE, BANK, RIVER, LAKE, GORGE }
     /** Absolute topmost solid and liquid block heights. A dry column has water==floor. */
-    record Shape(Kind kind,int floor,int water) {
+    record Shape(Kind kind,int floor,int water,Erosion.Form form) {
+        Shape(Kind kind,int floor,int water) { this(kind,floor,water,Erosion.Form.NONE); }
         boolean wet() { return water>floor; }
         boolean channel() { return kind==Kind.RIVER || kind==Kind.LAKE || kind==Kind.GORGE; }
     }
@@ -42,35 +43,48 @@ final class Landform {
     private final boolean modern;
     private Point route(Point p) { return modern?network(p):p; }
     private final int originX,originZ;
-    // Only the west and north edges need extra samples. Never request a neighbour chunk.
-    private final Point[] fringe=new Point[10];
-    private Point outside(boolean west,int i) {
-        int index=west?i:5+i;
-        if(fringe[index]==null)
-            fringe[index]=Point.sample(climate,originX+(west?-4:i*4),originZ+(west?i*4:-4));
-        return fringe[index];
+    // A one-node halo. No neighbouring chunk reads. The corners are only
+    // needed when checking the far side of a waterfall across a seam.
+    private Point[] halo;
+    private Point node(int a,int b) {
+        if(a>=0 && a<=4 && b>=0 && b<=4) return nodes[a+5*b];
+        if(halo==null) halo=new Point[24];
+        int i=b<0?a+1:b>4?a+8:a<0?14+b:19+b;
+        if(halo[i]==null) halo[i]=Point.sample(climate,originX+4*a,originZ+4*b);
+        return halo[i];
     }
-    Point border(int x,int z) { return route(rawBorder(x,z)); }
-    private Point rawBorder(int x,int z) {
-        if(x>=0 && z>=0) return raw(x,z);
-        if(x<0) {
-            int i=z/4;
-            return outside(true,i).mix(nodes[i*5],.75)
-                    .mix(outside(true,i+1).mix(nodes[(i+1)*5],.75),(z&3)*.25);
-        }
-        int i=x/4;
-        double u=(x&3)*.25;
-        return outside(false,i).mix(outside(false,i+1),u).mix(nodes[i].mix(nodes[i+1],u),.75);
+    Point border(int x,int z) {
+        if(x>=0 && z>=0 && x<=16 && z<=16) return at(x,z);
+        int a=x>>2,b=z>>2;
+        double u=(x&3)*.25,v=(z&3)*.25;
+        Point top=node(a,b);
+        if(u!=0) top=top.mix(node(a+1,b),u);
+        if(v==0) return route(top);
+        Point bottom=node(a,b+1);
+        if(u!=0) bottom=bottom.mix(node(a+1,b+1),u);
+        return route(top.mix(bottom,v));
+    }
+    private final boolean eroded;
+    Shape column(int x,int z,int ground,int sea) {
+        var p=border(x,z);
+        return eroded?Erosion.shape(p,ground,sea,this,climate,x,z):shape(p,ground,sea,modern);
     }
     Shape localNeighbour(int x,int z,int sea) {
-        return shape(border(x,z),sea,sea,modern);
+        var p=border(x,z);
+        var s=shape(p,sea,sea,modern);
+        // Only wet channels enter routing. Banks need no decoration outside this chunk.
+        return eroded && s.channel()?Erosion.pool(p,s,sea,this,climate,x,z):s;
     }
     private final Point[] nodes=new Point[25];
     Landform(Climate.Sampler sampler,int x,int z) {
         this(sampler,x,z,false);
     }
     Landform(Climate.Sampler sampler,int x,int z,boolean modern) {
-        this.modern=modern;
+        this(sampler,x,z,modern?3:1);
+    }
+    Landform(Climate.Sampler sampler,int x,int z,int layout) {
+        eroded=layout>=4;
+        this.modern=layout>=2;
         climate=sampler;
         originX=x; originZ=z;
         for(int b=0;b<5;b++) for(int a=0;a<5;a++) nodes[a+5*b]=Point.sample(sampler,x+4*a,z+4*b);
