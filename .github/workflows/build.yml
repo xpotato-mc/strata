@@ -25,6 +25,7 @@ jobs:
           grep -F STRATA_DROPS_OK tests.log
           grep -F STRATA_NAVIGATION_OK tests.log
           grep -F STRATA_BED_OK tests.log
+          grep -F STRATA_TERRAIN_OK tests.log
           grep -F 'required tests passed' tests.log
       - name: Check bounded surveys and jar isolation
         run: |

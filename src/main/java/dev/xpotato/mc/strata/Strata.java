@@ -39,6 +39,7 @@ public final class Strata {
     public Strata(IEventBus bus,ModContainer mod) {
         OakDrops.register(bus,mod);
         RiverFeature.register(bus);
+        Continents.register(bus);
         RiverNavigation.register(mod);
         ITEMS.registerSimpleBlockItem("ubame_oak_log",LOG);
         ITEMS.registerSimpleBlockItem("ubame_oak_planks",PLANKS);
