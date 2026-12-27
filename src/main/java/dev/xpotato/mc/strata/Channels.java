@@ -22,7 +22,7 @@ final class Channels {
 
     private static Landform.Shape adjacent(Landform grid,Landform.Shape[] shapes,int x,int z,int sea) {
         if(x>=0 && x<16 && z>=0 && z<16) return shapes[x+16*z];
-        return grid.neighbour(x,z,sea);
+        return grid.localNeighbour(x,z,sea);
     }
 
     // Follow stage before the estimated valley tangent. On a terrace require a
@@ -72,8 +72,8 @@ final class Channels {
             if(!chunk.getBlockState(pos).blocksMotion())
                 chunk.setBlockState(pos,Blocks.STONE.defaultBlockState(),false);
             var route=route(grid,shapes,x,z,sea);
-            if(route==null) continue;
-            if(route.spill() && chunk.getBlockState(pos.set(a,s.water(),b)).is(Blocks.WATER))
+            if(route==null || !chunk.getBlockState(pos.set(a,s.water(),b)).is(Blocks.WATER)) continue;
+            if(route.spill())
                 chunk.markPosForPostprocessing(pos.immutable());
             if(!beds || s.kind()==Landform.Kind.LAKE) continue;
             if(!chunk.getBlockState(pos.set(a,s.floor()+1,b)).is(Blocks.WATER)) continue;

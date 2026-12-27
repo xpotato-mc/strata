@@ -154,6 +154,17 @@ final class TerrainProbe {
             for(int y=70;y<=shape.water();y++) chunk.setBlockState(new BlockPos(x+k,y,7),
                     (y>shape.floor()?Blocks.WATER:Blocks.STONE).defaultBlockState(),false);
         }
+        var outlet=new BlockPos(x+1,80,7);
+        var source=new BlockPos(x,81,7);
+        chunk.setBlockState(outlet,Blocks.AIR.defaultBlockState(),false);
+        Channels.finish(chunk,grid,shapes,x&~15,0,62);
+        h.assertTrue(chunk.getBlockState(source).is(Blocks.STONE),"dry spring outlet");
+        h.assertTrue(chunk.getBlockState(outlet.below(2)).is(Blocks.STONE),"dry waterfall lip");
+        chunk.setBlockState(outlet,Blocks.WATER.defaultBlockState(),false);
+        chunk.setBlockState(source.above(),Blocks.STONE.defaultBlockState(),false);
+        Channels.finish(chunk,grid,shapes,x&~15,0,62);
+        h.assertTrue(chunk.getBlockState(source).is(Blocks.STONE),"buried spring");
+        chunk.setBlockState(source.above(),Blocks.AIR.defaultBlockState(),false);
         Channels.finish(chunk,grid,shapes,x&~15,0,62);
         h.assertTrue(chunk.getBlockState(new BlockPos(x,81,7)).is(Blocks.WATER),"bank spring");
         for(int k=1;k<=2;k++) {

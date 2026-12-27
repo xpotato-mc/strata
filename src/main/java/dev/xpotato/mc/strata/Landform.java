@@ -62,7 +62,7 @@ final class Landform {
         double u=(x&3)*.25;
         return outside(false,i).mix(outside(false,i+1),u).mix(nodes[i].mix(nodes[i+1],u),.75);
     }
-    Shape neighbour(int x,int z,int sea) {
+    Shape localNeighbour(int x,int z,int sea) {
         return shape(border(x,z),sea,sea,modern);
     }
     private final Point[] nodes=new Point[25];
