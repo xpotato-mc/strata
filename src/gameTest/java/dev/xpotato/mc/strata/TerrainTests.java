@@ -9,10 +9,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.Level;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -42,6 +38,7 @@ public final class TerrainTests {
             var shape=Landform.shape(point,75,62);
             if(point.coast()<-.22) shape=Landform.shape(point,44,62);
             if(kinds.add(shape.kind())) {
+                TerrainProbe.run(h,(Continents)generator,state,x,z,shape.kind());
                 var col=generator.getBaseColumn(x,z,h.getLevel(),state);
                 for(var type:new Heightmap.Types[]{Heightmap.Types.WORLD_SURFACE_WG,Heightmap.Types.OCEAN_FLOOR_WG}) {
                     int height=generator.getBaseHeight(x,z,type,h.getLevel(),state);
@@ -58,13 +55,6 @@ public final class TerrainTests {
         var lip=Landform.shape(new Landform.Point(.38,-.7,0),110,62);
         var pool=Landform.shape(new Landform.Point(.37999,-.7,0),110,62);
         h.assertTrue(sea.floor()<0 && ridge.floor()>180 && lip.water()-pool.water()>=4,"relief");
-        var probe=h.getLevel().getServer().getLevel(ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse("strata:probe")));
-        if(probe!=null) {
-            h.assertTrue(probe.getChunkSource().getGenerator() instanceof Continents,"test dimension");
-            var chunk=probe.getChunk(0,0);
-            h.assertTrue(chunk.getHeight(Heightmap.Types.WORLD_SURFACE,8,8)>-60,"generated");
-            com.mojang.logging.LogUtils.getLogger().info("STRATA_TERRAIN_PROBE generated");
-        }
         com.mojang.logging.LogUtils.getLogger().info("STRATA_TERRAIN_OK");
         h.succeed();
     }

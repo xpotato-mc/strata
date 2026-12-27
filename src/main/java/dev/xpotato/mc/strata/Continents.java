@@ -4,7 +4,11 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.core.Registry;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
@@ -69,7 +73,8 @@ final class Continents extends NoiseBasedChunkGenerator {
         }
     }
 
-    @Override public void buildSurface(WorldGenRegion region,StructureManager structures,RandomState state,ChunkAccess chunk) {
+    @Override public void buildSurface(ChunkAccess chunk,WorldGenerationContext context,RandomState state,
+            StructureManager structures,BiomeManager biomes,Registry<Biome> registry,Blender blender) {
         var origin=chunk.getPos();
         int x0=origin.getMinBlockX(),z0=origin.getMinBlockZ();
         Landform grid=new Landform(state.sampler(),x0,z0);
@@ -84,7 +89,7 @@ final class Continents extends NoiseBasedChunkGenerator {
             int top=chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,a,b);
             shapeColumn(shape,floor,top,chunk,(y,block)->chunk.setBlockState(cursor.set(a,y,b),block,false));
         }
-        super.buildSurface(region,structures,state,chunk);
+        super.buildSurface(chunk,context,state,structures,biomes,registry,blender);
         Channels.finish(chunk,grid,shapes,x0,z0,getSeaLevel()-1);
     }
 }
