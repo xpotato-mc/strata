@@ -34,6 +34,7 @@ public final class TerrainTests {
         var state=RandomState.create(((Continents)generator).generatorSettings().value(),reg.registryOrThrow(Registries.NOISE).asLookup(),42);
         var original=RandomState.create(reg.asGetterLookup(),NoiseGeneratorSettings.LARGE_BIOMES,42);
         h.assertTrue(Landform.single(state.sampler(),8100,512).coast()!=Landform.single(original.sampler(),8100,512).coast(),"continental scale");
+        TerrainProbe.contacts(h,state);
         TerrainProbe.outlets(h,state);
         h.assertTrue(generator.getTypeNameForDataFixer().orElseThrow().location().equals(ResourceLocation.parse("strata:continents")),"Core selector");
         var sampler=state.sampler();

@@ -59,6 +59,37 @@ final class TerrainProbe {
         }
     }
 
+    static void contacts(GameTestHelper h, RandomState state) {
+        var level=h.getLevel();
+        var reg=level.registryAccess().registryOrThrow(Registries.BIOME);
+        var sampler=state.sampler();
+        var random=new java.util.Random(731);
+        var missing=java.util.EnumSet.of(Belts.Kind.OCEAN,Belts.Kind.FAULT);
+        for(int k=0;k<100000 && !missing.isEmpty();k++) {
+            int x=(random.nextInt(8192)-4096)*16,z=(random.nextInt(8192)-4096)*16;
+            var point=Landform.network(Landform.Point.sample(sampler,x,z));
+            var shape=Landform.shape(point,point.coast()<-.22?40:125,62,true);
+            var kind=Belts.kind(shape,point);
+            if(!missing.remove(kind)) continue;
+            var chunk=new ProtoChunk(new ChunkPos(x>>4,z>>4),UpgradeData.EMPTY,level,reg,null);
+            chunk.setPersistedStatus(ChunkStatus.NOISE);
+            var grid=new Landform(sampler,x,z,true);
+            var shapes=new Landform.Shape[256];
+            java.util.Arrays.fill(shapes,new Landform.Shape(Landform.Kind.BASE,75,75));
+            shapes[0]=shape;
+            for(int y=shape.floor()-5;y<=shape.water();y++)
+                chunk.setBlockState(new BlockPos(x,y,z),(y<=shape.floor()?Blocks.STONE:Blocks.WATER).defaultBlockState(),false);
+            Belts.apply(chunk,shapes,grid,x,z);
+            var top=new BlockPos(x,chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z)+1,z);
+            h.assertTrue(chunk.getBlockState(top.below(3)).is(kind==Belts.Kind.OCEAN?Blocks.TUFF:Blocks.GRANITE)
+                    && chunk.getBlockState(top.below(4)).is(Blocks.ANDESITE),"rock contact "+kind);
+            chunk.setBlockState(top.below(3),Blocks.DIAMOND_ORE.defaultBlockState(),false);
+            Belts.apply(chunk,shapes,grid,x,z);
+            h.assertTrue(chunk.getBlockState(top.below(3)).is(Blocks.DIAMOND_ORE),"preserve ore");
+        }
+        h.assertTrue(missing.isEmpty(),"missing belt "+missing);
+    }
+
     static void outlets(GameTestHelper h,RandomState state) {
         var level=h.getLevel();
         var reg=level.registryAccess().registryOrThrow(Registries.BIOME);
