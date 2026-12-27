@@ -26,6 +26,18 @@ final class TerrainSurvey {
         var vanilla=new NoiseBasedChunkGenerator(generator.getBiomeSource(),generator.base);
         try {
             var dir=Files.createDirectories(Path.of("survey"));
+            if("1".equals(System.getenv("STRATA_SCENES"))) {
+                for(int[] site:new int[][]{{42,1664,-7552},{42,0,256},{-731,5888,256},
+                        {-731,2432,-1920},{20261227,-1664,-6912},{20261227,-2816,4480}}) {
+                    var terrain=RandomState.create(generator.generatorSettings().value(),
+                            level.registryAccess().registryOrThrow(Registries.NOISE).asLookup(),site[0]);
+                    var data=new byte[384*384*4];
+                    for(int z=0;z<384;z+=16) for(int x=0;x<384;x+=16)
+                        generate(h,generator,terrain,site[1]-192+x,site[2]-192+z,site[0],data,x,z);
+                    Files.write(dir.resolve("scene_"+site[0]+"_"+site[1]+"_"+site[2]+".bin"),data);
+                    com.mojang.logging.LogUtils.getLogger().info("SCENE_OK {} {} {}",site[0],site[1],site[2]);
+                }
+            }
             if(full) for(long seed:new long[]{42,-731,20261227}) {
                 var state=RandomState.create(level.registryAccess().asGetterLookup(),NoiseGeneratorSettings.LARGE_BIOMES,seed);
                 var changed=RandomState.create(generator.generatorSettings().value(),level.registryAccess().registryOrThrow(Registries.NOISE).asLookup(),seed);
@@ -72,7 +84,7 @@ final class TerrainSurvey {
                     int x=site[0]+16*Math.floorDiv(i,7),z=site[1];
                     for(int j=0;j<2;j++) {
                         boolean custom=((i+j)&1)==0;
-                        var result=measure(h,custom?generator:vanilla,custom?changed:state,x,z);
+                        var result=generate(h,custom?generator:vanilla,custom?changed:state,x,z,42,null,0,0);
                         if(i>=0) file.write(i+","+x+","+z+","+(custom?"strata":"vanilla")+","+result+"\n");
                     }
                 }
@@ -80,7 +92,8 @@ final class TerrainSurvey {
         } catch(IOException e) { throw new java.io.UncheckedIOException(e); }
     }
 
-    private static String measure(GameTestHelper h,NoiseBasedChunkGenerator gen,RandomState state,int x,int z) {
+    private static String generate(GameTestHelper h,NoiseBasedChunkGenerator gen,RandomState state,
+                                   int x,int z,long seed,byte[] data,int dx,int dz) {
         var level=h.getLevel();
         var reg=level.registryAccess().registryOrThrow(Registries.BIOME);
         var chunk=new ProtoChunk(new ChunkPos(x>>4,z>>4),UpgradeData.EMPTY,level,reg,null);
@@ -104,11 +117,34 @@ final class TerrainSurvey {
             if((a>>2)==(x>>4) && (c>>2)==(z>>4)) return chunk.getNoiseBiome(a,b,c);
             long key=net.minecraft.core.BlockPos.asLong(a,b,c);
             return cache.computeIfAbsent(key,k->gen.getBiomeSource().getNoiseBiome(a,b,c,state.sampler()));
-        },BiomeManager.obfuscateSeed(42L));
+        },BiomeManager.obfuscateSeed(seed));
         long surface=System.nanoTime();
         gen.buildSurface(chunk,new WorldGenerationContext(gen,level),state,structures,biomes,reg,blender);
         long end=System.nanoTime();
+        if(data!=null) capture(chunk,data,x,z,dx,dz);
         return (end-t)/1000+","+(end-surface)/1000+","+(noise-t)/1000+","+(surface-noise)/1000
                 +","+lookups[0]+","+cache.size();
+    }
+
+    // Little endian: ground + 64 (u16), contiguous surface water depth, air clearance flag.
+    private static void capture(ProtoChunk chunk,byte[] data,int x,int z,int dx,int dz) {
+        var p=new net.minecraft.core.BlockPos.MutableBlockPos();
+        for(int b=0;b<16;b++) for(int a=0;a<16;a++) {
+            int top=chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x+a,z+b);
+            int floor=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x+a,z+b);
+            int depth=0;
+            for(int y=top;y>floor && depth<255;y--) {
+                if(!chunk.getBlockState(p.set(x+a,y,z+b)).is(net.minecraft.world.level.block.Blocks.WATER)) break;
+                depth++;
+            }
+            boolean open=top==62 && depth>0;
+            for(int y=63;open && y<=74;y++) open=chunk.getBlockState(p.set(x+a,y,z+b)).isAir();
+            int i=((dz+b)*384+dx+a)*4;
+            int ground=(depth>0?top-depth:top)+64;
+            data[i]=(byte)ground;
+            data[i+1]=(byte)(ground>>8);
+            data[i+2]=(byte)depth;
+            data[i+3]=(byte)(open?1:0);
+        }
     }
 }

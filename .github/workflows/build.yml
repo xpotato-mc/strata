@@ -1,5 +1,14 @@
 name: Strata
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      survey:
+        description: Survey area
+        type: choice
+        options: [regional, scenes]
+        default: regional
 permissions:
   contents: read
 jobs:
@@ -7,7 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      STRATA_SURVEY: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+      STRATA_SURVEY: ${{ github.event_name == 'workflow_dispatch' && inputs.survey != 'scenes' && '1' || '0' }}
+      STRATA_SCENES: ${{ inputs.survey == 'scenes' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
