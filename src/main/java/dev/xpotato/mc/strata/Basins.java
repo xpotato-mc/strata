@@ -5,7 +5,7 @@ import net.minecraft.world.level.levelgen.*;
 
 /** Rebuild only this generator's density graph. Never mutate the shared vanilla settings. */
 final class Basins {
-    static Holder<NoiseGeneratorSettings> expand(Holder<NoiseGeneratorSettings> base) {
+    static Holder<NoiseGeneratorSettings> expand(Holder<NoiseGeneratorSettings> base,int layout) {
         var s=base.value();
         var router=s.noiseRouter().mapAll(new DensityFunction.Visitor() {
             @Override public DensityFunction apply(DensityFunction f) {
@@ -14,6 +14,12 @@ final class Basins {
                     // A low-frequency backbone with a smaller contribution from local peninsulas.
                     var broad=DensityFunctions.shiftedNoise2d(n.shiftX(),n.shiftZ(),
                             n.xzScale()*.54,n.noise().noiseData());
+                    if(layout==3) {
+                        // Only the negative lobe of the broad field can move a coastline.
+                        var basin=DensityFunctions.min(broad,DensityFunctions.constant(0));
+                        return DensityFunctions.add(DensityFunctions.constant(-.065),
+                                DensityFunctions.add(n,DensityFunctions.mul(basin,DensityFunctions.constant(.72))));
+                    }
                     return DensityFunctions.add(DensityFunctions.constant(-.085),
                             DensityFunctions.add(DensityFunctions.mul(broad,DensityFunctions.constant(.88)),
                                     DensityFunctions.mul(n,DensityFunctions.constant(.24))));

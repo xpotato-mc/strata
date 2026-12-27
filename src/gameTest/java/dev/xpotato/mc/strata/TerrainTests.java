@@ -23,7 +23,7 @@ public final class TerrainTests {
         var presets=reg.registryOrThrow(Registries.WORLD_PRESET);
         var preset=presets.get(ResourceLocation.parse("strata:continents"));
         var generator=preset.overworld().orElseThrow().generator();
-        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==2 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
+        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==3 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
         h.assertTrue(!(presets.get(WorldPresets.NORMAL).overworld().orElseThrow().generator() instanceof Continents),"normal isolation");
         var ops=reg.createSerializationContext(JsonOps.INSTANCE);
         JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,generator).getOrThrow();
@@ -43,6 +43,10 @@ public final class TerrainTests {
         for(int k=0;k<8192;k++) {
             int x=random.nextInt(-65536,65536),z=random.nextInt(-65536,65536);
             var point=Landform.network(Landform.single(sampler,x,z));
+            if(k%16==0) {
+                var baseline=Landform.single(original.sampler(),x,z);
+                h.assertTrue(point.coast()<=baseline.coast()+1e-8,"continental field filled an existing ocean");
+            }
             var shape=Landform.shape(point,75,62,true);
             if(point.coast()<-.22) shape=Landform.shape(point,44,62,true);
             if(kinds.add(shape.kind())) {
