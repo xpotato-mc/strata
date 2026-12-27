@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#strata:has_wild_plants",
+  "features": "strata:wild_plants",
+  "step": "vegetal_decoration"
+}

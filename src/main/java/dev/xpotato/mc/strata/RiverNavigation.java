@@ -24,6 +24,9 @@ final class RiverNavigation {
             "Mark supported gravel in newly generated overworld river biomes. Does not retrofit chunks.")
             .define("generateRiverbeds",true);
     static boolean generate() { return GENERATE.get(); }
+    private static final ModConfigSpec.BooleanValue FLORA=CONFIG.comment("Add regional wild plants in newly generated overworld chunks.")
+            .define("generateWildPlants",true);
+    static boolean wildPlants() { return FLORA.get(); }
 
     static void register(ModContainer mod) {
         mod.registerConfig(ModConfig.Type.SERVER,CONFIG.build(),"strata-server.toml");

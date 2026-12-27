@@ -37,6 +37,7 @@ public final class Strata {
 
     static final Supplier<Item> ACORN=ITEMS.registerSimpleItem("acorn");
     public Strata(IEventBus bus,ModContainer mod) {
+        WildPlants.register(bus,BLOCKS,ITEMS);
         OakDrops.register(bus,mod);
         RiverFeature.register(bus);
         Continents.register(bus);
@@ -50,6 +51,7 @@ public final class Strata {
         bus.addListener((BuildCreativeModeTabContentsEvent e)->{
             if(e.getTabKey()==CreativeModeTabs.NATURAL_BLOCKS) {
                 e.accept(ACORN.get());
+                for(var plant:WildPlants.PLANTS.values()) e.accept(plant.get());
                 e.accept(LOG.get()); e.accept(LEAVES.get()); e.accept(SAPLING.get());
             } else if(e.getTabKey()==CreativeModeTabs.BUILDING_BLOCKS) e.accept(PLANKS.get());
         });

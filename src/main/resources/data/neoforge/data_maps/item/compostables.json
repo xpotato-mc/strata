@@ -1,5 +1,44 @@
 {
   "values": {
+    "strata:komakusa": {
+      "chance": 0.3
+    },
+    "strata:cottongrass": {
+      "chance": 0.3
+    },
+    "strata:lingonberry": {
+      "chance": 0.3
+    },
+    "strata:wood_violet": {
+      "chance": 0.3
+    },
+    "strata:yarrow": {
+      "chance": 0.3
+    },
+    "strata:ostrich_fern": {
+      "chance": 0.3
+    },
+    "strata:birds_nest_fern": {
+      "chance": 0.3
+    },
+    "strata:heliconia": {
+      "chance": 0.3
+    },
+    "strata:red_oat_grass": {
+      "chance": 0.3
+    },
+    "strata:agave": {
+      "chance": 0.3
+    },
+    "strata:cattail": {
+      "chance": 0.3
+    },
+    "strata:beach_morning_glory": {
+      "chance": 0.3
+    },
+    "strata:sea_thrift": {
+      "chance": 0.3
+    },
     "strata:acorn": {
       "chance": 0.3
     }
