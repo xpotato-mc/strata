@@ -27,6 +27,11 @@ final class Channels {
                 spring(chunk,grid,shapes,x,z,x0,z0,s.floor(),sea);
             if(!s.channel()) continue;
             int a=x0+x,b=z0+z;
+            // Surface rules can flood a bank or remove the top substrate. Seal
+            // only channel floors, before carvers and ore features run.
+            pos.set(a,s.floor(),b);
+            if(!chunk.getBlockState(pos).blocksMotion())
+                chunk.setBlockState(pos,Blocks.STONE.defaultBlockState(),false);
             boolean falls=false;
             for(Direction d:CARDINAL) {
                 int nx=x+d.getStepX(),nz=z+d.getStepZ();

@@ -75,7 +75,9 @@ final class Landform {
         double width=.023+.079*lake-.009*gorge;
         double edge=w-width;
         if(edge>.085) return null;
-        int level=sea+(int)Math.round(34*ramp(.01,.82,c));
+        // A connected lake core has a single stage. Blend the tributaries into it.
+        double rise=34*ramp(.01,.82,c);
+        int level=sea+(int)Math.round(rise+(12-rise)*ramp(.05,.55,lake));
         // A resistant sill creates a discrete change of stage in deeply incised valleys.
         if(c>=.38) level+=(int)Math.round(5*gorge);
         if(edge<0) {

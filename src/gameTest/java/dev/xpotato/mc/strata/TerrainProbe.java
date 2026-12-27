@@ -38,12 +38,12 @@ final class TerrainProbe {
         long micros=(System.nanoTime()-start)/1000;
         int floor=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z);
         int top=chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x,z);
+        com.mojang.logging.LogUtils.getLogger().info("STRATA_TERRAIN {} x={} z={} floor={} top={} surfaceMicros={}",kind,x,z,floor,top,micros);
         h.assertTrue(floor<=top && floor>level.getMinBuildHeight() && top<level.getMaxBuildHeight(),"surface range");
         if(kind==Landform.Kind.RIVER || kind==Landform.Kind.LAKE || kind==Landform.Kind.GORGE) {
             var expected=Landform.shape(Landform.single(state.sampler(),x,z),70,62);
-            h.assertTrue(top==expected.water() && floor==expected.floor(),"water profile "+kind+" "+floor+" "+top+" "+expected);
+            h.assertTrue(top==expected.water() && floor==expected.floor(),"water profile "+kind+" "+floor+" "+top+" "+expected+" block "+chunk.getBlockState(new BlockPos(x,expected.floor(),z)));
             h.assertTrue(!chunk.getBlockState(new BlockPos(x,top,z)).getFluidState().isEmpty(),"missing water");
         }
-        com.mojang.logging.LogUtils.getLogger().info("STRATA_TERRAIN {} x={} z={} floor={} top={} surfaceMicros={}",kind,x,z,floor,top,micros);
     }
 }
