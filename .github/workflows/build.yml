@@ -45,7 +45,9 @@ jobs:
           java -Xmx48m -XX:ActiveProcessorCount=1 -jar build/atlas/strata-atlas.jar -731 1024 -64 128 build/large local
           for ext in png html; do cmp build/large/{flow,tiles}--731-1024--64-128.$ext; done
           jar tf build/libs/strata-neoforge-*.jar > entries.txt
-          if grep -E 'dev/xpotato/atlas/|viewer.html' entries.txt; then exit 1; fi
+          grep -Fx META-INF/accesstransformer.cfg entries.txt
+          grep -Fx data/strata/worldgen/world_preset/continents.json entries.txt
+          if grep -E 'dev/xpotato/atlas/|viewer.html|TerrainProbe|TerrainTests' entries.txt; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: strata-atlas

@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.chunk.ProtoChunk;
@@ -44,6 +45,34 @@ final class TerrainProbe {
             var expected=Landform.shape(Landform.single(state.sampler(),x,z),70,62);
             h.assertTrue(top==expected.water() && floor==expected.floor(),"water profile "+kind+" "+floor+" "+top+" "+expected+" block "+chunk.getBlockState(new BlockPos(x,expected.floor(),z)));
             h.assertTrue(!chunk.getBlockState(new BlockPos(x,top,z)).getFluidState().isEmpty(),"missing water");
+        }
+    }
+
+    static void outlets(GameTestHelper h,RandomState state) {
+        var level=h.getLevel();
+        var reg=level.registryAccess().registryOrThrow(Registries.BIOME);
+        int x=3;
+        while(x<8192 && ((x&15)<2 || (x&15)>12 || !Channels.springCandidate(x,7))) x++;
+        h.assertTrue(x<8192,"spring candidate");
+        var chunk=new ProtoChunk(new ChunkPos(x>>4,0),UpgradeData.EMPTY,level,reg,null);
+        chunk.setPersistedStatus(ChunkStatus.NOISE);
+        var grid=new Landform(state.sampler(),x&~15,0);
+        var shapes=new Landform.Shape[256];
+        java.util.Arrays.fill(shapes,new Landform.Shape(Landform.Kind.BASE,80,80));
+        int i=(x&15)+7*16;
+        shapes[i]=new Landform.Shape(Landform.Kind.BANK,81,81);
+        shapes[i+1]=new Landform.Shape(Landform.Kind.GORGE,78,80);
+        shapes[i+2]=new Landform.Shape(Landform.Kind.GORGE,73,75);
+        for(int k=0;k<3;k++) {
+            var shape=shapes[i+k];
+            for(int y=70;y<=shape.water();y++) chunk.setBlockState(new BlockPos(x+k,y,7),
+                    (y>shape.floor()?Blocks.WATER:Blocks.STONE).defaultBlockState(),false);
+        }
+        Channels.finish(chunk,grid,shapes,x&~15,0,62);
+        h.assertTrue(chunk.getBlockState(new BlockPos(x,81,7)).is(Blocks.WATER),"bank spring");
+        for(int k=1;k<=2;k++) {
+            var bed=chunk.getBlockState(new BlockPos(x+k,shapes[i+k].floor(),7));
+            h.assertTrue(bed.is(Strata.BED.get()) && bed.getValue(Riverbed.FLOW)==4,"fall marker");
         }
     }
 }

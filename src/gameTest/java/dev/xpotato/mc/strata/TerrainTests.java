@@ -29,6 +29,8 @@ public final class TerrainTests {
         JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,generator).getOrThrow();
         h.assertTrue(ChunkGenerator.CODEC.parse(ops,json).getOrThrow() instanceof Continents,"reload");
         var state=RandomState.create(reg.asGetterLookup(),NoiseGeneratorSettings.LARGE_BIOMES,42);
+        TerrainProbe.outlets(h,state);
+        h.assertTrue(generator.getTypeNameForDataFixer().orElseThrow().location().equals(ResourceLocation.parse("strata:continents")),"Core selector");
         var sampler=state.sampler();
         var kinds=java.util.EnumSet.noneOf(Landform.Kind.class);
         var random=new java.util.Random(42);
@@ -50,6 +52,10 @@ public final class TerrainTests {
         var west=new Landform(sampler,-16,-16);
         var east=new Landform(sampler,0,-16);
         for(int z=0;z<=16;z++) h.assertTrue(west.at(16,z).equals(east.at(0,z)),"seam");
+        for(int i=0;i<16;i++) for(int edge:new int[]{-1,16}) {
+            h.assertTrue(west.border(edge,i).equals(Landform.single(sampler,edge-16,i-16)),"X fringe");
+            h.assertTrue(west.border(i,edge).equals(Landform.single(sampler,i-16,edge-16)),"Z fringe");
+        }
         var sea=Landform.shape(new Landform.Point(-.85,.7,.4),38,62);
         var ridge=Landform.shape(new Landform.Point(.6,-.8,.67),140,62);
         var lip=Landform.shape(new Landform.Point(.38,-.7,0),110,62);

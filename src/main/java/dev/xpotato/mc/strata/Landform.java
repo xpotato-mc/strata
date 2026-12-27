@@ -25,10 +25,33 @@ final class Landform {
     }
 
     private final Climate.Sampler climate;
-    Shape neighbour(int x,int z,int sea) { return shape(single(climate,x,z),sea,sea); }
+    private final int originX,originZ;
+    // Only the west and north edges need extra samples. Never request a neighbour chunk.
+    private final Point[] fringe=new Point[10];
+    private Point outside(boolean west,int i) {
+        int index=west?i:5+i;
+        if(fringe[index]==null)
+            fringe[index]=Point.sample(climate,originX+(west?-4:i*4),originZ+(west?i*4:-4));
+        return fringe[index];
+    }
+    Point border(int x,int z) {
+        if(x>=0 && z>=0) return at(x,z);
+        if(x<0) {
+            int i=z/4;
+            return outside(true,i).mix(nodes[i*5],.75)
+                    .mix(outside(true,i+1).mix(nodes[(i+1)*5],.75),(z&3)*.25);
+        }
+        int i=x/4;
+        double u=(x&3)*.25;
+        return outside(false,i).mix(outside(false,i+1),u).mix(nodes[i].mix(nodes[i+1],u),.75);
+    }
+    Shape neighbour(int x,int z,int sea) {
+        return shape(border(x-originX,z-originZ),sea,sea);
+    }
     private final Point[] nodes=new Point[25];
     Landform(Climate.Sampler sampler,int x,int z) {
         climate=sampler;
+        originX=x; originZ=z;
         for(int b=0;b<5;b++) for(int a=0;a<5;a++) nodes[a+5*b]=Point.sample(sampler,x+4*a,z+4*b);
     }
     Point at(int x,int z) {
