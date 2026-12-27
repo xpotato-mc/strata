@@ -88,7 +88,7 @@ public final class FieldCamera {
         try(var image=Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             image.writeToFile(out.resolve(v.name+".png").toFile());
         }
-        System.out.println("FIELD image "+v.name+" "+frames+" "+mc.levelRenderer.getChunkStatistics());
+        System.out.println("FIELD image "+v.name+" "+frames);
         moved=false;
         if(++shot==SHOTS.length) {
             Files.writeString(out.resolve("complete.txt"),"seed "+SEED);

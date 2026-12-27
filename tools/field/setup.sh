@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+[[ "${GITHUB_ACTIONS:-}" == true && ! -e run && ! -e src/main/java/dev/xpotato/mc/strata/FieldCamera.java ]] || exit 1
 mkdir -p run/{config,mods,shaderpacks}
 cp tools/field/FieldCamera.java src/main/java/dev/xpotato/mc/strata/
 cd run
