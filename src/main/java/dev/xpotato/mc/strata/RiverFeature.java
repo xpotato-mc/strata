@@ -55,22 +55,31 @@ final class RiverFeature extends Feature<RiverMap> {
         int x=x0+8,z=z0+8,y=ctx.chunkGenerator().getSeaLevel()-1;
         var sampler=level.getLevel().getChunkSource().randomState().sampler();
         long seed=level.getSeed();
-        Direction dir=resolve(sampler,ctx.config(),seed,x,y,z);
-        if(dir==null) return false;
-        // Reject head-on boundaries using the same coordinate calculation, even
-        // when the neighbouring chunk does not exist yet.
-        for(int step=-16;step<=16;step+=32) {
-            Direction other=resolve(sampler,ctx.config(),seed,x+step*dir.getStepX(),y,z+step*dir.getStepZ());
-            if(other==dir.getOpposite()) return false;
-        }
+        Direction dir=null;
         var pos=new BlockPos.MutableBlockPos();
         boolean changed=false;
         for(int a=x0;a<x0+16;a++) for(int b=z0;b<z0+16;b++) {
             if(!level.getBlockState(pos.set(a,y,b)).is(Blocks.WATER)) continue;
             if(!level.getBiome(pos).is(RIVERS)) continue;
+            if(dir==null) {
+                dir=checkedHeading(sampler,ctx.config(),seed,x,y,z);
+                if(dir==null) return false;
+            }
             changed|=mark(level,pos,dir);
         }
         return changed;
+    }
+
+    static Direction checkedHeading(Climate.Sampler sampler,RiverMap map,long seed,int x,int y,int z) {
+        Direction dir=resolve(sampler,map,seed,x,y,z);
+        if(dir==null) return null;
+        // Reject head-on boundaries using the same coordinate calculation, even
+        // when the neighbouring chunk does not exist yet.
+        for(int step=-16;step<=16;step+=32) {
+            Direction other=resolve(sampler,map,seed,x+step*dir.getStepX(),y,z+step*dir.getStepZ());
+            if(other==dir.getOpposite()) return null;
+        }
+        return dir;
     }
 
     static Direction resolve(Climate.Sampler sampler,RiverMap map,long seed,int x,int y,int z) {

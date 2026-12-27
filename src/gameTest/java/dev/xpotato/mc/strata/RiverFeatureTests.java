@@ -38,6 +38,10 @@ public final class RiverFeatureTests {
         h.assertTrue(RiverFeature.heading(0,1,0,1,-1)==null,"flat");
         h.assertTrue(RiverFeature.heading(0,1,0,1,4)==Direction.WEST,"aligned map");
         h.assertTrue(RiverFeature.heading(0,1,0,1,2)==null,"across river");
+        for(int d=0;d<8;d+=2) {
+            var expected=new Direction[]{Direction.EAST,Direction.SOUTH,Direction.WEST,Direction.NORTH}[d/2];
+            h.assertTrue(RiverFeature.heading(expected.getStepZ(),-expected.getStepX(),0,0,d)==expected,"D8 "+d);
+        }
         var map=new RiverMap(-1,-64,-64,2,".024");
         h.assertTrue(map.hint(-1,-32,-64)==0 && map.hint(-1,-33,-64)==-1
                 && map.hint(-1,0,0)==4 && map.hint(-1,32,0)==-1 && map.hint(0,0,0)==-1,"survey bounds");
@@ -45,9 +49,13 @@ public final class RiverFeatureTests {
         var climate=RandomState.create(registry.asGetterLookup(),NoiseGeneratorSettings.OVERWORLD,42L).sampler();
         int resolved=0;
         for(int n=-128;n<128;n++) {
-            var dir=RiverFeature.resolve(climate,RiverMap.EMPTY,42L,n*16+8,62,8);
-            if(dir!=null) resolved++;
-            h.assertTrue(dir==RiverFeature.resolve(climate,map,42L,n*16+8,62,8),"seed isolation");
+            var dir=RiverFeature.checkedHeading(climate,RiverMap.EMPTY,42L,n*16+8,62,8);
+            if(dir!=null) {
+                resolved++;
+                var adjacent=RiverFeature.checkedHeading(climate,RiverMap.EMPTY,42L,n*16+8+16*dir.getStepX(),62,8+16*dir.getStepZ());
+                h.assertTrue(adjacent!=dir.getOpposite(),"opposing boundary");
+            }
+            h.assertTrue(dir==RiverFeature.checkedHeading(climate,map,42L,n*16+8,62,8),"seed isolation");
         }
         h.assertTrue(resolved>0,"overworld sampler");
         var shovel=new ItemStack(Items.DIAMOND_SHOVEL);
