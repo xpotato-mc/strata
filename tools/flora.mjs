@@ -124,13 +124,14 @@ export function flora({pixels,json,ns,a,d,m}) {
     names.en_us["block.strata."+id]=en;
  }
  const tags={
+   alpine_flora:["stony_peaks","jagged_peaks","snowy_slopes","grove","meadow"],
    coastal_flora:["beach","snowy_beach","stony_shore"],
    savanna_flora:["savanna","savanna_plateau","windswept_savanna"],
    tropical_flora:["jungle","bamboo_jungle","sparse_jungle","mangrove_swamp"],
    marsh_flora:["swamp","mangrove_swamp"]
  };
  for(const [id,biomes] of Object.entries(tags))json(d+"tags/worldgen/biome/"+id,{values:biomes.map(b=>"minecraft:"+b)});
- const land="plains sunflower_plains snowy_plains forest flower_forest birch_forest old_growth_birch_forest dark_forest taiga old_growth_pine_taiga old_growth_spruce_taiga snowy_taiga meadow cherry_grove grove snowy_slopes stony_peaks jagged_peaks windswept_forest windswept_hills windswept_gravelly_hills desert badlands wooded_badlands eroded_badlands river frozen_river";
+ const land="plains sunflower_plains snowy_plains forest flower_forest birch_forest old_growth_birch_forest dark_forest taiga old_growth_pine_taiga old_growth_spruce_taiga snowy_taiga cherry_grove windswept_forest windswept_hills windswept_gravelly_hills desert badlands wooded_badlands eroded_badlands river frozen_river";
  json(d+"tags/worldgen/biome/has_wild_plants",{values:[...land.split(" ").map(b=>"minecraft:"+b),...Object.keys(tags).map(t=>"#"+ns+t)]});
  json(d+"worldgen/configured_feature/wild_plants",{type:ns+"wild_plants",config:{}});
  json(d+"worldgen/placed_feature/wild_plants",{feature:ns+"wild_plants",placement:[]});

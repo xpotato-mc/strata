@@ -51,7 +51,7 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
     }
     static final TagKey<Biome> HABITAT=tag("has_wild_plants");
     private static final TagKey<Biome> COAST=tag("coastal_flora"),TROPICAL=tag("tropical_flora"),
-            GRASSLAND=tag("savanna_flora"),MARSH=tag("marsh_flora");
+            ALPINE=tag("alpine_flora"),GRASSLAND=tag("savanna_flora"),MARSH=tag("marsh_flora");
 
     static void register(IEventBus bus,DeferredRegister.Blocks blocks,DeferredRegister.Items items) {
         for(var species:Species.values()) {
@@ -87,8 +87,9 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
         var b=biome.value();
         float t=b.getBaseTemperature();
         Species result;
-        if(aboveSea>=88 || (aboveSea>=48 && t<.2f)) {
-            if(shade || aboveSea>151) return null;
+        if(aboveSea>151) return null;
+        if((aboveSea>=88 && (t<=.8f || biome.is(ALPINE))) || (aboveSea>=48 && t<.2f)) {
+            if(shade) return null;
             result=Species.KOMAKUSA;
         } else if(aboveSea<=5 && biome.is(COAST)) {
             result=t<.55f || soil==Soil.SCREE?Species.SEA_THRIFT:Species.BEACH_MORNING_GLORY;

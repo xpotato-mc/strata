@@ -40,6 +40,7 @@ public final class FloraTests {
             new Site(Biomes.JUNGLE,22,Blocks.DIRT,false,true,Species.BIRDS_NEST_FERN),
             new Site(Biomes.JUNGLE,22,Blocks.DIRT,false,false,Species.HELICONIA),
             new Site(Biomes.SAVANNA,11,Blocks.GRASS_BLOCK,false,false,Species.RED_OAT_GRASS),
+            new Site(Biomes.DESERT,100,Blocks.SAND,false,false,Species.AGAVE),
             new Site(Biomes.DESERT,4,Blocks.SAND,false,false,Species.AGAVE),
             new Site(Biomes.RIVER,1,Blocks.CLAY,true,false,Species.CATTAIL),
             new Site(Biomes.BEACH,1,Blocks.SAND,true,false,Species.BEACH_MORNING_GLORY),
@@ -66,6 +67,11 @@ public final class FloraTests {
         world.setBlock(p.below(),Blocks.OAK_PLANKS.defaultBlockState(),2);
         h.assertTrue(!plant(world,p,Species.YARROW),"building protection");
         var side=(p.getX()&15)<8?net.minecraft.core.Direction.EAST:net.minecraft.core.Direction.WEST;
+        h.assertTrue(!waterside(world,p),"dry baseline");
+        var far=p.relative(side,4);
+        world.setBlock(far,Blocks.WATER.defaultBlockState(),2);
+        h.assertTrue(!waterside(world,p),"outside shore radius");
+        world.setBlock(far,Blocks.AIR.defaultBlockState(),2);
         var water=p.relative(side,3);
         world.setBlock(water,Blocks.WATER.defaultBlockState(),2);
         h.assertTrue(waterside(world,p),"shore radius");
