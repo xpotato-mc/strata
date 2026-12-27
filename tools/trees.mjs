@@ -72,7 +72,7 @@ export function forests({pixels,json,ns,a,d,base,hash}) {
      ginkgo:["straight",spruce(3,2)],
      mulberry:["forking",{...blob(2,2),offset:1}],
      european_beech:["fancy",{type:"minecraft:fancy_foliage_placer",radius:2,offset:4,height:4}],
-     larch:["straight",pine(1,5)],
+     larch:["straight",spruce(2,3)],
      eucalyptus:["forking",{...blob(2,3),offset:1}],
      kapok:["straight",{type:"minecraft:jungle_foliage_placer",radius:2,offset:0,height:3}],
      umbrella_thorn:["forking",{type:"minecraft:acacia_foliage_placer",radius:2,offset:0}],

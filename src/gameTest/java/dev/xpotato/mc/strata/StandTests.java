@@ -56,12 +56,13 @@ public final class StandTests {
             var name=prefix+id;
             var feature=reg.get(ResourceLocation.parse("strata:"+name));
             h.assertTrue(feature!=null && feature.place(w,w.getChunkSource().getGenerator(),RandomSource.create(555),p),name);
+            if(!prefix.equals("wild_")) CrownSurvey.record(w,p,log,leaf,"age_"+name);
             int height=0,count=0;
             for(var q:BlockPos.betweenClosed(p.offset(-9,0,-9),p.offset(9,19,9))) {
                 var state=w.getBlockState(q);
                 if(state.is(leaf)) {
                     count++;
-                    h.assertTrue(state.getValue(LeavesBlock.DISTANCE)<7,"decay "+name);
+                    h.assertTrue(state.getValue(LeavesBlock.DISTANCE)<7,"decay "+name+" "+q.subtract(p));
                 } else if(!state.is(log)) continue;
                 height=Math.max(height,q.getY()-p.getY()+1);
                 w.setBlock(q,Blocks.AIR.defaultBlockState(),2);

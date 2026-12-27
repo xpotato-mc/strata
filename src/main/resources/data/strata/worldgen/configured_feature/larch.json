@@ -28,10 +28,10 @@
       }
     },
     "foliage_placer": {
-      "type": "minecraft:pine_foliage_placer",
-      "radius": 1,
-      "offset": 0,
-      "height": 5
+      "type": "minecraft:spruce_foliage_placer",
+      "radius": 2,
+      "offset": 1,
+      "trunk_height": 3
     },
     "minimum_size": {
       "type": "minecraft:two_layers_feature_size",
