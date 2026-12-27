@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#strata:has_ubame_oak",
+  "features": "strata:ubame_oak",
+  "step": "vegetal_decoration"
+}

@@ -1,0 +1,53 @@
+package dev.xpotato.mc.strata;
+
+import java.util.Optional;
+import java.util.function.Supplier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.grower.TreeGrower;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.ModContainer;
+import net.minecraft.world.item.Item;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+@Mod("strata")
+public final class Strata {
+    private static final DeferredRegister.Blocks BLOCKS=DeferredRegister.createBlocks("strata");
+    private static final DeferredRegister.Items ITEMS=DeferredRegister.createItems("strata");
+    static final ResourceKey<ConfiguredFeature<?,?>> TREE=ResourceKey.create(
+            Registries.CONFIGURED_FEATURE, ResourceLocation.parse("strata:ubame_oak"));
+    private static final TreeGrower GROWER=new TreeGrower("strata:ubame_oak",Optional.empty(),
+            Optional.of(TREE),Optional.empty());
+    static final Supplier<Block> LOG=BLOCKS.register("ubame_oak_log",
+            ()->new RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG)));
+    static final Supplier<Block> PLANKS=BLOCKS.register("ubame_oak_planks",
+            ()->new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS)));
+    static final Supplier<Block> LEAVES=BLOCKS.register("ubame_oak_leaves",
+            ()->new LeavesBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES)));
+    static final Supplier<Block> SAPLING=BLOCKS.register("ubame_oak_sapling",
+            ()->new SaplingBlock(GROWER,BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING)));
+
+    static final Supplier<Item> ACORN=ITEMS.registerSimpleItem("acorn");
+    public Strata(IEventBus bus,ModContainer mod) {
+        OakDrops.register(bus,mod);
+        ITEMS.registerSimpleBlockItem("ubame_oak_log",LOG);
+        ITEMS.registerSimpleBlockItem("ubame_oak_planks",PLANKS);
+        ITEMS.registerSimpleBlockItem("ubame_oak_leaves",LEAVES);
+        ITEMS.registerSimpleBlockItem("ubame_oak_sapling",SAPLING);
+        BLOCKS.register(bus);
+        ITEMS.register(bus);
+        bus.addListener((BuildCreativeModeTabContentsEvent e)->{
+            if(e.getTabKey()==CreativeModeTabs.NATURAL_BLOCKS) {
+                e.accept(ACORN.get());
+                e.accept(LOG.get()); e.accept(LEAVES.get()); e.accept(SAPLING.get());
+            } else if(e.getTabKey()==CreativeModeTabs.BUILDING_BLOCKS) e.accept(PLANKS.get());
+        });
+    }
+}

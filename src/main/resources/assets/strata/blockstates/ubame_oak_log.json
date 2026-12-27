@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/ubame_oak_log"
+    },
+    "axis=x": {
+      "model": "strata:block/ubame_oak_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "strata:block/ubame_oak_log",
+      "x": 90
+    }
+  }
+}
