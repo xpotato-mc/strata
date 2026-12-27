@@ -30,15 +30,20 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
-            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(Continents::generatorSettings)
+            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
+            com.mojang.serialization.Codec.intRange(1,2).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
         registry.register("continents",()->FORMAT);
         registry.register(bus);
     }
-    private Continents(BiomeSource source,Holder<NoiseGeneratorSettings> settings) {
-        super(source,settings);
+    final Holder<NoiseGeneratorSettings> base;
+    final int layout;
+    private Continents(BiomeSource source,Holder<NoiseGeneratorSettings> settings,int layout) {
+        super(source,layout==2?Basins.expand(settings):settings);
+        this.base=settings;
+        this.layout=layout;
     }
     @Override protected MapCodec<? extends ChunkGenerator> codec() { return FORMAT; }
     @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {

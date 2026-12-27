@@ -23,20 +23,22 @@ final class TerrainSurvey {
     static void run(GameTestHelper h,Continents generator) {
         boolean full="1".equals(System.getenv("STRATA_SURVEY"));
         var level=h.getLevel();
-        var vanilla=new NoiseBasedChunkGenerator(generator.getBiomeSource(),generator.generatorSettings());
+        var vanilla=new NoiseBasedChunkGenerator(generator.getBiomeSource(),generator.base);
         try {
             var dir=Files.createDirectories(Path.of("survey"));
             if(full) for(long seed:new long[]{42,-731,20261227}) {
                 var state=RandomState.create(level.registryAccess().asGetterLookup(),NoiseGeneratorSettings.LARGE_BIOMES,seed);
+                var changed=RandomState.create(generator.generatorSettings().value(),level.registryAccess().registryOrThrow(Registries.NOISE).asLookup(),seed);
                 int cx=0,cz=0,best=Integer.MAX_VALUE;
                 try(var file=Files.newBufferedWriter(dir.resolve(seed+".csv"))) {
                     file.write("x,z,base,floor,top,kind\n");
                     long t=System.nanoTime();
                     for(int z=-8192;z<8192;z+=128) for(int x=-8192;x<8192;x+=128) {
                         int base=vanilla.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,state)-1;
-                        var shape=Landform.shape(Landform.Point.sample(state.sampler(),x,z),base,62);
+                        int terrain=vanilla.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,changed)-1;
+                        var shape=Landform.shape(Landform.Point.sample(changed.sampler(),x,z),terrain,62);
                         if(((x+z)&1023)==0)
-                            h.assertTrue(shape.floor()==generator.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,state)-1,"survey floor");
+                            h.assertTrue(shape.floor()==generator.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,changed)-1,"survey floor");
                         int distance=x*x+z*z;
                         if(shape.kind()==Landform.Kind.RIVER && distance<best) {
                             best=distance; cx=x; cz=z;
@@ -50,7 +52,7 @@ final class TerrainSurvey {
                 try(var file=Files.newBufferedWriter(dir.resolve(seed+"-channel.csv"))) {
                     file.write("x,z,water\n");
                     for(int z=cz-512;z<cz+512;z+=16) for(int x=cx-512;x<cx+512;x+=16) {
-                        var grid=new Landform(state.sampler(),x,z);
+                        var grid=new Landform(changed.sampler(),x,z);
                         for(int b=0;b<16;b++) for(int a=0;a<16;a++) {
                             var s=Landform.shape(grid.at(a,b),75,62);
                             if(s.channel()) file.write((x+a)+","+(z+b)+","+s.water()+"\n");
@@ -59,6 +61,7 @@ final class TerrainSurvey {
                 }
             }
             var state=RandomState.create(level.registryAccess().asGetterLookup(),NoiseGeneratorSettings.LARGE_BIOMES,42);
+            var changed=RandomState.create(generator.generatorSettings().value(),level.registryAccess().registryOrThrow(Registries.NOISE).asLookup(),42);
             try(var file=Files.newBufferedWriter(dir.resolve("timing.csv"))) {
                 file.write("pair,x,z,mode,through_surface_us,surface_us,biomes_us,noise_us,lookups,computed\n");
                 int[][] sites={{40245,-29961},{-49948,47947},{27326,3226},{27896,48672},{55766,55378},{25161,32868},{-3583,1532}};
@@ -67,7 +70,7 @@ final class TerrainSurvey {
                     int x=site[0]+16*Math.floorDiv(i,7),z=site[1];
                     for(int j=0;j<2;j++) {
                         boolean custom=((i+j)&1)==0;
-                        var result=measure(h,custom?generator:vanilla,state,x,z);
+                        var result=measure(h,custom?generator:vanilla,custom?changed:state,x,z);
                         if(i>=0) file.write(i+","+x+","+z+","+(custom?"strata":"vanilla")+","+result+"\n");
                     }
                 }
