@@ -6,6 +6,8 @@ jobs:
   standalone:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      STRATA_SURVEY: ${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev/terrain-survey') && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -20,13 +22,15 @@ jobs:
       - run: node tools/course.mjs --check
       - run: |
           set -o pipefail
-          STRATA_SURVEY=1 ./gradlew --no-daemon build atlasJar runGameTestServer | tee tests.log
+          ./gradlew --no-daemon build atlasJar runGameTestServer | tee tests.log
           grep -F STRATA_TREE_OK tests.log
           grep -F STRATA_DROPS_OK tests.log
           grep -F STRATA_NAVIGATION_OK tests.log
           grep -F STRATA_BED_OK tests.log
           grep -F STRATA_TERRAIN_OK tests.log
           grep -F 'required tests passed' tests.log
+      - if: env.STRATA_SURVEY == '1'
+        run: python3 tools/survey.py build/gametest/survey
       - name: Check bounded surveys and jar isolation
         run: |
           set -eo pipefail
@@ -59,6 +63,7 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
+        if: env.STRATA_SURVEY == '1'
         with:
           name: strata-survey
           path: build/gametest/survey/
