@@ -1,0 +1,116 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strata　山から海へ</title>
+<style>
+*{box-sizing:border-box}body{background:#102426;color:#f1ebd9;margin:0 auto;max-width:1280px;padding:3vw;font:15px/1.7 system-ui}
+header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font:normal clamp(25px,4vw,44px) serif;margin:0 auto 0 0;letter-spacing:.08em}
+small,output{color:#9bd5c3;font-variant-numeric:tabular-nums}small{letter-spacing:.2em}
+select,button{color:inherit;background:#1a393a;border:1px solid #567372;border-radius:6px;font:inherit;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:#ecd9a2;color:#112c2e}button:disabled{opacity:.35;cursor:auto}
+main{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin:22px 0}
+canvas{display:block;width:100%;background:#1b3635;border-radius:5px}
+#map{cursor:crosshair}nav{margin:12px 0 6px}p{color:#c1d0c9;margin:8px 0}article{min-width:0}
+aside{padding:16px 0;border-block:1px solid #49605e;margin:18px 0}
+input{accent-color:#efd79c;width:145px;vertical-align:middle}
+label{white-space:nowrap}b{color:#ffd988}#info{font-size:17px}
+@media(max-width:780px){main{grid-template-columns:1fr}#map{width:min(100%,420px)}}
+</style>
+<small>STRATA　/　地形観察　01</small>
+<header><h1>山から海へ</h1><select aria-label="観測地"></select></header>
+<p id="info"></p><label><input type="checkbox" style="width:auto" id="spoilers"> シードと座標を表示</label>
+<main><article><canvas id="scene" width="1080" height="608" aria-label="地形の透視図"></canvas>
+<nav><button>鳥瞰</button><button>16 m 手前</button><button>見晴らし点</button><button>地図で指定</button></nav>
+<div class="row"><label>方位 <input type="range" min="0" max="359" value="0" id="bearing"></label><label>視点の高さ <input type="range" id="lift" min="0" max="180" value="0"></label></div>
+<output id="read"></output></article>
+<article><canvas id="map" aria-label="地形の平面図" width="768" height="768"></canvas>
+<p>北が上。地図を押すと視点を移動できます。白線は視線、金色の点は水面を望める候補です。</p>
+<label>航路の必要幅 <select id="ship"><option>表示しない</option><option>1隻　32 m</option><option>2隻　64 m</option></select></label>
+<p id="route"></p>
+</article></main>
+<aside id="notes"></aside>
+<p>これは地表処理直後の高さと水深を使った地形図です。色・陰影・空は説明用で、遠景は調査境界までです。建物、樹木、洞窟の後処理、流体更新は含みません。視界は地表の中心点を結ぶ直線で判定し、歩行や操船は未検証です。</p>
+<p>384 m 四方で海面 Y=62、連続する水深10 m以上、上方12 mが空気の地点を調査。全長96 m、幅24 m、喫水8 mを仮定し、岸との間隔を左右4 m、船間を8 mとしています。東西・南北の長方形のみを調べるため、斜めの航路、旋回、外海への接続は別途確認が必要です。</p>
+<script>
+const sites=/*SCENES*/, $=id=>document.getElementById(id),picker=document.querySelector('select'),btn=[...document.querySelectorAll('button')];
+const N=384,M=N*N,scene=$('scene'),map=$('map'),ctx=scene.getContext('2d'),g=map.getContext('2d'),yaw=$('bearing'),lift=$('lift');
+const tile=document.createElement('canvas');tile.width=tile.height=N;
+const H=new Int16Array(M),D=new Uint8Array(M),C=new Uint8ClampedArray(M*4);
+let S,X,Z,mode,serial=0;
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)),at=(x,z)=>clamp(x,0,383)+384*clamp(z,0,383);
+function color(){
+ const t=tile.getContext('2d'),im=t.createImageData(N,N);
+ for(let i=0;i<M;i++){
+  const x=i%N,z=i/N|0,h=H[i],d=D[i],hx=H[at(x-2,z)]-H[at(x+2,z)],hz=H[at(x,z-2)]-H[at(x,z+2)];
+  const steep=Math.hypot(hx,hz),shade=clamp(.83+(.32*hx+.25*hz)/Math.hypot(4,hx,hz),.42,1.23);
+  let rgb=d?[22+52*Math.exp(-d/10),78+93*Math.exp(-d/17),110+55*Math.exp(-d/18)]:
+   steep>6?[147,134,116]:h>=180?[230,227,211]:h>135?[122,132,112]:h<66?[218,192,137]:h<90?[141,164,96]:[91,137,96];
+  let light=d?1:shade;
+  for(let k=3;k<=54 && x>=k && z>=k;k+=3)if(H[i-k*385]>h+.82*k){light*=.79;break}
+  for(let c=0;c<3;c++)C[4*i+c]=rgb[c]*light;
+  C[4*i+3]=255;
+ }
+ im.data.set(C);t.putImageData(im,0,0)
+}
+function paint(){
+ const a=+yaw.value*Math.PI/180,dx=Math.sin(a),dz=-Math.cos(a),x=X+.5,z=Z+.5;
+ const eye=H[at(X,Z)]+1.62+Number(lift.value),w=scene.width,h=scene.height;
+ const sky=ctx.createLinearGradient(0,0,0,h*.64);sky.addColorStop(0,'#7ca4b7');sky.addColorStop(1,'#f9e7c7');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ const frame=ctx.getImageData(0,0,w,h),buf=frame.data;
+ const pitch=(mode===1||mode===2)?(S.view.drop+1.62)/S.view.distance:.12;
+ const horizon=mode===0?Math.min(50,310-Number(lift.value)*1.95):h*.5-670*pitch-Number(lift.value)*2.6;
+ for(let col=0;col<w;col++){
+  const u=(col-w/2)/670,vx=dx-u*dz,vz=dz+u*dx;
+  let stop=h,last=-1;
+  for(let r=.5;r<550 && stop>0;r+=.46){
+   const xx=x+vx*r,zz=z+vz*r;
+   if(xx<0||xx>=N||zz<0||zz>=N)break;
+   const j=(xx|0)+(zz|0)*N;if(j===last)continue;last=j;
+   const along=(xx|0)-X,across=(zz|0)-Z,center=along*dx+across*dz;
+   const y=Math.max(0,Math.floor(horizon+(eye-H[j])*670/Math.max(.5,center)));
+   if(y>=stop)continue;
+   const fog=1-Math.exp(-r*r/135000),k=j*4;
+   const red=C[k]*(1-fog)+208*fog,green=C[k+1]*(1-fog)+222*fog,blue=C[k+2]*(1-fog)+217*fog;
+   for(let row=y;row<stop;row++){const p=4*(row*w+col);buf[p]=red;buf[p+1]=green;buf[p+2]=blue}
+   stop=y;
+  }
+ }
+ ctx.putImageData(frame,0,0);
+ g.imageSmoothingEnabled=false;g.drawImage(tile,0,0,768,768);
+ const m=$('ship').selectedIndex,r=S.routes[m-1],v=S.view;
+ if(r&&r.length){g.strokeStyle='#fff1ac';g.lineWidth=3;g.strokeRect(2*r.x,2*r.z,2*r.w,2*r.h)}
+ $('route').textContent=m?'最長の直線区間 '+r.length+' m　'+(r.length>=96?'船体を収められる候補':'全長96 mに不足'):'';
+ function mark(x,z,c){g.beginPath();g.arc(2*x+1,2*z+1,8,0,Math.PI*2);g.fillStyle=c;g.fill();g.strokeStyle='#273438';g.lineWidth=2;g.stroke()}
+ g.strokeStyle='white';g.lineWidth=3;g.beginPath();g.moveTo(x*2,z*2);g.lineTo(2*x+dx*165,2*z+dz*165);g.stroke();
+ if(v)mark(v.x,v.z,'#ffd56f');mark(X,Z,'white');
+ const r0=S.row,show=$('spoilers').checked;
+ $('info').textContent=(show?'シード '+r0.seed+'　中心 X '+r0.x+'　Z '+r0.z+'　｜　':'')+'地表・水面 Y '+r0.low+' 〜 '+r0.high+'　｜　384 m 四方';
+ $('read').textContent=(show?'X '+(S.row.x+X-192)+'　Z '+(S.row.z+Z-192)+'　':'')+'地表 Y '+H[at(X,Z)]+'　方位 '+yaw.value+'°　視点 +'+(+lift.value+1.62).toFixed(2)+' m';
+ btn.forEach((b,i)=>b.setAttribute('aria-pressed',i===mode));
+}
+function move(i){
+ if(!S)return;const v=S.view;mode=i;
+ if(!i){
+  const index=picker.selectedIndex;
+  X=[192,192,350,192,28,192][index];Z=[362,362,192,362,192,362][index];
+  yaw.value=[0,0,270,0,90,0][index];lift.value=[168,180,145,158,120,172][index]
+ }
+ else if(i<3){X=v.x-(2-i)*16*v.dx;Z=v.z-(2-i)*16*v.dz;yaw.value=(Math.atan2(v.dx,-v.dz)*180/Math.PI+360)%360;lift.value=0}
+ else lift.value=0;
+ paint()
+}
+async function openSite(){
+ const token=++serial,s=sites[picker.selectedIndex]; S=null;
+ const bytes=Uint8Array.from(atob(s.raw),c=>c.charCodeAt(0));
+ const raw=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+ if(token!==serial)return;S=s;
+ for(let i=0;i<M;i++){D[i]=raw[4*i+2];H[i]=raw[4*i]+256*raw[4*i+1]-64+D[i]}
+ const r=s.row,v=s.view;
+ $('notes').textContent=(v?'16 m 進むと、それまで地形に隠れていた '+v.distance+' m 先、標高差 '+v.drop+' m の水面が見える候補です。':'今回の条件で、歩いて水面が現れる地点は見つかりませんでした。')+'　陸上の隣接高低差が8 m以上の箇所は '+r.cliff8+' 組。最大 '+r.maxStep+' m。中心に最も近い水面から、段差1 m以内でつながる水域は '+r.connected.toLocaleString('ja-JP')+' m² で、調査範囲の '+r.edges+' 辺に達します。';
+ btn[1].disabled=btn[2].disabled=!v;color();move(v?2:0);document.body.dataset.ready="true"
+}
+sites.forEach(s=>picker.add(new Option(s.name)));picker.selectedIndex=1;picker.onchange=openSite;
+btn.forEach((b,i)=>b.onclick=()=>move(i));$('spoilers').onchange=yaw.oninput=lift.oninput=$('ship').onchange=()=>{if(S)paint()};
+map.onpointerdown=e=>{if(!S)return;const b=map.getBoundingClientRect();X=clamp(Math.floor((e.clientX-b.left)*N/b.width),0,383);Z=clamp(Math.floor((e.clientY-b.top)*N/b.height),0,383);move(3)};
+openSite();
+</script></html>

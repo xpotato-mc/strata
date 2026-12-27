@@ -30,6 +30,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: node tools/wood.mjs --check
       - run: node tools/course.mjs --check
+      - run: python3 -B tools/check_scenes.py
       - run: |
           set -o pipefail
           ./gradlew --no-daemon build atlasJar runGameTestServer | tee tests.log
@@ -42,6 +43,11 @@ jobs:
       - run: cat build/gametest/survey/timing.csv
       - if: env.STRATA_SURVEY == '1'
         run: python3 tools/survey.py build/gametest/survey
+      - if: env.STRATA_SCENES == '1'
+        run: |
+          python3 tools/scenes.py build/gametest/survey
+          google-chrome --headless --no-sandbox --disable-gpu --allow-file-access-from-files --virtual-time-budget=12000 --dump-dom "file://$PWD/build/gametest/survey/landscapes.html" > build/scenes-dom.html
+          grep -q 'data-ready="true"' build/scenes-dom.html
       - name: Check bounded surveys and jar isolation
         run: |
           set -eo pipefail
