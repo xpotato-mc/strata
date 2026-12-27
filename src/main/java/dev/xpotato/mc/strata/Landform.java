@@ -18,7 +18,7 @@ final class Landform {
                     valley+(b.valley-valley)*f);
         }
     }
-    enum Kind { BASE, SEA, RIDGE, BANK, RIVER, LAKE, GORGE }
+    enum Kind { BASE, SEA, RIDGE, BANK, RIVER, LAKE, GORGE, SHORE }
     /** Absolute topmost solid and liquid block heights. A dry column has water==floor. */
     record Shape(Kind kind,int floor,int water,Erosion.Form form) {
         Shape(Kind kind,int floor,int water) { this(kind,floor,water,Erosion.Form.NONE); }
@@ -64,10 +64,11 @@ final class Landform {
         if(u!=0) bottom=bottom.mix(node(a+1,b+1),u);
         return route(top.mix(bottom,v));
     }
-    private final boolean eroded;
+    private final boolean eroded,coastal;
     Shape column(int x,int z,int ground,int sea) {
         var p=border(x,z);
-        return eroded?Erosion.shape(p,ground,sea,this,climate,x,z):shape(p,ground,sea,modern);
+        var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z):shape(p,ground,sea,modern);
+        return coastal?Coasts.apply(p,s,sea):s;
     }
     Shape localNeighbour(int x,int z,int sea) {
         var p=border(x,z);
@@ -84,6 +85,7 @@ final class Landform {
     }
     Landform(Climate.Sampler sampler,int x,int z,int layout) {
         eroded=layout>=4;
+        coastal=layout>=5;
         this.modern=layout>=2;
         climate=sampler;
         originX=x; originZ=z;

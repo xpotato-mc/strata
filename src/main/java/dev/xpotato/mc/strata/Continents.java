@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,4).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,5).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -52,8 +52,9 @@ final class Continents extends NoiseBasedChunkGenerator {
     }
     Landform.Shape profile(RandomState state,int x,int z,int ground,Landform.Point p) {
         int sea=getSeaLevel()-1;
-        return layout>=4?Erosion.shape(p,ground,sea,null,state.sampler(),x,z)
+        var s=layout>=4?Erosion.shape(p,ground,sea,null,state.sampler(),x,z)
                 :Landform.shape(p,ground,sea,layout>=2);
+        return layout>=5?Coasts.apply(p,s,sea):s;
     }
     @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {
         int original=super.getBaseHeight(x,z,type,world,state);
@@ -120,7 +121,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         BlockPos.MutableBlockPos cursor=new BlockPos.MutableBlockPos();
         var starts=structures.startsForStructure(origin,s->s.terrainAdaptation()!=TerrainAdjustment.NONE);
         var shapes=new Landform.Shape[256];
-        boolean finish=false;
+        boolean finish=false,shore=false;
         for(int z=0;z<16;z++) for(int x=0;x<16;x++) {
             int a=x0+x,b=z0+z;
             int floor=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,a,b);
@@ -130,6 +131,7 @@ final class Continents extends NoiseBasedChunkGenerator {
             shapes[x+16*z]=shape;
             if(shape.kind()==Landform.Kind.BASE) continue;
             finish|=shape.channel() || shape.kind()==Landform.Kind.BANK;
+            shore|=shape.kind()==Landform.Kind.SHORE;
             int top=chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,a,b);
             shapeColumn(shape,floor,top,chunk,(y,block)->{
                 cursor.set(a,y,b);
@@ -138,7 +140,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         }
         super.buildSurface(chunk,context,state,structures,biomes,registry,blender);
         if(layout>=2) Belts.apply(chunk,shapes,grid,x0,z0);
-        if(finish && layout>=4) Erosion.surface(chunk,shapes,x0,z0);
+        if((finish || shore) && layout>=4) Erosion.surface(chunk,shapes,x0,z0);
         if(finish) Channels.finish(chunk,grid,shapes,x0,z0,getSeaLevel()-1);
     }
 }

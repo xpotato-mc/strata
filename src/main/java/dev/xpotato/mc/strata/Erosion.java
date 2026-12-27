@@ -9,7 +9,7 @@ import static dev.xpotato.mc.strata.Landform.*;
 
 /** Layout 4. Heights are shared by single-column queries and the surface pass. */
 final class Erosion {
-    enum Form { NONE, POOL, BAR, TERRACE, WALL }
+    enum Form { NONE, POOL, BAR, TERRACE, WALL, BEACH, FLAT, CLIFF, SHELF, TRENCH }
 
     private static Point sample(Landform grid,Climate.Sampler climate,int x,int z) {
         return grid!=null?grid.border(x,z):network(single(climate,x,z));
@@ -73,13 +73,17 @@ final class Erosion {
         var pos=new BlockPos.MutableBlockPos();
         for(int i=0;i<256;i++) {
             var s=shapes[i];
-            if(s.form()!=Form.BAR && s.form()!=Form.WALL) continue;
+            if(s.kind()!=Kind.SHORE && s.form()!=Form.BAR && s.form()!=Form.WALL) continue;
             pos.set(x0+(i&15),s.floor(),z0+(i>>4));
             var old=chunk.getBlockState(pos);
             if(!old.is(Blocks.STONE) && !old.is(Blocks.DIRT) && !old.is(Blocks.GRASS_BLOCK)
                     && !old.is(Blocks.GRAVEL) && !old.is(Blocks.SAND)) continue;
             if(!chunk.getBlockState(pos.below()).blocksMotion()) continue;
-            var material=s.form()==Form.BAR?Blocks.SAND:(s.floor()&7)<2?Blocks.ANDESITE:Blocks.STONE;
+            var material=switch(s.form()) {
+                case BAR, BEACH -> Blocks.SAND;
+                case FLAT -> Blocks.CLAY;
+                default -> (s.floor()&7)<2?Blocks.ANDESITE:Blocks.STONE;
+            };
             chunk.setBlockState(pos,material.defaultBlockState(),false);
         }
     }

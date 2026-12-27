@@ -23,11 +23,14 @@ public final class TerrainTests {
         var presets=reg.registryOrThrow(Registries.WORLD_PRESET);
         var preset=presets.get(ResourceLocation.parse("strata:continents"));
         var generator=preset.overworld().orElseThrow().generator();
-        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==4 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
+        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==5 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
         h.assertTrue(!(presets.get(WorldPresets.NORMAL).overworld().orElseThrow().generator() instanceof Continents),"normal isolation");
         var ops=reg.createSerializationContext(JsonOps.INSTANCE);
         JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,generator).getOrThrow();
         h.assertTrue(ChunkGenerator.CODEC.parse(ops,json).getOrThrow() instanceof Continents,"reload");
+        json.getAsJsonObject().addProperty("layout",4);
+        var inland=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
+        h.assertTrue(inland.layout==4,"keep river erosion layout");
         json.getAsJsonObject().addProperty("layout",3);
         var previous=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
         h.assertTrue(previous.layout==3,"preserve previous layout");
@@ -40,7 +43,8 @@ public final class TerrainTests {
         TerrainProbe.contacts(h,state);
         TerrainProbe.outlets(h,state);
         TerrainProbe.routing(h,state);
-        ErosionTests.check(h,(Continents)generator,previous,state);
+        ErosionTests.check(h,inland,previous,state);
+        CoastTests.check(h,(Continents)generator,inland,state);
         h.assertTrue(generator.getTypeNameForDataFixer().orElseThrow().location().equals(ResourceLocation.parse("strata:continents")),"Core selector");
         var sampler=state.sampler();
         var kinds=java.util.EnumSet.noneOf(Landform.Kind.class);
@@ -52,8 +56,8 @@ public final class TerrainTests {
                 var baseline=Landform.single(original.sampler(),x,z);
                 h.assertTrue(point.coast()<=baseline.coast()+1e-8,"continental field filled an existing ocean");
             }
-            var shape=Landform.shape(point,75,62,true);
-            if(point.coast()<-.22) shape=Landform.shape(point,44,62,true);
+            var shape=((Continents)generator).profile(state,x,z,75,point);
+            if(point.coast()<-.22) shape=((Continents)generator).profile(state,x,z,44,point);
             if(kinds.add(shape.kind())) {
                 TerrainProbe.run(h,(Continents)generator,state,x,z,shape.kind());
                 var col=generator.getBaseColumn(x,z,h.getLevel(),state);
@@ -93,7 +97,7 @@ public final class TerrainTests {
         }
         var arm=new Landform.Point(.40,.16,.135);
         h.assertTrue(!Landform.shape(arm,80,62).channel() && Landform.shape(Landform.network(arm),80,62,true).channel(),"tributary");
-        TerrainSurvey.run(h,(Continents)generator);
+        TerrainSurvey.run(h,(Continents)generator,inland);
         com.mojang.logging.LogUtils.getLogger().info("STRATA_TERRAIN_OK");
         h.succeed();
     }

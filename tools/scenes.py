@@ -124,6 +124,14 @@ def inspect(root, site):
 
 def main(root):
     scenes = [inspect(root,s) for s in SITES]
+    if (root/"layout4").exists():
+        for scene,site in zip(scenes,SITES):
+            if site[1] not in (1664,5888,-1664):
+                continue
+            before=inspect(root/"layout4",site)["row"]
+            after=scene["row"]
+            print("COAST_COMPARE",site,[(k,before[k],after[k]) for k in ("deep","single","double")])
+            assert all(after[k]>=before[k] for k in ("single","double")), "shipping corridor regression"
     with (root/'landscapes.csv').open('w') as f:
         writer=csv.DictWriter(f,scenes[0]['row'].keys())
         writer.writeheader()

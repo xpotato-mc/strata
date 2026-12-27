@@ -20,7 +20,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 /** Opt-in survey. Never runs in the distributed mod. */
 final class TerrainSurvey {
-    static void run(GameTestHelper h,Continents generator) {
+    static void run(GameTestHelper h,Continents generator,Continents inland) {
         boolean full="1".equals(System.getenv("STRATA_SURVEY"));
         var level=h.getLevel();
         var vanilla=new NoiseBasedChunkGenerator(generator.getBiomeSource(),generator.base);
@@ -35,6 +35,14 @@ final class TerrainSurvey {
                     for(int z=0;z<384;z+=16) for(int x=0;x<384;x+=16)
                         generate(h,generator,terrain,site[1]-192+x,site[2]-192+z,site[0],data,x,z);
                     Files.write(dir.resolve("scene_"+site[0]+"_"+site[1]+"_"+site[2]+".bin"),data);
+                    if(site[1]==1664 || site[1]==5888 || site[1]==-1664) {
+                        var prior=RandomState.create(inland.generatorSettings().value(),
+                                level.registryAccess().registryOrThrow(Registries.NOISE).asLookup(),site[0]);
+                        for(int z=0;z<384;z+=16) for(int x=0;x<384;x+=16)
+                            generate(h,inland,prior,site[1]-192+x,site[2]-192+z,site[0],data,x,z);
+                        Files.createDirectories(dir.resolve("layout4"));
+                        Files.write(dir.resolve("layout4/scene_"+site[0]+"_"+site[1]+"_"+site[2]+".bin"),data);
+                    }
                     com.mojang.logging.LogUtils.getLogger().info("SCENE_OK {} {} {}",site[0],site[1],site[2]);
                 }
             }
