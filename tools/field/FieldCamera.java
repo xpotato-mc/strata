@@ -40,12 +40,18 @@ public final class FieldCamera {
             new Shot("upland",-2844,187,4416,90,33,3400)};
         default -> throw new IllegalArgumentException("unexpected seed");
     };
+    private static long progress=System.nanoTime();
     private static int shot,frames;
     private static boolean started,moved;
     private static long since;
     private static String screen;
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         Minecraft mc=Minecraft.getInstance();
+        if(System.nanoTime()-progress>120_000_000_000L) {
+            System.out.println("FIELD timeout "+screen+" shot "+shot+" frames "+frames);
+            mc.stop();
+            return;
+        }
         String name=mc.screen==null?"world":mc.screen.getClass().getSimpleName();
         if(!name.equals(screen)) { screen=name; System.out.println("FIELD screen "+name); }
         if(!started && mc.screen instanceof TitleScreen && mc.getOverlay()==null) {
@@ -90,6 +96,7 @@ public final class FieldCamera {
         }
         System.out.println("FIELD image "+v.name+" "+frames);
         moved=false;
+        progress=System.nanoTime();
         if(++shot==SHOTS.length) {
             Files.writeString(out.resolve("complete.txt"),"seed "+SEED);
             mc.stop();
