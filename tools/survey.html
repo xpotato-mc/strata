@@ -20,7 +20,7 @@ p{color:#bed0ce}output{display:block;font-variant-numeric:tabular-nums}
 <p>広域図は128 m間隔。青は海面より低い地盤、緑から白は高地。赤い枠は拡大範囲。河道図は1 m間隔で、水色は中心から水面差1 m以内の隣接点をたどれる範囲、橙は大きな段差を許すとつながる部分、灰青は別の水域。</p>
 <h3>地形と水系</h3><div id="summary"></div>
 <h3>チャンク生成時間　シード42</h3><div id="timing"></div>
-<p>構造物・装飾・流体更新を含まない地形の推定。海域は Strata が海底処理を選んだ地点。河道は中心から上下左右に接続を調べ、直線距離の最大値を表示する。航行の可否や流向は判定しない。調査範囲の端で探索を打ち切る。測定は予熱後の28組で、バイオーム作成から表面処理まで。実プレイ時のMSPTとは異なる。</p>
+<p>構造物・装飾・流体更新を含まない地形の推定。海域は各生成器で大陸性が−0.22未満かつ海面より地盤が低い地点。河道は中心から上下左右に接続を調べ、直線距離の最大値を表示する。航行の可否や流向は判定しない。調査範囲の端で探索を打ち切る。測定は予熱後の28組で、バイオーム作成から表面処理まで。実プレイ時のMSPTとは異なる。</p>
 <script>
 const data=/*DATA*/,times=/*TIMES*/,select=document.querySelector('select'),out=document.querySelector('output');
 const height=y=>y<0?'#102e5b':y<23?'#155083':y<48?'#257da9':y<62?'#68b8c7':y<66?'#e3dbac':y<78?'#97b46e':y<94?'#518865':y<115?'#365e4c':y<140?'#887458':y<170?'#baa68e':'#fffaf1';
@@ -45,7 +45,7 @@ function draw(){
   };
  });
  out.textContent='河道図の中心　X '+s.x+'　Z '+s.z;
- document.getElementById('summary').innerText='海域 '+s.sea_pct+' %　東西・南北の最長連続区間 '+s.span_m+' m　海面下40 m以上の海域地点 '+s.deep_base+' → '+s.deep_strata+
+ document.getElementById('summary').innerText='海域 '+s.base_pct+' → '+s.sea_pct+' %　東西・南北の最長連続区間 '+s.base_span_m+' → '+s.span_m+' m　海面下40 m以上の海域地点 '+s.deep_base+' → '+s.deep_strata+
  '\n最高地点 Y '+s.peak_base+' → '+s.peak_strata+'　陸上の隣接標高差（95パーセンタイル） '+s.relief95_base+' → '+s.relief95_strata+' m\n中心からの到達半径 '+s.reach_m+' m　段差1 m以内に限定 '+s.gentle_m+' m　3 m以上の段差 '+s.step3+' 組';
 }
 select.onchange=draw;draw();

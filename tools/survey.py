@@ -68,6 +68,7 @@ def survey(seed):
     base = [int(r['base']) for r in rows]
     floor = [int(r['floor']) for r in rows]
     sea = [r['kind'] == 'SEA' for r in rows]
+    old_sea = [r['base_sea']=='true' for r in rows]
     water = [0]*(1024*1024)
     for r in read(f'{seed}-channel'):
         x, z = int(r['x'])-cx+512, int(r['z'])-cz+512
@@ -85,7 +86,9 @@ def survey(seed):
         return percentile([abs(heights[a]-heights[b]) for a, b in edges(128)
                            if min(heights[a],heights[b]) >= 63], .95)
     stats = dict(seed=seed, sea_pct=round(100*sum(sea)/len(rows),2), span_m=span(sea,128),
-                 deep_base=sum(ok and h<=22 for ok,h in zip(sea,base)),
+                 base_pct=round(100*sum(old_sea)/len(rows),2), base_span_m=span(old_sea,128),
+                 vents=sum(r['belt']=='OCEAN' for r in rows), faults=sum(r['belt']=='FAULT' for r in rows),
+                 deep_base=sum(ok and h<=22 for ok,h in zip(old_sea,base)),
                  deep_strata=sum(ok and h<=22 for ok,h in zip(sea,floor)),
                  peak_base=max(base), peak_strata=max(floor),
                  relief95_base=relief(base), relief95_strata=relief(floor),

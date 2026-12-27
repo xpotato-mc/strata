@@ -31,19 +31,21 @@ final class TerrainSurvey {
                 var changed=RandomState.create(generator.generatorSettings().value(),level.registryAccess().registryOrThrow(Registries.NOISE).asLookup(),seed);
                 int cx=0,cz=0,best=Integer.MAX_VALUE;
                 try(var file=Files.newBufferedWriter(dir.resolve(seed+".csv"))) {
-                    file.write("x,z,base,floor,top,kind\n");
+                    file.write("x,z,base,floor,top,kind,base_sea,belt\n");
                     long t=System.nanoTime();
                     for(int z=-8192;z<8192;z+=128) for(int x=-8192;x<8192;x+=128) {
                         int base=vanilla.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,state)-1;
                         int terrain=vanilla.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,changed)-1;
-                        var shape=Landform.shape(Landform.network(Landform.Point.sample(changed.sampler(),x,z)),terrain,62,true);
+                        var point=Landform.network(Landform.Point.sample(changed.sampler(),x,z));
+                        var shape=Landform.shape(point,terrain,62,true);
+                        boolean ocean=base<62 && Landform.Point.sample(state.sampler(),x,z).coast()<-.22;
                         if(((x+z)&1023)==0)
                             h.assertTrue(shape.floor()==generator.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,changed)-1,"survey floor");
                         int distance=x*x+z*z;
                         if(shape.kind()==Landform.Kind.RIVER && distance<best) {
                             best=distance; cx=x; cz=z;
                         }
-                        file.write(x+","+z+","+base+","+shape.floor()+","+shape.water()+","+shape.kind()+"\n");
+                        file.write(x+","+z+","+base+","+shape.floor()+","+shape.water()+","+shape.kind()+","+ocean+","+Belts.kind(shape,point)+"\n");
                     }
                     com.mojang.logging.LogUtils.getLogger().info("SURVEY seed={} gridMs={}",seed,(System.nanoTime()-t)/1000000);
                 }

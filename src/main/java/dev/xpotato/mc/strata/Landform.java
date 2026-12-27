@@ -96,6 +96,13 @@ final class Landform {
         return v*v*(3-2*v);
     }
 
+    // Isolines of an existing continuous field keep the belts aligned across chunk borders.
+    static double oceanRidge(Point p) {
+        return ramp(.48,.68,-p.coast)*(1-ramp(.012,.105,Math.abs(p.erosion)));
+    }
+    static double fault(Point p) {
+        return (1-ramp(.008,.065,Math.abs(p.erosion+.48)))*ramp(.04,.24,p.coast);
+    }
     static Shape shape(Point p,int ground,int sea) {
         return shape(p,ground,sea,false);
     }
@@ -104,6 +111,7 @@ final class Landform {
         if(c<-.22 && ground<sea) {
             double deep=ramp(.22,.76,-c);
             int floor=Math.min(ground,sea-4-(int)Math.round(deep*(72+26*ramp(-.55,.65,e))));
+            if(modern) floor=Math.min(ground,floor+(int)Math.round(17*oceanRidge(p)));
             return new Shape(Kind.SEA,Math.max(-48,floor),sea);
         }
         if(c>(modern?-.22:-.10) && w<.20) {
@@ -118,7 +126,8 @@ final class Landform {
         if(c>.02 && e<-.14 && w>.32 && ground>sea+4) {
             double crest=ramp(.02,.34,c)*ramp(.14,.68,-e)
                     *(1-ramp(.02,.34,Math.abs(w-.67)));
-            int lift=(int)Math.round(crest*55);
+            double slip=modern?8*fault(p)*ramp(-.49,-.47,e):0;
+            int lift=(int)Math.round(crest*(55-slip));
             if(lift>0 && ground<296) {
                 int top=Math.min(296,ground+lift);
                 return new Shape(Kind.RIDGE,top,top);

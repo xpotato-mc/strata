@@ -62,6 +62,11 @@ public final class TerrainTests {
             h.assertTrue(west.border(i,edge).equals(Landform.single(sampler,i-16,edge-16)),"Z fringe");
         }
         var sea=Landform.shape(new Landform.Point(-.85,.7,.4),38,62);
+        var axis=new Landform.Point(-.8,0,.44);
+        var raised=Landform.shape(axis,38,62,true);
+        h.assertTrue(raised.floor()==Landform.shape(axis,38,62).floor()+17 && Belts.kind(raised,axis)==Belts.Kind.OCEAN,"sea ridge");
+        var fault=new Landform.Point(.6,-.48,.67);
+        h.assertTrue(Belts.kind(Landform.shape(fault,122,62,true),fault)==Belts.Kind.FAULT,"fault");
         var ruin=new net.minecraft.world.level.levelgen.structure.BoundingBox(0,-51,0,30,-20,30);
         h.assertTrue(Continents.protect(sea,38,3,2,ruin).floor()>=-15,"submerged ruin");
         h.assertTrue(Continents.protect(sea,38,48,2,ruin)==sea,"distant ruin");
