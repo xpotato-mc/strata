@@ -3,8 +3,8 @@ import {shade} from "./botany.mjs";
 // id, name, bark, heartwood, crown, trunk height, crown shape
 export const trees=[
  ["sugi","スギ","Japanese Cedar","734636","d39272","296142",8,"spruce"],
- ["red_pine","アカマツ","Japanese Red Pine","aa5932","e8b473","47743b",6,"pine"],
- ["kaya","カヤ","Japanese Torreya","655044","d4a65a","285941",5,"round"],
+ ["red_pine","アカマツ","Japanese Red Pine","aa5932","e8b473","47743b",9,"pine"],
+ ["kaya","カヤ","Japanese Torreya","655044","d4a65a","285941",7,"round"],
  ["ginkgo","イチョウ","Ginkgo","766a56","dfcb93","bd9924",6,"spire"],
  ["mulberry","クワ","Mulberry","604438","af742d","68973b",4,"round"],
  ["european_beech","ヨーロッパブナ","European Beech","89827d","cc9670","61863c",6,"round"],
