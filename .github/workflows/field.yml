@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seed: [-731,20261227]
+        seed: [42,-731,20261227]
         vesper: ['true','false']
     env:
       FIELD_SEED: ${{ matrix.seed }}
@@ -31,6 +31,7 @@ jobs:
           set -o pipefail
           xvfb-run -a -s "-screen 0 1280x800x24" ./gradlew --no-daemon runClient | tee field.log
           test -f run/field/complete.txt
+          if [ "$VESPER" = true ]; then grep -F "Using shaderpack: Vesper-Shaders-v0.1.0-mc1.21.1.zip" run/logs/latest.log; else ! grep -F "Using shaderpack:" run/logs/latest.log || exit 1; fi
           if ! command -v convert; then sudo apt-get update -qq && sudo apt-get install -y imagemagick; fi
           for p in run/field/*.png; do convert "$p" -quality 90 "${p%.png}.jpg"; done
       - if: always()

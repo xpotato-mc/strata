@@ -28,8 +28,8 @@ public final class FieldCamera {
         case 42 -> new Shot[]{
             new Shot("approach",-4,159,108,0,24,3000),
             new Shot("crest",-4,158,124,0,24,3000),
-            new Shot("valley",-4,181,124,0,28,3000),
-            new Shot("cape",1592,167,-7608,0,29,10500),
+            new Shot("valley",-4,196,165,0,42,3000),
+            new Shot("cape",1592,178,-7602,0,33,10500),
             new Shot("cape-sea",1610,87,-7460,165,-9,10500)};
         case -731 -> new Shot[]{
             new Shot("bay",5788,140,228,-90,20,11000),
@@ -47,7 +47,7 @@ public final class FieldCamera {
     private static String screen;
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         Minecraft mc=Minecraft.getInstance();
-        if(System.nanoTime()-progress>120_000_000_000L) {
+        if(System.nanoTime()-progress>300_000_000_000L) {
             System.out.println("FIELD timeout "+screen+" shot "+shot+" frames "+frames);
             mc.stop();
             return;
@@ -75,7 +75,7 @@ public final class FieldCamera {
         Shot v=SHOTS[shot];
         moved=true;
         frames=0;
-        since=System.nanoTime();
+        since=0;
         server.execute(()->{
             var p=server.getPlayerList().getPlayer(id);
             if(p==null) return;
@@ -89,7 +89,15 @@ public final class FieldCamera {
         if(!moved || mc.player==null || mc.level==null || mc.screen!=null || mc.getOverlay()!=null) return;
         Shot v=SHOTS[shot];
         if(mc.player.distanceToSqr(v.x+.5,v.y,v.z+.5)>.04 || !mc.level.hasChunkAt(mc.player.blockPosition()))return;
-        if(++frames<35 || System.nanoTime()-since<16000000000L) return;
+        // Relative chunk samples include the far river bank, even on slow software renderers.
+        if(since==0) {
+            for(int dx=-10;dx<=10;dx+=2) for(int dz=-10;dz<=10;dz+=2) {
+                if(dx*dx+dz*dz<=100 && !mc.level.hasChunkAt(mc.player.blockPosition().offset(dx*16,0,dz*16))) return;
+            }
+            since=System.nanoTime();
+            System.out.println("FIELD radius ready "+v.name);
+        }
+        if(++frames<45 || System.nanoTime()-since<12_000_000_000L) return;
         Path out=Files.createDirectories(Path.of("field"));
         try(var image=Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             image.writeToFile(out.resolve(v.name+".png").toFile());
