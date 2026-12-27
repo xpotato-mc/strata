@@ -30,6 +30,23 @@ public final class NavigationTests {
             for(int y=3;y<=5;y++) level.setBlock(p.above(y),Blocks.AIR.defaultBlockState(),2);
         }
         for(Boat boat:new Boat[]{EntityType.BOAT.create(level),EntityType.CHEST_BOAT.create(level)}) {
+            var slope=origin.east(11);
+            boat.setPos(slope.getX()+.5,origin.getY()+1.8,slope.getZ()+.5);
+            for(int mode=0;mode<=4;mode++) {
+                level.setBlock(slope,bed.setValue(Riverbed.FLOW,mode),2);
+                for(boolean paddle:new boolean[]{false,true}) {
+                    boat.setDeltaMovement(-.2,0,0);
+                    RiverNavigation.apply(boat,paddle);
+                    h.assertTrue((boat.getDeltaMovement().y>0)==(paddle && (mode==1 || mode==2)),
+                            "lift condition "+mode+" paddle "+paddle);
+                }
+            }
+            level.setBlock(slope,bed,2);
+            level.setBlock(slope.above(4),Blocks.STONE.defaultBlockState(),2);
+            boat.setDeltaMovement(-.2,0,0);
+            RiverNavigation.apply(boat,true);
+            h.assertTrue(boat.getDeltaMovement().y==0,"clearance");
+            level.setBlock(slope.above(4),Blocks.AIR.defaultBlockState(),2);
             boat.setPos(origin.getX()+16.5,origin.getY()+1.5,origin.getZ()+.5);
             var floor=origin.east(16);
             for(int mode:new int[]{-1,0,1,2,3,4}) {
@@ -50,6 +67,14 @@ public final class NavigationTests {
             }
             h.assertTrue(boat.getX()<=origin.getX()+4.5 && boat.getY()>origin.getY()+2.25,
                     "upstream "+boat.position()+" origin "+origin);
+            boat.setDeltaMovement(.15,0,0);
+            for(int step=0;step<100 && boat.getX()<origin.getX()+15;step++) {
+                boat.setDeltaMovement(boat.getDeltaMovement().add(.04,0,0));
+                RiverNavigation.apply(boat,true);
+                boat.tick();
+            }
+            h.assertTrue(boat.getX()>=origin.getX()+15 && boat.getY()>origin.getY()+1,
+                    "downstream "+boat.position());
             boat.discard();
         }
         com.mojang.logging.LogUtils.getLogger().info("STRATA_NAVIGATION_OK");

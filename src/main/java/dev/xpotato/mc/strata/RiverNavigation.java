@@ -34,7 +34,7 @@ final class RiverNavigation {
         apply(boat,boat.getPaddleState(0) && boat.getPaddleState(1));
     }
 
-    private record Column(BlockState bed,double surface) {}
+    private record Column(BlockState bed,double surface,boolean clear) {}
     // Accept only unbroken, shallow vanilla water. Never request missing chunks.
     private static Column column(Level level,BlockPos p) {
         if(!level.hasChunkAt(p)) return null;
@@ -45,7 +45,7 @@ final class RiverNavigation {
         double surface=p.getY()+level.getFluidState(p).getOwnHeight();
         for(int i=1;i<=4;i++) {
             var state=level.getBlockState(p.below(i));
-            if(state.is(Strata.BED.get())) return new Column(state,surface);
+            if(state.is(Strata.BED.get())) return new Column(state,surface,level.getBlockState(p.above(2)).isAir() && level.getBlockState(p.above(3)).isAir());
             if(!state.is(Blocks.WATER)) break;
         }
         return null;
@@ -68,18 +68,18 @@ final class RiverNavigation {
         double force=switch(flow) { case 1 -> .006; case 2 -> .023; default -> .052; };
         double push=Math.min(force,Math.max(0,.55-along));
         double vy=v.y;
-        if(paddling && along<-.015 && flow<=2 && vy>-.25) {
+        if(paddling && here.clear && along<-.015 && flow<=2 && vy>-.25) {
             double goal=here.surface;
             for(int i=1;i<=2;i++) {
                 Column next=column(level,p.relative(down.getOpposite(),i));
-                if(next==null || next.bed.getValue(Riverbed.DOWNSTREAM)!=down
+                if(next==null || !next.clear || next.bed.getValue(Riverbed.DOWNSTREAM)!=down
                         || next.bed.getValue(Riverbed.FLOW)<1 || next.bed.getValue(Riverbed.FLOW)>2
                         || next.surface-here.surface>1.01) break;
                 goal=Math.max(goal,next.surface-.12*(i-1));
             }
             // Keep the hull close to the approaching surface. Vanilla still resolves collisions.
             double lift=Math.min(.16,goal-.37-boat.getY());
-            if(lift>0) vy=Math.max(vy,lift);
+            if(goal>here.surface && lift>0) vy=Math.max(vy,lift);
         }
         boat.setDeltaMovement(v.x+dx*push,vy,v.z+dz*push);
     }
