@@ -58,6 +58,7 @@ public final class RegionalTreeTests {
             for(var q:BlockPos.betweenClosed(p.offset(-8,0,-8),p.offset(8,16,8))) {
                 var state=world.getBlockState(q);
                 if(state.is(leaf)) {
+                    h.assertTrue(state.getValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE)<=6,"decay "+t+" "+q.subtract(p));
                     if(leaves++==0) h.assertTrue(Block.getDrops(state,world,q,null,null,new ItemStack(Items.SHEARS))
                             .getFirst().is(leaf.asItem()),"shears "+t);
                 } else if(!state.is(log)) continue;
