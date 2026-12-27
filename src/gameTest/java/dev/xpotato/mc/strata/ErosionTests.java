@@ -7,37 +7,19 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.levelgen.RandomState;
 
 final class ErosionTests {
-    // A sill occupies a narrow contour. Search coarse lattice nodes first,
-    // then inspect the surrounding four chunks only near a likely crossing.
-    private static void findPool(GameTestHelper h,Continents gen,RandomState state) {
-        var sampler=state.sampler();
-        var random=new java.util.Random(1405);
-        int candidates=0;
-        for(int k=0;k<250000;k++) {
-            int a=random.nextInt(-8192,8192)*16,b=random.nextInt(-8192,8192)*16;
-            var p=Point.sample(sampler,a,b);
-            if(Math.abs(p.coast()-.38)>.035 || p.erosion()>-.30 || Math.abs(p.valley())>.22) continue;
-            candidates++;
-            for(int x0=a-16;x0<=a;x0+=16) for(int z0=b-16;z0<=b;z0+=16) {
-                var grid=new Landform(sampler,x0,z0,4);
-                for(int i=0;i<256;i++) {
-                    int x=i&15,z=i>>4;
-                    var point=grid.at(x,z);
-                    if(point.coast()<.36 || point.coast()>=.38 || Math.abs(point.valley())>.024) continue;
-                    var s=grid.column(x,z,75,62);
-                    if(s.form()!=Erosion.Form.POOL) continue;
-                    int wx=x0+x,wz=z0+z;
-                    var old=Landform.shape(point,75,62,true);
-                    h.assertTrue(old.floor()>s.floor() && s.water()==old.water(),"pool scour");
-                    h.assertTrue(gen.profile(state,wx,wz,75,point).equals(s),"pool profile");
-                    TerrainProbe.run(h,gen,state,wx,wz,Kind.GORGE);
-                    com.mojang.logging.LogUtils.getLogger().info("STRATA_POOL_OK x={} z={} before={} after={} top={} sample={}",
-                            wx,wz,old.floor(),s.floor(),s.water(),k);
-                    return;
-                }
-            }
-        }
-        h.assertTrue(false,"no natural plunge pool, candidates="+candidates);
+    // Fixed seed-42 crossing discovered by a coarse contour survey.
+    private static void checkPool(GameTestHelper h,Continents gen,RandomState state) {
+        int x=-126338,z=113749;
+        var grid=new Landform(state.sampler(),x&~15,z&~15,4);
+        var s=grid.column(x&15,z&15,75,62);
+        var pt=network(single(state.sampler(),x,z));
+        var old=Landform.shape(pt,75,62,true);
+        h.assertTrue(s.form()==Erosion.Form.POOL && old.floor()==75 && s.floor()==73
+                && old.water()==77 && s.water()==77,"natural pool depth");
+        h.assertTrue(gen.profile(state,x,z,75,pt).equals(s),"pool profile");
+        TerrainProbe.run(h,gen,state,x,z,Kind.GORGE);
+        com.mojang.logging.LogUtils.getLogger().info("STRATA_POOL_OK x={} z={} before={} after={} top={}",
+                x,z,old.floor(),s.floor(),s.water());
     }
 
     private static void blocks(GameTestHelper h) {
@@ -54,8 +36,9 @@ final class ErosionTests {
             chunk.setBlockState(pos,(i==2?Blocks.IRON_ORE:Blocks.DIRT).defaultBlockState(),false);
             shapes[i]=new Shape(Kind.BANK,80,80,i==1?Erosion.Form.WALL:Erosion.Form.BAR);
         }
-        shapes[4]=Continents.protect(shapes[4],81,-12,16,
+        shapes[4]=Continents.protect(shapes[4],80,-12,16,
                 new net.minecraft.world.level.levelgen.structure.BoundingBox(-12,79,16,-12,82,16));
+        h.assertTrue(shapes[4].form()==Erosion.Form.NONE,"clear protected surface");
         Erosion.surface(chunk,shapes,-16,16);
         var expected=java.util.List.of(Blocks.SAND,Blocks.ANDESITE,Blocks.IRON_ORE,Blocks.DIRT,Blocks.DIRT);
         for(int i=0;i<5;i++)
@@ -63,7 +46,7 @@ final class ErosionTests {
     }
     static void check(GameTestHelper h,Continents gen,Continents previous,RandomState state) {
         blocks(h);
-        findPool(h,gen,state);
+        checkPool(h,gen,state);
         var sampler=state.sampler();
         var oldState=RandomState.create(previous.generatorSettings().value(),
                 h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.NOISE).asLookup(),42);
@@ -73,6 +56,8 @@ final class ErosionTests {
             var pool=Erosion.scour(new Shape(Kind.GORGE,80-depth,80));
             h.assertTrue(pool.water()==80 && pool.floor()==Math.max(76,78-depth),"bounded pool");
         }
+        var deep=new Shape(Kind.GORGE,74,80);
+        h.assertTrue(Erosion.scour(deep)==deep,"do not fill deep pools");
         int[] counts=new int[Erosion.Form.values().length];
         int edges=0;
         var random=new java.util.Random(35137);

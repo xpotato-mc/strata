@@ -60,6 +60,7 @@ final class Erosion {
         return scour(s);
     }
     static Shape scour(Shape s) {
+        if(s.water()-s.floor()>=4) return s;
         return new Shape(s.kind(),Math.max(s.water()-4,s.floor()-2),s.water(),Form.POOL);
     }
     private static boolean lip(Point p,Shape s,int sea) {
