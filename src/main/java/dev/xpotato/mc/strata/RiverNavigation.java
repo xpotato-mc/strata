@@ -30,8 +30,8 @@ final class RiverNavigation {
     private static final ModConfigSpec.BooleanValue TREES=CONFIG.comment("Generate additional regional trees in new overworld chunks.")
             .define("generateRegionalTrees",true);
     static boolean regionalTrees() { return TREES.get(); }
-    private static final ModConfigSpec.BooleanValue FALLEN=CONFIG.define("generateFallenLogs",true);
-    private static final ModConfigSpec.BooleanValue FLOOR=CONFIG.define("generateUnderstory",true);
+    private static final ModConfigSpec.BooleanValue FALLEN=CONFIG.comment("Allow fallen logs on clear, level ground during regional tree generation.").define("generateFallenLogs",true);
+    private static final ModConfigSpec.BooleanValue FLOOR=CONFIG.comment("Add local ground cover during regional tree generation.").define("generateUnderstory",true);
     static boolean fallenLogs() { return FALLEN.get(); }
     static boolean understory() { return FLOOR.get(); }
 

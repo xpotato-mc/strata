@@ -60,6 +60,7 @@ public final class TreeTests {
         var tree=reg.registryOrThrow(Registries.CONFIGURED_FEATURE).get(key);
         h.assertTrue(tree.place(level,level.getChunkSource().getGenerator(),level.getRandom(),p)
                 && level.getBlockState(p).is(Strata.LOG.get()),"ubame trunk");
+        CrownSurvey.record(level,p,Strata.LOG.get(),Strata.LEAVES.get(),"ubame_oak");
         var stack=new ItemStack(Strata.LOG.get());
         h.assertTrue(stack.is(ItemTags.LOGS_THAT_BURN) && !stack.is(ItemTags.OAK_LOGS),"distinct wood");
         h.assertTrue(level.getRecipeManager().byKey(ResourceLocation.parse("strata:ubame_oak_planks"))

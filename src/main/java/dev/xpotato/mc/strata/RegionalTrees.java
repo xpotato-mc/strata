@@ -108,7 +108,8 @@ final class RegionalTrees extends Feature<NoneFeatureConfiguration> {
             if(RiverNavigation.fallenLogs() && rng.nextInt(12)==0) {
                 changed=ForestFloor.fall(world,p,WOODS.get(t).log().get(),
                         ForestFloor.direction(rng.nextInt(4)),2+rng.nextInt(3));
-            } else {
+            }
+            if(!changed) {
                 var feature=world.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).get(t.key);
                 changed=feature!=null && feature.place(world,ctx.chunkGenerator(),rng,p);
             }

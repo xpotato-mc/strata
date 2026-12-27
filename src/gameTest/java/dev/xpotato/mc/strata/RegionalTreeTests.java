@@ -53,6 +53,7 @@ public final class RegionalTreeTests {
             h.assertTrue(feature!=null && feature.place(world,world.getChunkSource().getGenerator(),
                     RandomSource.create(555),p),"placement "+t);
             h.assertTrue(world.getBlockState(p).is(log),"trunk "+t+" "+world.getBlockState(p));
+            CrownSurvey.record(world,p,log,leaf,t.id);
             int leaves=0;
             for(var q:BlockPos.betweenClosed(p.offset(-8,0,-8),p.offset(8,16,8))) {
                 var state=world.getBlockState(q);
