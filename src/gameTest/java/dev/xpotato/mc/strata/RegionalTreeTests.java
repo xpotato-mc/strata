@@ -35,7 +35,7 @@ public final class RegionalTreeTests {
         }
         h.assertTrue(seen.size()==RegionalTrees.Tree.values().length,"unreachable tree");
         h.assertTrue(RegionalTrees.choose(biomes.getHolderOrThrow(Biomes.DESERT),10,false,0)==null,"desert");
-        var p=h.absolutePos(new BlockPos(10,3,3));
+        var p=h.absolutePos(new BlockPos(10,24,3));
         world.setBlock(p.below(),Blocks.DIRT.defaultBlockState(),2);
         for(var t:seen) {
             var wood=RegionalTrees.WOODS.get(t);
@@ -48,7 +48,8 @@ public final class RegionalTreeTests {
                     .orElseThrow().value().getResultItem(reg);
             h.assertTrue(result.getCount()==4 && result.is(wood.planks().get().asItem()),"boards "+t);
             h.assertTrue(feature!=null && feature.place(world,world.getChunkSource().getGenerator(),
-                    RandomSource.create(555),p) && world.getBlockState(p).is(log),"trunk "+t);
+                    RandomSource.create(555),p),"placement "+t);
+            h.assertTrue(world.getBlockState(p).is(log),"trunk "+t+" "+world.getBlockState(p));
             int leaves=0;
             for(var q:BlockPos.betweenClosed(p.offset(-8,0,-8),p.offset(8,16,8))) {
                 var state=world.getBlockState(q);
