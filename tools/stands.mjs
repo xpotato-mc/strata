@@ -9,8 +9,8 @@ export function stands({base,json,d,all,ns}) {
     const needle=["sugi","larch","silver_fir"].includes(id);
     young.config.trunk_placer={type:"minecraft:straight_trunk_placer",base_height:Math.ceil(size/2),height_rand_a:0,height_rand_b:0};
     young.config.foliage_placer=needle?
-      {type:"minecraft:spruce_foliage_placer",radius:1,offset:1,trunk_height:1}:
-      {type:"minecraft:blob_foliage_placer",radius:1,offset:0,height:2};
+      {type:"minecraft:spruce_foliage_placer",radius:2,offset:1,trunk_height:1}:
+      {type:"minecraft:blob_foliage_placer",radius:2,offset:0,height:2};
     Object.assign(old.config.trunk_placer,{base_height:size+4,height_rand_a:0,height_rand_b:0});
     json(dir+"young_"+id,young);
     json(dir+"old_"+id,old);
