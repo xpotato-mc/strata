@@ -21,12 +21,12 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 /** Opt-in survey. Never runs in the distributed mod. */
 final class TerrainSurvey {
     static void run(GameTestHelper h,Continents generator) {
-        if(!"1".equals(System.getenv("STRATA_SURVEY"))) return;
+        boolean full="1".equals(System.getenv("STRATA_SURVEY"));
         var level=h.getLevel();
         var vanilla=new NoiseBasedChunkGenerator(generator.getBiomeSource(),generator.generatorSettings());
         try {
             var dir=Files.createDirectories(Path.of("survey"));
-            for(long seed:new long[]{42,-731,20261227}) {
+            if(full) for(long seed:new long[]{42,-731,20261227}) {
                 var state=RandomState.create(level.registryAccess().asGetterLookup(),NoiseGeneratorSettings.LARGE_BIOMES,seed);
                 int cx=0,cz=0,best=Integer.MAX_VALUE;
                 try(var file=Files.newBufferedWriter(dir.resolve(seed+".csv"))) {
@@ -60,7 +60,7 @@ final class TerrainSurvey {
             }
             var state=RandomState.create(level.registryAccess().asGetterLookup(),NoiseGeneratorSettings.LARGE_BIOMES,42);
             try(var file=Files.newBufferedWriter(dir.resolve("timing.csv"))) {
-                file.write("pair,x,z,mode,through_surface_us,surface_us\n");
+                file.write("pair,x,z,mode,through_surface_us,surface_us,biomes_us,noise_us,lookups,computed\n");
                 int[][] sites={{40245,-29961},{-49948,47947},{27326,3226},{27896,48672},{55766,55378},{25161,32868},{-3583,1532}};
                 for(int i=-4;i<28;i++) {
                     int[] site=sites[Math.floorMod(i,7)];
@@ -88,12 +88,22 @@ final class TerrainSurvey {
         long t=System.nanoTime();
         gen.createBiomes(state,blender,structures,chunk).join();
         chunk.setPersistedStatus(ChunkStatus.BIOMES);
+        long noise=System.nanoTime();
         gen.fillFromNoise(blender,state,structures,chunk).join();
         chunk.setPersistedStatus(ChunkStatus.NOISE);
-        var biomes=new BiomeManager((a,b,c)->gen.getBiomeSource().getNoiseBiome(a,b,c,state.sampler()),42);
+        // Production reads precomputed biomes. Emulate that without loading neighbour chunks.
+        var cache=new java.util.HashMap<Long,net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>>();
+        int[] lookups={0};
+        var biomes=new BiomeManager((a,b,c)->{
+            lookups[0]++;
+            if((a>>2)==(x>>4) && (c>>2)==(z>>4)) return chunk.getNoiseBiome(a,b,c);
+            long key=net.minecraft.core.BlockPos.asLong(a,b,c);
+            return cache.computeIfAbsent(key,k->gen.getBiomeSource().getNoiseBiome(a,b,c,state.sampler()));
+        },BiomeManager.obfuscateSeed(42L));
         long surface=System.nanoTime();
         gen.buildSurface(chunk,new WorldGenerationContext(gen,level),state,structures,biomes,reg,blender);
         long end=System.nanoTime();
-        return (end-t)/1000+","+(end-surface)/1000;
+        return (end-t)/1000+","+(end-surface)/1000+","+(noise-t)/1000+","+(surface-noise)/1000
+                +","+lookups[0]+","+cache.size();
     }
 }
