@@ -19,10 +19,23 @@ jobs:
       - run: node tools/wood.mjs --check
       - run: |
           set -o pipefail
-          ./gradlew --no-daemon build runGameTestServer | tee tests.log
+          ./gradlew --no-daemon build atlasJar runGameTestServer | tee tests.log
           grep -F STRATA_TREE_OK tests.log
           grep -F STRATA_DROPS_OK tests.log
           grep -F 'required tests passed' tests.log
+      - name: Check bounded surveys and jar isolation
+        run: |
+          set -eo pipefail
+          java -Xmx48m -XX:ActiveProcessorCount=1 -cp build/atlas/strata-atlas.jar dev.xpotato.atlas.Verify | tee build/atlas/benchmark.txt
+          java -Xmx48m -Djava.awt.headless=true -jar build/atlas/strata-atlas.jar 42 512 0 0 build/atlas
+          node tools/check-viewer.mjs build/atlas/atlas-42-512-0-0.html
+          jar tf build/libs/strata-neoforge-*.jar > entries.txt
+          if grep -E 'dev/xpotato/atlas/|viewer.html' entries.txt; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strata-atlas
+          path: build/atlas/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: strata-neoforge-1.21.1

@@ -1,0 +1,101 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strata • 流域図 @SEED@</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#0b1c24;color:#ecf6ee;font:15px/1.65 system-ui,sans-serif;max-width:1240px;padding:24px}
+header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h1{font:500 34px Georgia;margin:0;letter-spacing:.14em}small,footer{color:#afc2c1}
+main{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;margin-top:18px}
+canvas{display:block;width:100%;cursor:crosshair;image-rendering:pixelated}
+aside{padding:18px;background:#132e38;border-radius:8px;align-self:start}
+button{color:inherit;background:transparent;border:1px solid #45616b;padding:8px 14px;border-radius:5px;cursor:pointer}
+button[aria-pressed=true]{background:#aae4ca;color:#0a252a}h2{font-size:16px;margin-top:0}
+hr{border:0;border-top:1px solid #35515a;margin:18px 0}
+#detail{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:2}
+#scale{height:10px;background:linear-gradient(90deg,#07172f,#146489,#93d5c4,#eee2ac,#6f9f66,#40765b,#ab995d,#99745e,#fff)}
+#legend{font-size:12px;display:flex;justify-content:space-between}
+footer{margin-top:12px;font-size:13px}em{font-style:normal;color:#ffcd70}
+@media(max-width:760px){main{grid-template-columns:1fr;gap:14px}body{padding:12px}aside{padding:14px}}
+</style>
+<header><div><h1>STRATA</h1><small>地形調査　/　SEED @SEED@</small></div>
+<nav><button aria-pressed="true">地形と川</button><button aria-pressed="false">海の水深</button><button aria-pressed="false">集水面積</button></nav></header>
+<main><div><canvas width="@SIZE@" height="@SIZE@" aria-label="北を上にした地形案。地点を選ぶと流路を表示"></canvas>
+<footer id="extent"></footer></div>
+<aside><h2>流域をたどる</h2>
+地図をタップすると、<em>下流への経路</em>と上流の集水域（淡黄）が見えます。
+<hr><div id="detail"></div><hr>
+<div id="scale"></div><div id="legend"><span>深海</span><span>海岸</span><span>山地</span><span>高峰</span></div>
+<p><small id="key"></small></p>
+<button id="clear">選択を解除</button>
+</aside></main>
+<footer>試作地形　/　実際のセーブデータは読み込みません。集水面積は枠外2,048 mまでを含む推定値で、流量ではありません。地図端や閉じた海域の判定は調査範囲に依存します。</footer>
+<script>
+const n=@SIZE@,x0=@X@,z0=@Z@,canvas=document.querySelector("canvas"),ctx=canvas.getContext("2d");
+function decode(raw){
+ const data=atob(raw),arr=new Uint8Array(data.length);
+ for(let i=0;i<arr.length;i++)arr[i]=data.charCodeAt(i);
+ return arr;
+}
+const bytes=decode("@DATA@"),view=new DataView(bytes.buffer);
+const alt=i=>view.getInt16(i*12+4),water=i=>view.getInt16(i*12+6),area=i=>view.getInt32(i*12+8);
+const dx=[1,1,0,-1,-1,-1,0,1],dz=[0,1,1,1,0,-1,-1,-1],dir=i=>bytes[i*12+3];
+const sea=i=>water(i)===0 && alt(i)<=0,river=i=>!sea(i)&&water(i)<=alt(i)+5&&area(i)>=150;
+const inside=(x,z)=>x>=0&&z>=0&&x<n&&z<n;
+function next(i){
+ const d=dir(i),x=i%n+dx[d],z=Math.floor(i/n)+dz[d];
+ return inside(x,z)?z*n+x:-1;
+}
+const map=ctx.createImageData(n,n),info=document.querySelector("#detail"),buttons=document.querySelectorAll("nav button");
+const pool=new Int32Array(n*n),overlay=ctx.createImageData(n,n);
+let selected=-1;
+document.querySelector("#extent").textContent="北 ↑　　東 →　　四方 "+n*64/1000+" km　　1画素 64 m";
+function mark(i){
+ selected=i;if(i<0||sea(i))ctx.putImageData(map,0,0);
+ if(i<0){info.textContent="地点未選択";return;}
+ let x=i%n,z=Math.floor(i/n),d=dir(i),depth=(water(i)-alt(i))/10;
+ let label=sea(i)?"海域":depth>.5?"湖沼":river(i)?"河道候補":"陸地";
+ let desc=label+"　 X "+(x0+x*64)+"　Z "+(z0+z*64)+"\n海面比　"+alt(i)/10+" m";
+ if(depth>0)desc+="\n水深　"+depth.toFixed(1)+" m";
+ if(!sea(i)){
+  desc+="\n推定流向　"+["東","南東","南","南西","西","北西","北","北東"][d]+"\n集水面積　"+(area(i)*.004096).toFixed(3)+" km²";
+  let end=1;pool[0]=i;overlay.data.set(map.data);
+  for(let p=0;p<end;p++){
+   const k=pool[p],u=k%n,v=Math.floor(k/n);
+   const o=k*4,rgba=overlay.data;
+   rgba[o]=(rgba[o]+255)>>1;rgba[o+1]=(rgba[o+1]+234)>>1;rgba[o+2]=(rgba[o+2]+149)>>1;
+   for(let j=0;j<8;j++){
+    let a=u+dx[j],b=v+dz[j],q=b*n+a;
+    if(inside(a,b)&&dir(q)===(j^4))pool[end++]=q;
+   }
+  }
+  ctx.putImageData(overlay,0,0);
+  ctx.beginPath();ctx.moveTo(x+.5,z+.5);
+  let k=i;
+  while(k>=0&&!sea(k)){k=next(k);if(k>=0)ctx.lineTo(k%n+.5,Math.floor(k/n)+.5)}
+  ctx.strokeStyle="#ffcd70";ctx.lineWidth=Math.max(1.6,n/340);ctx.stroke();
+  desc+="\n流路　"+(k<0?"表示範囲外へ":"海へ");
+ }
+ ctx.beginPath();ctx.arc(x+.5,z+.5,Math.max(3,n/110),0,2*Math.PI);ctx.strokeStyle="#fff";ctx.lineWidth=1.8;ctx.stroke();
+ info.textContent=desc;
+}
+function paint(mode){
+ buttons.forEach((b,k)=>b.setAttribute("aria-pressed",String(k===mode)));
+ document.querySelector("#scale").hidden=mode!==0;document.querySelector("#legend").style.display=mode?"none":"";
+ document.querySelector("#key").textContent=["水色は集水面積約0.61 km²以上の河道候補です。","海の水深20 m未満は黄、20 m以上は青。暗いほど深い海です。","集水面積が大きいほど明るく表示します。"][mode];
+ for(let i=0;i<n*n;i++){
+  let c=view.getUint32(i*12)>>>8;
+  if(!mode&&river(i))c=0x69d5ee;
+  if(mode===1)c=!sea(i)?0x394842:alt(i)>-200?0xf2c168:c;
+  if(mode===2){
+   const v=Math.min(220,Math.floor(17*Math.log2(area(i))));
+   c=sea(i)?0x071421:((14+v/2)<<16)|((32+v)<<8)|(35+v);
+  }
+  map.data[4*i]=c>>16;map.data[4*i+1]=c>>8&255;map.data[4*i+2]=c&255;map.data[4*i+3]=255;
+ }
+ mark(selected);
+}
+buttons.forEach((b,i)=>b.onclick=()=>paint(i));
+canvas.onclick=e=>{const r=canvas.getBoundingClientRect(),x=Math.floor(n*(e.clientX-r.left)/r.width),z=Math.floor(n*(e.clientY-r.top)/r.height);if(inside(x,z))mark(z*n+x)};
+document.querySelector("#clear").onclick=()=>mark(-1);
+paint(0);
+</script></html>

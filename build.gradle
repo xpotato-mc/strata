@@ -7,6 +7,7 @@ version = '0.1.0-dev'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 base.archivesName = 'strata-neoforge-1.21.1'
 sourceSets {
+    atlas {}
     gameTest {
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
@@ -35,3 +36,10 @@ processResources {
     filesMatching('META-INF/neoforge.mods.toml') { expand(modVersion: project.version) }
 }
 tasks.named('check') { dependsOn 'compileGameTestJava' }
+
+tasks.register('atlasJar', Jar) {
+    from sourceSets.atlas.output
+    archiveFileName = 'strata-atlas.jar'
+    destinationDirectory = layout.buildDirectory.dir('atlas')
+    manifest { attributes('Main-Class': 'dev.xpotato.atlas.Atlas') }
+}

@@ -22,4 +22,28 @@ config/strata-common.toml の oakDrops は次の3通り。変更後はワール�
 
 ### 開発
 
-node tools/wood.mjs で登録データと16×16テクスチャを再生成し、--check で検証する。サーバー試験は ./gradlew build runGameTestServer を使う。大陸・高度・河川は[設計段階](https://github.com/xpotato-mc/design/tree/main/strata)で、この版は既存の地形生成器を変更しない。
+node tools/wood.mjs で登録データと16×16テクスチャを再生成し、--check で検証する。サーバー試験は ./gradlew build runGameTestServer を使う。
+### 大陸と流域を試す
+
+Java 21 の独立ツールで[地形案](https://github.com/xpotato-mc/design/tree/main/strata)を比較できる。ゲーム用 JAR にこの計算は含まれず、ワールドの読み書きも行わない。実際のゲームで生成される地形とは異なる。
+
+```sh
+./gradlew atlasJar
+java -Xmx48m -jar build/atlas/strata-atlas.jar 42 512 0 0 preview
+```
+
+引数はシード、画像の一辺（128〜1024の偶数）、中心X、中心Z、出力先の順。同じ引数で再実行すると同名の PNG と HTML を更新する。HTML はオフラインで開ける。陸上を選ぶと下流と集水域を表示する。
+
+- 1画素は64 m。512画素なら一辺32.768 km。標高は海面基準で、深海を含む試案のため現行の建築高度には合わせていない。
+- 地図の外側も32画素計算し、外周を排水口とする。低地は流出できる高さまで満たし、8方向の下り勾配と平坦部の排水順から流域を求める。水深0.5 m超の湖は河道に優先して表示する。湖内の線は計算上の経路を示す。
+- 同じ座標の地盤高は一定。海・湖の区別、経路と集水面積は調査範囲で変わる。隣接地図をそのままチャンク生成に使うと川がつながらない。降水量・流速・水車出力は未計算。
+
+### 計算量と検証
+
+```sh
+java -Xmx48m -XX:ActiveProcessorCount=1 -cp build/atlas/strata-atlas.jar dev.xpotato.atlas.Verify
+```
+
+標高と流域を分け、6回の予熱後に24シードを測る。表示値は余白を含めた計算格子の一辺で、512画素の地図には576の行を使う。描画、ファイル出力、ゲームのチャンク生成は計測外。
+
+標高順のキューに集水面積の配列を再利用する。格子点数を N とすると主要配列は 13N + 19,688 バイト。最大1088²点で15,408,360バイトとなり、画像や配列ヘッダ、JVMのメモリは別途必要。CIでは48 MiBのJavaヒープで最大格子の排水と面積保存を検証する。

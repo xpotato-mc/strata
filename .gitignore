@@ -7,3 +7,4 @@ run/
 .project
 .settings/
 __pycache__/
+/preview/
