@@ -57,6 +57,9 @@ public final class TerrainTests {
             h.assertTrue(west.border(i,edge).equals(Landform.single(sampler,i-16,edge-16)),"Z fringe");
         }
         var sea=Landform.shape(new Landform.Point(-.85,.7,.4),38,62);
+        var ruin=new net.minecraft.world.level.levelgen.structure.BoundingBox(0,-51,0,30,-20,30);
+        h.assertTrue(Continents.protect(sea,38,3,2,ruin).floor()>=-15,"submerged ruin");
+        h.assertTrue(Continents.protect(sea,38,48,2,ruin)==sea,"distant ruin");
         var ridge=Landform.shape(new Landform.Point(.6,-.8,.67),140,62);
         var lip=Landform.shape(new Landform.Point(.38,-.7,0),110,62);
         var pool=Landform.shape(new Landform.Point(.37999,-.7,0),110,62);

@@ -12,6 +12,8 @@ import net.minecraft.core.Registry;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -75,17 +77,41 @@ final class Continents extends NoiseBasedChunkGenerator {
         }
     }
 
+    // Respect terrain-adapted starts already referenced by this chunk. Leave a roof
+    // over underground structures and limit uplift to the foundation of surface starts.
+    static Landform.Shape protect(Landform.Shape s,int ground,int x,int z,BoundingBox box) {
+        if(s.kind()==Landform.Kind.BASE || x<box.minX()-3 || x>box.maxX()+3
+                || z<box.minZ()-3 || z>box.maxZ()+3) return s;
+        if(s.kind()==Landform.Kind.RIDGE) {
+            if(box.maxY()<ground-4 || box.minY()>s.floor()+4) return s;
+            int cap=Math.min(s.floor(),box.minY()-1);
+            return cap<=ground?new Landform.Shape(Landform.Kind.BASE,ground,ground)
+                    :new Landform.Shape(s.kind(),cap,cap);
+        }
+        if(s.kind()==Landform.Kind.SEA) {
+            int bed=Math.max(s.floor(),box.maxY()+5);
+            return bed>=ground?new Landform.Shape(Landform.Kind.BASE,ground,ground)
+                    :new Landform.Shape(s.kind(),bed,s.water());
+        }
+        if(box.maxY()+5>=Math.min(ground,s.floor()) && box.minY()-4<=Math.max(ground,s.water()))
+            return new Landform.Shape(Landform.Kind.BASE,ground,ground);
+        return s;
+    }
+
     @Override public void buildSurface(ChunkAccess chunk,WorldGenerationContext context,RandomState state,
             StructureManager structures,BiomeManager biomes,Registry<Biome> registry,Blender blender) {
         var origin=chunk.getPos();
         int x0=origin.getMinBlockX(),z0=origin.getMinBlockZ();
         Landform grid=new Landform(state.sampler(),x0,z0);
         BlockPos.MutableBlockPos cursor=new BlockPos.MutableBlockPos();
+        var starts=structures.startsForStructure(origin,s->s.terrainAdaptation()!=TerrainAdjustment.NONE);
         var shapes=new Landform.Shape[256];
         for(int z=0;z<16;z++) for(int x=0;x<16;x++) {
             int a=x0+x,b=z0+z;
             int floor=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,a,b);
             var shape=Landform.shape(grid.at(x,z),floor,getSeaLevel()-1);
+            if(!starts.isEmpty() && shape.kind()!=Landform.Kind.BASE)
+                for(var start:starts) shape=protect(shape,floor,a,b,start.getBoundingBox());
             shapes[x+16*z]=shape;
             if(shape.kind()==Landform.Kind.BASE) continue;
             int top=chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,a,b);

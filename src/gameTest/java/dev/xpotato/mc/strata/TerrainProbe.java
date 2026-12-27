@@ -23,9 +23,20 @@ final class TerrainProbe {
         var level=h.getLevel();
         var reg=level.registryAccess().registryOrThrow(Registries.BIOME);
         var chunk=new ProtoChunk(new ChunkPos(x>>4,z>>4),UpgradeData.EMPTY,level,reg,null);
+        var outpost=level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                .get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("pillager_outpost"));
+        var startPiece=kind==Landform.Kind.RIDGE?outpost.generate(level.registryAccess(),generator,
+                generator.getBiomeSource(),state,level.getStructureManager(),42L,chunk.getPos(),0,level,b->true):null;
+        if(startPiece!=null) {
+            h.assertTrue(startPiece.isValid(),"outpost start");
+            var box=startPiece.getBoundingBox();
+            int base=box.minY()-6;
+            var uplift=Continents.protect(new Landform.Shape(kind,base+24,base+24),base,box.minX(),box.minZ(),box);
+            h.assertTrue(uplift.floor()<box.minY(),"outpost buried");
+        }
         var structures=new StructureManager(level,level.getServer().getWorldData().worldGenOptions(),null) {
             @Override public List<StructureStart> startsForStructure(ChunkPos pos,Predicate<Structure> filter) {
-                return List.of();
+                return startPiece!=null && filter.test(outpost)?List.of(startPiece):List.of();
             }
         };
         var blender=Blender.empty();
