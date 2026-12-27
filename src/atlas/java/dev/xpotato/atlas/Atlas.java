@@ -92,6 +92,7 @@ public final class Atlas {
             file.write(html.substring(marker+6).getBytes(StandardCharsets.UTF_8));
         }
         if(local) System.out.println("candidate falls="+falls+" springs="+springs);
+        if(tiles) RiverExport.write(dir.resolve(name+"-rivers.zip"),w,seed,x0,z0);
         ImageIO.write(image,"png",dir.resolve(name+".png").toFile());
         System.out.printf(Locale.ROOT,"%s | %.1f%% sea | %.1f%% lakes | %d stream cells%n",
                 name,100.*sea/(n*n),100.*lake/(n*n),river);

@@ -12,6 +12,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -40,6 +42,14 @@ public final class RiverFeatureTests {
         h.assertTrue(map.hint(-1,-32,-64)==0 && map.hint(-1,-33,-64)==-1
                 && map.hint(-1,0,0)==4 && map.hint(-1,32,0)==-1 && map.hint(0,0,0)==-1,"survey bounds");
         h.assertTrue(RiverMap.CODEC.parse(JsonOps.INSTANCE,JsonParser.parseString("{\"width\":2,\"cells\":\"0\"}")).error().isPresent(),"malformed survey");
+        var climate=RandomState.create(registry.asGetterLookup(),NoiseGeneratorSettings.OVERWORLD,42L).sampler();
+        int resolved=0;
+        for(int n=-128;n<128;n++) {
+            var dir=RiverFeature.resolve(climate,RiverMap.EMPTY,42L,n*16+8,62,8);
+            if(dir!=null) resolved++;
+            h.assertTrue(dir==RiverFeature.resolve(climate,map,42L,n*16+8,62,8),"seed isolation");
+        }
+        h.assertTrue(resolved>0,"overworld sampler");
         var shovel=new ItemStack(Items.DIAMOND_SHOVEL);
         shovel.enchant(registry.registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.FORTUNE),3);
         var water=Blocks.WATER.defaultBlockState();

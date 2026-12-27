@@ -39,6 +39,7 @@ jobs:
           java -Xmx48m -XX:ActiveProcessorCount=1 -jar build/atlas/strata-atlas.jar 42 512 0 0 build/atlas tiles
           for ext in png html; do cmp build/atlas/{flow,tiles}-42-512-0-0.$ext; done
           grep -q ',UNKNOWN$' build/atlas/tiles-42-512-0-0-sites.csv
+          node tools/check-rivers.mjs build/atlas/tiles-42-512-0-0-rivers.zip build/atlas/tiles-42-512-0-0.html
           java -Xmx48m -XX:ActiveProcessorCount=1 -jar build/atlas/strata-atlas.jar -731 1024 -64 128 build/large tiles
           java -Xmx48m -XX:ActiveProcessorCount=1 -jar build/atlas/strata-atlas.jar -731 1024 -64 128 build/large local
           for ext in png html; do cmp build/large/{flow,tiles}--731-1024--64-128.$ext; done
