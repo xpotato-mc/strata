@@ -22,8 +22,6 @@ simulationDistance:5
 maxFps:30
 enableVsync:false
 pauseOnLostFocus:false
-overrideWidth:960
-overrideHeight:540
 showAutosaveIndicator:false
 soundCategory_master:0.0
 OPTIONS

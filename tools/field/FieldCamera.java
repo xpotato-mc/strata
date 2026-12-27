@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
@@ -28,7 +29,7 @@ public final class FieldCamera {
         case 42 -> new Shot[]{
             new Shot("approach",-4,159,108,0,24,3000),
             new Shot("crest",-4,158,124,0,24,3000),
-            new Shot("valley",-4,196,165,0,42,3000),
+            new Shot("valley",-4,174,165,0,42,3000),
             new Shot("cape",1592,178,-7602,0,33,10500),
             new Shot("cape-sea",1610,87,-7460,165,-9,10500)};
         case -731 -> new Shot[]{
@@ -36,7 +37,7 @@ public final class FieldCamera {
             new Shot("harbour",5910,72,248,90,-6,11000),
             new Shot("gorge",2320,192,-1964,0,35,3200)};
         case 20261227 -> new Shot[]{
-            new Shot("coast",-1716,78,-6796,180,5,11000),
+            new Shot("coast",-1716,103,-6816,180,5,11000),
             new Shot("upland",-2844,187,4416,90,33,3400)};
         default -> throw new IllegalArgumentException("unexpected seed");
     };
@@ -47,7 +48,7 @@ public final class FieldCamera {
     private static String screen;
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         Minecraft mc=Minecraft.getInstance();
-        if(System.nanoTime()-progress>300_000_000_000L) {
+        if(System.nanoTime()-progress>420_000_000_000L) {
             System.out.println("FIELD timeout "+screen+" shot "+shot+" frames "+frames);
             mc.stop();
             return;
@@ -88,11 +89,14 @@ public final class FieldCamera {
         var mc=Minecraft.getInstance();
         if(!moved || mc.player==null || mc.level==null || mc.screen!=null || mc.getOverlay()!=null) return;
         Shot v=SHOTS[shot];
-        if(mc.player.distanceToSqr(v.x+.5,v.y,v.z+.5)>.04 || !mc.level.hasChunkAt(mc.player.blockPosition()))return;
+        if(mc.player.distanceToSqr(v.x+.5,v.y,v.z+.5)>.04)return;
         // Relative chunk samples include the far river bank, even on slow software renderers.
         if(since==0) {
             for(int dx=-10;dx<=10;dx+=2) for(int dz=-10;dz<=10;dz+=2) {
-                if(dx*dx+dz*dz<=100 && !mc.level.hasChunkAt(mc.player.blockPosition().offset(dx*16,0,dz*16))) return;
+                if(dx*dx+dz*dz>100) continue;
+                // ClientLevel.hasChunk may report true even before network delivery.
+                var chunk=mc.level.getChunkSource().getChunk((v.x>>4)+dx,(v.z>>4)+dz,ChunkStatus.FULL,false);
+                if(chunk==null || chunk.isEmpty()) return;
             }
             since=System.nanoTime();
             System.out.println("FIELD radius ready "+v.name);
