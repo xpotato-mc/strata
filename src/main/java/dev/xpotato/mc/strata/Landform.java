@@ -25,7 +25,22 @@ final class Landform {
         boolean channel() { return kind==Kind.RIVER || kind==Kind.LAKE || kind==Kind.GORGE; }
     }
 
+    // Split at the coast. Inland, the second arm converges on the trunk as
+    // continentalness falls. Both use the same stage to avoid steps at junctions.
+    static Point network(Point p) {
+        double w=p.valley,c=p.coast;
+        if(c<=-.22 || Math.abs(w)>.30) return p;
+        double mouth=ramp(.04,-.12,c);
+        double branch=ramp(.14,.36,c)*ramp(-.18,.15,p.erosion);
+        double offset=.092*mouth+.135*branch;
+        if(offset==0) return p;
+        double arm=(w-Math.copySign(offset,w))*(1.4-.25*mouth);
+        if(mouth==0 && w<0) return p;
+        return Math.abs(arm)<Math.abs(w)?new Point(c,p.erosion,arm):p;
+    }
     private final Climate.Sampler climate;
+    private final boolean modern;
+    private Point route(Point p) { return modern?network(p):p; }
     private final int originX,originZ;
     // Only the west and north edges need extra samples. Never request a neighbour chunk.
     private final Point[] fringe=new Point[10];
@@ -35,8 +50,9 @@ final class Landform {
             fringe[index]=Point.sample(climate,originX+(west?-4:i*4),originZ+(west?i*4:-4));
         return fringe[index];
     }
-    Point border(int x,int z) {
-        if(x>=0 && z>=0) return at(x,z);
+    Point border(int x,int z) { return route(rawBorder(x,z)); }
+    private Point rawBorder(int x,int z) {
+        if(x>=0 && z>=0) return raw(x,z);
         if(x<0) {
             int i=z/4;
             return outside(true,i).mix(nodes[i*5],.75)
@@ -47,15 +63,20 @@ final class Landform {
         return outside(false,i).mix(outside(false,i+1),u).mix(nodes[i].mix(nodes[i+1],u),.75);
     }
     Shape neighbour(int x,int z,int sea) {
-        return shape(border(x-originX,z-originZ),sea,sea);
+        return shape(border(x-originX,z-originZ),sea,sea,modern);
     }
     private final Point[] nodes=new Point[25];
     Landform(Climate.Sampler sampler,int x,int z) {
+        this(sampler,x,z,false);
+    }
+    Landform(Climate.Sampler sampler,int x,int z,boolean modern) {
+        this.modern=modern;
         climate=sampler;
         originX=x; originZ=z;
         for(int b=0;b<5;b++) for(int a=0;a<5;a++) nodes[a+5*b]=Point.sample(sampler,x+4*a,z+4*b);
     }
-    Point at(int x,int z) {
+    Point at(int x,int z) { return route(raw(x,z)); }
+    private Point raw(int x,int z) {
         int a=Math.min(3,x/4),b=Math.min(3,z/4),i=a+5*b;
         double u=(x-4*a)*.25,v=(z-4*b)*.25;
         return nodes[i].mix(nodes[i+1],u).mix(nodes[i+5].mix(nodes[i+6],u),v);
@@ -76,14 +97,22 @@ final class Landform {
     }
 
     static Shape shape(Point p,int ground,int sea) {
+        return shape(p,ground,sea,false);
+    }
+    static Shape shape(Point p,int ground,int sea,boolean modern) {
         double c=p.coast,e=p.erosion,w=Math.abs(p.valley);
         if(c<-.22 && ground<sea) {
             double deep=ramp(.22,.76,-c);
             int floor=Math.min(ground,sea-4-(int)Math.round(deep*(72+26*ramp(-.55,.65,e))));
             return new Shape(Kind.SEA,Math.max(-48,floor),sea);
         }
-        if(c>-.10 && w<.20) {
+        if(c>(modern?-.22:-.10) && w<.20) {
             Shape river=channel(c,e,w,ground,sea);
+            if(river!=null && modern && c<=-.10 && river.kind()==Kind.BANK) {
+                // Blend the end of the delta back to the original beach.
+                int y=(int)Math.round(ground+(river.floor()-ground)*ramp(-.22,-.10,c));
+                return new Shape(Kind.BANK,y,Math.max(sea,y));
+            }
             if(river!=null) return river;
         }
         if(c>.02 && e<-.14 && w>.32 && ground>sea+4) {

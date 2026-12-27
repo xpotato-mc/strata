@@ -46,15 +46,19 @@ final class Continents extends NoiseBasedChunkGenerator {
         this.layout=layout;
     }
     @Override protected MapCodec<? extends ChunkGenerator> codec() { return FORMAT; }
+    private Landform.Point point(RandomState state,int x,int z) {
+        var p=Landform.single(state.sampler(),x,z);
+        return layout==2?Landform.network(p):p;
+    }
     @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {
         int original=super.getBaseHeight(x,z,type,world,state);
-        var point=Landform.single(state.sampler(),x,z);
+        var point=point(state,x,z);
         boolean waterCounts=type.isOpaque().test(Blocks.WATER.defaultBlockState());
         if(waterCounts && original==getSeaLevel() &&
-                (point.coast()<=-.10 || Math.abs(point.valley())>=.20)) return original;
+                (point.coast()<=(layout==2?-.22:-.10) || Math.abs(point.valley())>=.20)) return original;
         int floor=waterCounts && original<=getSeaLevel()
                 ?super.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,state)-1:original-1;
-        var shape=Landform.shape(point,floor,getSeaLevel()-1);
+        var shape=Landform.shape(point,floor,getSeaLevel()-1,layout==2);
         return shape.kind()==Landform.Kind.BASE?original:1+(waterCounts?shape.water():shape.floor());
     }
 
@@ -64,7 +68,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         while(top>=world.getMinBuildHeight() && column.getBlock(top).isAir()) top--;
         int floor=top;
         while(floor>=world.getMinBuildHeight() && !column.getBlock(floor).blocksMotion()) floor--;
-        var shape=Landform.shape(Landform.single(state.sampler(),x,z),floor,getSeaLevel()-1);
+        var shape=Landform.shape(point(state,x,z),floor,getSeaLevel()-1,layout==2);
         if(shape.kind()!=Landform.Kind.BASE)
             shapeColumn(shape,floor,top,world,column::setBlock);
         return column;
@@ -107,7 +111,7 @@ final class Continents extends NoiseBasedChunkGenerator {
             StructureManager structures,BiomeManager biomes,Registry<Biome> registry,Blender blender) {
         var origin=chunk.getPos();
         int x0=origin.getMinBlockX(),z0=origin.getMinBlockZ();
-        Landform grid=new Landform(state.sampler(),x0,z0);
+        Landform grid=new Landform(state.sampler(),x0,z0,layout==2);
         BlockPos.MutableBlockPos cursor=new BlockPos.MutableBlockPos();
         var starts=structures.startsForStructure(origin,s->s.terrainAdaptation()!=TerrainAdjustment.NONE);
         var shapes=new Landform.Shape[256];
@@ -115,7 +119,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         for(int z=0;z<16;z++) for(int x=0;x<16;x++) {
             int a=x0+x,b=z0+z;
             int floor=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,a,b);
-            var shape=Landform.shape(grid.at(x,z),floor,getSeaLevel()-1);
+            var shape=Landform.shape(grid.at(x,z),floor,getSeaLevel()-1,layout==2);
             if(!starts.isEmpty() && shape.kind()!=Landform.Kind.BASE)
                 for(var start:starts) shape=protect(shape,floor,a,b,start.getBoundingBox());
             shapes[x+16*z]=shape;

@@ -36,7 +36,7 @@ final class TerrainSurvey {
                     for(int z=-8192;z<8192;z+=128) for(int x=-8192;x<8192;x+=128) {
                         int base=vanilla.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,state)-1;
                         int terrain=vanilla.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,changed)-1;
-                        var shape=Landform.shape(Landform.Point.sample(changed.sampler(),x,z),terrain,62);
+                        var shape=Landform.shape(Landform.network(Landform.Point.sample(changed.sampler(),x,z)),terrain,62,true);
                         if(((x+z)&1023)==0)
                             h.assertTrue(shape.floor()==generator.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,changed)-1,"survey floor");
                         int distance=x*x+z*z;
@@ -52,9 +52,9 @@ final class TerrainSurvey {
                 try(var file=Files.newBufferedWriter(dir.resolve(seed+"-channel.csv"))) {
                     file.write("x,z,water\n");
                     for(int z=cz-512;z<cz+512;z+=16) for(int x=cx-512;x<cx+512;x+=16) {
-                        var grid=new Landform(changed.sampler(),x,z);
+                        var grid=new Landform(changed.sampler(),x,z,true);
                         for(int b=0;b<16;b++) for(int a=0;a<16;a++) {
-                            var s=Landform.shape(grid.at(a,b),75,62);
+                            var s=Landform.shape(grid.at(a,b),75,62,true);
                             if(s.channel()) file.write((x+a)+","+(z+b)+","+s.water()+"\n");
                         }
                     }

@@ -41,9 +41,9 @@ public final class TerrainTests {
         var random=new java.util.Random(42);
         for(int k=0;k<8192;k++) {
             int x=random.nextInt(-65536,65536),z=random.nextInt(-65536,65536);
-            var point=Landform.single(sampler,x,z);
-            var shape=Landform.shape(point,75,62);
-            if(point.coast()<-.22) shape=Landform.shape(point,44,62);
+            var point=Landform.network(Landform.single(sampler,x,z));
+            var shape=Landform.shape(point,75,62,true);
+            if(point.coast()<-.22) shape=Landform.shape(point,44,62,true);
             if(kinds.add(shape.kind())) {
                 TerrainProbe.run(h,(Continents)generator,state,x,z,shape.kind());
                 var col=generator.getBaseColumn(x,z,h.getLevel(),state);
@@ -72,6 +72,12 @@ public final class TerrainTests {
         ChannelReach.check(h,42,384,-1024);
         ChannelReach.check(h,-731,-256,-256);
         ChannelReach.check(h,20261227,128,-128);
+        for(double v:new double[]{-.092,0,.092}) {
+            var delta=Landform.network(new Landform.Point(-.14,.1,v));
+            h.assertTrue(Landform.shape(delta,70,62,true).water()==62 && Landform.shape(delta,70,62,true).channel(),"delta");
+        }
+        var arm=new Landform.Point(.40,.16,.135);
+        h.assertTrue(!Landform.shape(arm,80,62).channel() && Landform.shape(Landform.network(arm),80,62,true).channel(),"tributary");
         TerrainSurvey.run(h,(Continents)generator);
         com.mojang.logging.LogUtils.getLogger().info("STRATA_TERRAIN_OK");
         h.succeed();

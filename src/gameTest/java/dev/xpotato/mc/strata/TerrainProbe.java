@@ -53,7 +53,7 @@ final class TerrainProbe {
         com.mojang.logging.LogUtils.getLogger().info("STRATA_TERRAIN {} x={} z={} floor={} top={} surfaceMicros={}",kind,x,z,floor,top,micros);
         h.assertTrue(floor<=top && floor>level.getMinBuildHeight() && top<level.getMaxBuildHeight(),"surface range");
         if(kind==Landform.Kind.RIVER || kind==Landform.Kind.LAKE || kind==Landform.Kind.GORGE) {
-            var expected=Landform.shape(Landform.single(state.sampler(),x,z),70,62);
+            var expected=Landform.shape(Landform.network(Landform.single(state.sampler(),x,z)),70,62,true);
             h.assertTrue(top==expected.water() && floor==expected.floor(),"water profile "+kind+" "+floor+" "+top+" "+expected+" block "+chunk.getBlockState(new BlockPos(x,expected.floor(),z)));
             h.assertTrue(!chunk.getBlockState(new BlockPos(x,top,z)).getFluidState().isEmpty(),"missing water");
         }
