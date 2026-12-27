@@ -31,7 +31,8 @@ public final class Atlas {
     }
 
     public static void main(String[] args) throws IOException {
-        if(args.length>5) throw new IllegalArgumentException("seed [pixels [centerX [centerZ [directory]]]]");
+        boolean local=args.length==6 && args[5].equals("local");
+        if(args.length>5 && !local) throw new IllegalArgumentException("seed [pixels [centerX [centerZ [directory [local]]]]]");
         long seed=args.length==0 ? 42 : Long.parseLong(args[0]);
         int n=args.length<2 ? 512 : Integer.parseInt(args[1]);
         int x=args.length<3 ? 0 : Integer.parseInt(args[2]);
@@ -40,38 +41,44 @@ public final class Atlas {
             throw new IllegalArgumentException("even size 128..1024, center within ±29900000");
         Path dir=Path.of(args.length<5?"preview":args[4]);
         Files.createDirectories(dir);
-        var w=new Watershed(n+2*PAD);
+        if(local && (x%64!=0 || z%64!=0)) throw new IllegalArgumentException("align centre to 64 m");
+        int pad=local ? LocalFlow.PAD : PAD;
+        var w=new Watershed(n+2*pad);
         int x0=x-n*32,z0=z-n*32;
-        w.sample(seed,x0-PAD*64,z0-PAD*64,64);
-        w.route();
+        w.sample(seed,x0-pad*64,z0-pad*64,64);
+        if(local) new LocalFlow(w).route(); else w.route();
         var image=new BufferedImage(n,n,BufferedImage.TYPE_INT_RGB);
-        int sea=0,river=0,lake=0;
-        String name="atlas-"+seed+"-"+n+"-"+x+"-"+z;
+        int sea=0,river=0,lake=0,falls=0,springs=0;
+        String name=(local?"flow-":"atlas-")+seed+"-"+n+"-"+x+"-"+z;
         String template;
         try(var in=Atlas.class.getResourceAsStream("/viewer.html")) {
             template=new String(in.readAllBytes(),StandardCharsets.UTF_8);
         }
-        var html=template.replace("@SIZE@",Integer.toString(n)).replace("@SEED@",Long.toString(seed))
+        var html=template.replace("@LOCAL@",Boolean.toString(local)).replace("@SIZE@",Integer.toString(n)).replace("@SEED@",Long.toString(seed))
                 .replace("@X@",Integer.toString(x0)).replace("@Z@",Integer.toString(z0));
         int marker=html.indexOf("@DATA@");
         try(var file=new BufferedOutputStream(Files.newOutputStream(dir.resolve(name+".html")))) {
             file.write(html.substring(0,marker).getBytes(StandardCharsets.UTF_8));
             var out=new DataOutputStream(new BufferedOutputStream(Base64.getEncoder().wrap(file)));
             for(int j=0;j<n;j++) for(int k=0;k<n;k++) {
-                int i=(j+PAD)*w.side+k+PAD;
+                int i=(j+pad)*w.side+k+pad;
                 int c=color(w,i);
-                boolean stream=!w.sea(i) && w.water[i]<=w.ground[i]+5 && w.area[i]>=150;
+                boolean stream=!w.sea(i) && w.water[i]<=w.ground[i]+5 && w.area[i]>=(local?LocalFlow.CAP:150);
                 if(w.sea(i)) sea++;
                 else if(w.water[i]>w.ground[i]+5) lake++;
                 else if(stream) river++;
-                image.setRGB(k,j,stream?0x69d5ee:c);
+                int flags=local?LocalFlow.features(w,i):0;
+                if((flags&1)!=0) falls++;
+                if((flags&2)!=0) springs++;
+                image.setRGB(k,j,(flags&1)!=0?0xffbe5c:flags!=0?0xf3f9e1:stream?0x69d5ee:c);
                 // One 12-byte record per visible location, always aligned to a Base64 triplet.
                 out.writeInt(c<<8 | (w.direction[i]&255));
-                out.writeShort(w.ground[i]); out.writeShort(w.water[i]); out.writeInt(w.area[i]);
+                out.writeShort(w.ground[i]); out.writeShort(w.water[i]); out.writeInt(w.area[i] | (flags<<24));
             }
             out.flush();
             file.write(html.substring(marker+6).getBytes(StandardCharsets.UTF_8));
         }
+        if(local) System.out.println("candidate falls="+falls+" springs="+springs);
         ImageIO.write(image,"png",dir.resolve(name+".png").toFile());
         System.out.printf(Locale.ROOT,"%s | %.1f%% sea | %.1f%% lakes | %d stream cells%n",
                 name,100.*sea/(n*n),100.*lake/(n*n),river);

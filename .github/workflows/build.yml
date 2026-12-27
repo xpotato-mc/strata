@@ -29,6 +29,9 @@ jobs:
           java -Xmx48m -XX:ActiveProcessorCount=1 -cp build/atlas/strata-atlas.jar dev.xpotato.atlas.Verify | tee build/atlas/benchmark.txt
           java -Xmx48m -Djava.awt.headless=true -jar build/atlas/strata-atlas.jar 42 512 0 0 build/atlas
           node tools/check-viewer.mjs build/atlas/atlas-42-512-0-0.html
+          java -Xmx48m -XX:ActiveProcessorCount=1 -cp build/atlas/strata-atlas.jar dev.xpotato.atlas.VerifyTiles | tee -a build/atlas/benchmark.txt
+          java -Xmx48m -Djava.awt.headless=true -jar build/atlas/strata-atlas.jar 42 512 0 0 build/atlas local
+          node tools/check-viewer.mjs build/atlas/flow-42-512-0-0.html
           jar tf build/libs/strata-neoforge-*.jar > entries.txt
           if grep -E 'dev/xpotato/atlas/|viewer.html' entries.txt; then exit 1; fi
       - uses: actions/upload-artifact@v4

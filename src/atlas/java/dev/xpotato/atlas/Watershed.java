@@ -4,14 +4,14 @@ import java.util.Arrays;
 
 /** Bounded priority flood, then reverse accumulation. Height units are decimetres. */
 public final class Watershed {
-    static final int MAX=1088, TOP=2460;
+    static final int MAX=1024+2*LocalFlow.PAD, TOP=2460;
     static final int[] DX={1,1,0,-1,-1,-1,0,1}, DZ={0,1,1,1,0,-1,-1,-1};
     final int side;
     final short[] ground,water;
     final byte[] direction;
     // before accumulation this array is an intrusive FIFO link, then a count of contributing cells
     final int[] area;
-    private final int[] order;
+    final int[] order;
     private final int[] first=new int[TOP+1],last=new int[TOP+1];
 
     Watershed(int n) {
