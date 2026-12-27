@@ -50,15 +50,20 @@ public final class FloraTests {
             var ground=site.ground.defaultBlockState();
             var species=choose(b,site.height,soil(ground),site.wet,site.shade);
             h.assertTrue(species==site.expected,"habitat "+site.expected+" got "+species);
-            covered.add(species);
-            world.setBlock(p.below(2),Blocks.STONE.defaultBlockState(),2);
-            world.setBlock(p.below(),ground,2);
-            world.setBlock(p,Blocks.AIR.defaultBlockState(),2);
-            h.assertTrue(plant(world,p,species) && !plant(world,p,species),"occupied "+species);
-            var state=world.getBlockState(p);
-            var drops=Block.getDrops(state,world,p,null,null,ItemStack.EMPTY);
-            h.assertTrue(drops.size()==1 && drops.getFirst().is(PLANTS.get(species).get().asItem()),"loot "+species);
-            world.setBlock(p,Blocks.AIR.defaultBlockState(),2);
+            for(int roll=0;roll<4;roll++) {
+                var variant=patch(species,42,-12,10,roll);
+                h.assertTrue(variant.habitat==species,"wrong community");
+                covered.add(variant);
+                world.setBlock(p.below(2),Blocks.STONE.defaultBlockState(),2);
+                world.setBlock(p.below(),ground,2);
+                world.setBlock(p,Blocks.AIR.defaultBlockState(),2);
+                h.assertTrue(plant(world,p,variant) && !plant(world,p,variant),"occupied "+variant);
+                var state=world.getBlockState(p);
+                var drops=Block.getDrops(state,world,p,null,null,ItemStack.EMPTY);
+                h.assertTrue(drops.size()==1 && drops.getFirst().is(PLANTS.get(variant).get().asItem()),"loot "+variant);
+                world.setBlock(p,Blocks.AIR.defaultBlockState(),2);
+            }
+            h.assertTrue(patch(species,42,-1,15,7)==patch(species,42,-64,63,12),"patch seam");
         }
         h.assertTrue(covered.size()==Species.values().length,"unreachable species");
         h.assertTrue(choose(biomes.getHolderOrThrow(Biomes.PLAINS),160,Soil.EARTH,false,false)==null,"alpine ceiling");

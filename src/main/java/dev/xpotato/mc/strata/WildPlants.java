@@ -32,10 +32,26 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
     enum Soil { EARTH, SAND, SCREE, CLAY, OTHER }
     enum Species {
         KOMAKUSA, COTTONGRASS, LINGONBERRY, WOOD_VIOLET, YARROW, OSTRICH_FERN,
-        BIRDS_NEST_FERN, HELICONIA, RED_OAT_GRASS, AGAVE, CATTAIL, BEACH_MORNING_GLORY, SEA_THRIFT;
+        BIRDS_NEST_FERN, HELICONIA, RED_OAT_GRASS, AGAVE, CATTAIL, BEACH_MORNING_GLORY, SEA_THRIFT,
+        EDELWEISS(KOMAKUSA), ALPINE_GENTIAN(KOMAKUSA), MOUNTAIN_AVENS(KOMAKUSA),
+        MARSH_MARIGOLD(COTTONGRASS), BOG_ROSEMARY(COTTONGRASS), BOG_ASPHODEL(COTTONGRASS),
+        HEATHER(LINGONBERRY), ARCTIC_STARFLOWER(LINGONBERRY), TWINFLOWER(LINGONBERRY),
+        BLUEBELL(WOOD_VIOLET), WOOD_ANEMONE(WOOD_VIOLET), TRILLIUM(WOOD_VIOLET),
+        OXEYE_DAISY(YARROW), CORN_POPPY(YARROW), LUPINE(YARROW),
+        ROYAL_FERN(OSTRICH_FERN), SKUNK_CABBAGE(OSTRICH_FERN), FORGET_ME_NOT(OSTRICH_FERN),
+        CALADIUM(BIRDS_NEST_FERN), JEWEL_ORCHID(BIRDS_NEST_FERN), ANTHURIUM(BIRDS_NEST_FERN),
+        BIRD_OF_PARADISE(HELICONIA), TORCH_GINGER(HELICONIA), SCARLET_SAGE(HELICONIA),
+        ELEPHANT_GRASS(RED_OAT_GRASS), GLORIOSA(RED_OAT_GRASS), LION_EAR(RED_OAT_GRASS),
+        ALOE(AGAVE), DESERT_MARIGOLD(AGAVE), YUCCA(AGAVE),
+        JAPANESE_IRIS(CATTAIL), PURPLE_LOOSESTRIFE(CATTAIL), BULRUSH(CATTAIL),
+        BEACH_PEA(BEACH_MORNING_GLORY), BEACH_EVENING_PRIMROSE(BEACH_MORNING_GLORY), BEACH_VITEX(BEACH_MORNING_GLORY),
+        SEA_HOLLY(SEA_THRIFT), OYSTERLEAF(SEA_THRIFT), SCURVY_GRASS(SEA_THRIFT);
+        final Species habitat;
+        Species() { habitat=this; }
+        Species(Species habitat) { this.habitat=habitat; }
         String id() { return name().toLowerCase(Locale.ROOT); }
         boolean accepts(Soil ground) {
-            return switch(this) {
+            return switch(habitat) {
                 case KOMAKUSA -> ground==Soil.SCREE || ground==Soil.EARTH;
                 case BEACH_MORNING_GLORY, AGAVE -> ground==Soil.SAND || ground==Soil.EARTH;
                 case SEA_THRIFT -> ground==Soil.SCREE || ground==Soil.SAND || ground==Soil.EARTH;
@@ -43,6 +59,24 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
                 default -> ground==Soil.EARTH;
             };
         }
+    }
+    private static final EnumMap<Species,Species[]> POOLS=new EnumMap<>(Species.class);
+    static {
+        var all=Species.values();
+        for(var root:all) if(root==root.habitat) {
+            var pool=java.util.Arrays.stream(all).filter(s->s.habitat==root).toArray(Species[]::new);
+            if(pool.length!=4) throw new IllegalStateException("Expected four species for "+root);
+            POOLS.put(root,pool);
+        }
+    }
+
+    // Nearby clusters tend to share one species. One in four draws from the entire habitat.
+    static Species patch(Species root,long seed,int x,int z,int roll) {
+        long key=seed ^ ((x>>6)*0x9e3779b97f4a7c15L) ^ ((z>>6)*0xd1b54a32d192ed03L);
+        key=(key^(key>>>30))*0xbf58476d1ce4e5b9L;
+        key=(key^(key>>>27))*0x94d049bb133111ebL;
+        int index=roll<4?roll:(int)(key>>>62);
+        return POOLS.get(root)[index];
     }
     private static final Direction[] SIDES={Direction.NORTH,Direction.SOUTH,Direction.EAST,Direction.WEST};
     static final EnumMap<Species,Supplier<? extends Block>> PLANTS=new EnumMap<>(Species.class);
@@ -128,7 +162,7 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
         boolean changed=false;
         int groups=1+random.nextInt(3);
         for(int i=0;i<groups;i++) {
-            int cx=random.nextInt(16),cz=random.nextInt(16);
+            int cx=random.nextInt(16),cz=random.nextInt(16),roll=random.nextInt(16);
             for(int j=0;j<4;j++) {
                 int x=cx+random.nextInt(5)-2,z=cz+random.nextInt(5)-2;
                 if(x<0 || x>=16 || z<0 || z>=16) continue;
@@ -147,7 +181,7 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
                 var soil=soil(world.getBlockState(floor));
                 if(soil==Soil.OTHER || !world.getBlockState(p).isAir()) continue;
                 var species=choose(world.getBiome(p),floor.getY()-sea,soil,waterside(world,floor),shade);
-                if(species!=null) changed|=plant(world,p,species);
+                if(species!=null) changed|=plant(world,p,patch(species,world.getSeed(),x0+cx,z0+cz,roll));
             }
         }
         return changed;

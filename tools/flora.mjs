@@ -1,4 +1,5 @@
 // Original sprites on a 16 x 16 grid. Index zero is transparent.
+import {companions,sprite,bloom} from "./botany.mjs";
 const species=[
   ["komakusa","コマクサ","Komakusa","285257 568880 90b5a7 af3160 f57399 ffd4de"],
   ["cottongrass","ワタスゲ","Cottongrass","425337 789040 b0ba57 a6adb2 e3ebea fffef4"],
@@ -14,6 +15,7 @@ const species=[
   ["beach_morning_glory","ハマヒルガオ","Beach Morning Glory","264134 497833 8db042 c05996 fba3c9 fff4da"],
   ["sea_thrift","ハマカンザシ","Sea Thrift","28433a 4c7654 8fa955 ac305d e96794 ffb5c1"]
 ];
+for(const [id,ja,en,shape,color] of companions) species.push([id,ja,en,sprite(id,shape,color)[2]]);
 export function flora({pixels,json,ns,a,d,m}) {
  const names={ja_jp:{},en_us:{}};
  for(const [id,ja,en,palette] of species) {
@@ -39,7 +41,8 @@ export function flora({pixels,json,ns,a,d,m}) {
       line(x,15,x,y,2);
       for(const [dx,dy,c] of [[0,1,4],[-1,0,5],[1,0,5],[0,-1,6],[0,0,6]]) put(x+dx,y+dy,c);
     }
-    switch(id) {
+    if(companions.some(c=>c[0]===id)) bloom(id,put,line,tuft,leaf);
+    else switch(id) {
       case "agave": case "birds_nest_fern": {
         const agave=id==="agave";
         for(const [x,y] of [[7,1],[3,4],[13,3],[0,8],[15,9],[5,6],[11,6],[9,4],[2,11],[14,12],[7,9]]) {

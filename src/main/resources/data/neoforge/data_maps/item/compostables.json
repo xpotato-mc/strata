@@ -39,6 +39,123 @@
     "strata:sea_thrift": {
       "chance": 0.3
     },
+    "strata:edelweiss": {
+      "chance": 0.3
+    },
+    "strata:alpine_gentian": {
+      "chance": 0.3
+    },
+    "strata:mountain_avens": {
+      "chance": 0.3
+    },
+    "strata:marsh_marigold": {
+      "chance": 0.3
+    },
+    "strata:bog_rosemary": {
+      "chance": 0.3
+    },
+    "strata:bog_asphodel": {
+      "chance": 0.3
+    },
+    "strata:heather": {
+      "chance": 0.3
+    },
+    "strata:arctic_starflower": {
+      "chance": 0.3
+    },
+    "strata:twinflower": {
+      "chance": 0.3
+    },
+    "strata:bluebell": {
+      "chance": 0.3
+    },
+    "strata:wood_anemone": {
+      "chance": 0.3
+    },
+    "strata:trillium": {
+      "chance": 0.3
+    },
+    "strata:oxeye_daisy": {
+      "chance": 0.3
+    },
+    "strata:corn_poppy": {
+      "chance": 0.3
+    },
+    "strata:lupine": {
+      "chance": 0.3
+    },
+    "strata:royal_fern": {
+      "chance": 0.3
+    },
+    "strata:skunk_cabbage": {
+      "chance": 0.3
+    },
+    "strata:forget_me_not": {
+      "chance": 0.3
+    },
+    "strata:caladium": {
+      "chance": 0.3
+    },
+    "strata:jewel_orchid": {
+      "chance": 0.3
+    },
+    "strata:anthurium": {
+      "chance": 0.3
+    },
+    "strata:bird_of_paradise": {
+      "chance": 0.3
+    },
+    "strata:torch_ginger": {
+      "chance": 0.3
+    },
+    "strata:scarlet_sage": {
+      "chance": 0.3
+    },
+    "strata:elephant_grass": {
+      "chance": 0.3
+    },
+    "strata:gloriosa": {
+      "chance": 0.3
+    },
+    "strata:lion_ear": {
+      "chance": 0.3
+    },
+    "strata:aloe": {
+      "chance": 0.3
+    },
+    "strata:desert_marigold": {
+      "chance": 0.3
+    },
+    "strata:yucca": {
+      "chance": 0.3
+    },
+    "strata:japanese_iris": {
+      "chance": 0.3
+    },
+    "strata:purple_loosestrife": {
+      "chance": 0.3
+    },
+    "strata:bulrush": {
+      "chance": 0.3
+    },
+    "strata:beach_pea": {
+      "chance": 0.3
+    },
+    "strata:beach_evening_primrose": {
+      "chance": 0.3
+    },
+    "strata:beach_vitex": {
+      "chance": 0.3
+    },
+    "strata:sea_holly": {
+      "chance": 0.3
+    },
+    "strata:oysterleaf": {
+      "chance": 0.3
+    },
+    "strata:scurvy_grass": {
+      "chance": 0.3
+    },
     "strata:acorn": {
       "chance": 0.3
     }
