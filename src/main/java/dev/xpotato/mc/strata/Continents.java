@@ -3,6 +3,16 @@ package dev.xpotato.mc.strata;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.NoiseColumn;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -25,4 +35,56 @@ final class Continents extends NoiseBasedChunkGenerator {
         super(source,settings);
     }
     @Override protected MapCodec<? extends ChunkGenerator> codec() { return FORMAT; }
+    @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {
+        int original=super.getBaseHeight(x,z,type,world,state);
+        var point=Landform.single(state.sampler(),x,z);
+        boolean waterCounts=type.isOpaque().test(Blocks.WATER.defaultBlockState());
+        int floor=waterCounts && original<=getSeaLevel()
+                ?super.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,state)-1:original-1;
+        var shape=Landform.shape(point,floor,getSeaLevel()-1);
+        return shape.kind()==Landform.Kind.BASE?original:1+(waterCounts?shape.water():shape.floor());
+    }
+
+    @Override public NoiseColumn getBaseColumn(int x,int z,LevelHeightAccessor world,RandomState state) {
+        var column=super.getBaseColumn(x,z,world,state);
+        int top=world.getMaxBuildHeight()-1;
+        while(top>=world.getMinBuildHeight() && column.getBlock(top).isAir()) top--;
+        int floor=top;
+        while(floor>=world.getMinBuildHeight() && !column.getBlock(floor).blocksMotion()) floor--;
+        var shape=Landform.shape(Landform.single(state.sampler(),x,z),floor,getSeaLevel()-1);
+        if(shape.kind()!=Landform.Kind.BASE)
+            shapeColumn(shape,floor,top,world,column::setBlock);
+        return column;
+    }
+
+    @FunctionalInterface interface Writer { void set(int y,BlockState state); }
+    // All writes precede surface rules, carvers, structures and ore decoration.
+    static void shapeColumn(Landform.Shape s,int floor,int top,LevelHeightAccessor world,Writer output) {
+        int bottom=Math.max(world.getMinBuildHeight()+5,Math.min(s.floor()-2,floor+1));
+        int end=Math.min(world.getMaxBuildHeight()-1,Math.max(top,s.water()));
+        for(int y=bottom;y<=end;y++) {
+            BlockState block=y<=s.floor()?Blocks.STONE.defaultBlockState()
+                    :y<=s.water()?Blocks.WATER.defaultBlockState():Blocks.AIR.defaultBlockState();
+            output.set(y,block);
+        }
+    }
+
+    @Override public void buildSurface(WorldGenRegion region,StructureManager structures,RandomState state,ChunkAccess chunk) {
+        var origin=chunk.getPos();
+        int x0=origin.getMinBlockX(),z0=origin.getMinBlockZ();
+        Landform grid=new Landform(state.sampler(),x0,z0);
+        BlockPos.MutableBlockPos cursor=new BlockPos.MutableBlockPos();
+        var shapes=new Landform.Shape[256];
+        for(int z=0;z<16;z++) for(int x=0;x<16;x++) {
+            int a=x0+x,b=z0+z;
+            int floor=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,a,b);
+            var shape=Landform.shape(grid.at(x,z),floor,getSeaLevel()-1);
+            shapes[x+16*z]=shape;
+            if(shape.kind()==Landform.Kind.BASE) continue;
+            int top=chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,a,b);
+            shapeColumn(shape,floor,top,chunk,(y,block)->chunk.setBlockState(cursor.set(a,y,b),block,false));
+        }
+        super.buildSurface(region,structures,state,chunk);
+        Channels.finish(chunk,grid,shapes,x0,z0,getSeaLevel()-1);
+    }
 }
