@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "features": [
+      {
+        "chance": 0.2,
+        "feature": {
+          "feature": "strata:young_umbrella_thorn",
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.25,
+        "feature": {
+          "feature": "strata:old_umbrella_thorn",
+          "placement": []
+        }
+      }
+    ],
+    "default": {
+      "feature": "strata:umbrella_thorn",
+      "placement": []
+    }
+  }
+}

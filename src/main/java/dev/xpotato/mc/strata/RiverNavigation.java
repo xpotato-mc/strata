@@ -34,6 +34,8 @@ final class RiverNavigation {
     private static final ModConfigSpec.BooleanValue FLOOR=CONFIG.comment("Add local ground cover during regional tree generation.").define("generateUnderstory",true);
     static boolean fallenLogs() { return FALLEN.get(); }
     static boolean understory() { return FLOOR.get(); }
+    private static final ModConfigSpec.BooleanValue LITTER=CONFIG.comment("Mix leaf litter into regional ground cover.").define("generateLeafLitter",true);
+    static boolean litter() { return LITTER.get(); }
 
     static void register(ModContainer mod) {
         mod.registerConfig(ModConfig.Type.SERVER,CONFIG.build(),"strata-server.toml");

@@ -234,6 +234,15 @@
     "strata:alder_sapling": {
       "chance": 0.3
     },
+    "strata:leaf_litter": {
+      "chance": 0.3
+    },
+    "strata:maple_litter": {
+      "chance": 0.3
+    },
+    "strata:ginkgo_litter": {
+      "chance": 0.3
+    },
     "strata:acorn": {
       "chance": 0.3
     }

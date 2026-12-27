@@ -29,6 +29,7 @@ final class RegionalTrees extends Feature<NoneFeatureConfiguration> {
         final String id=name().toLowerCase(Locale.ROOT);
         final ResourceKey<ConfiguredFeature<?,?>> key=ResourceKey.create(Registries.CONFIGURED_FEATURE,
                 ResourceLocation.parse("strata:"+id));
+        final ResourceLocation wild=ResourceLocation.parse("strata:wild_"+id);
     }
     record Wood(Supplier<? extends Block> log,Supplier<? extends Block> planks,
                 Supplier<? extends Block> leaves,Supplier<? extends Block> sapling) {}
@@ -85,7 +86,8 @@ final class RegionalTrees extends Feature<NoneFeatureConfiguration> {
         if(y<=world.getMinBuildHeight() || y+20>=world.getMaxBuildHeight()) return false;
         var p=new BlockPos(x,y,z);
         // Ocean floor includes solid leaves. A covered site may host understory only.
-        boolean shade=world.getBlockState(p.below()).is(BlockTags.LEAVES);
+        var canopy=world.getBlockState(p.below());
+        boolean shade=canopy.is(BlockTags.LEAVES);
         if(shade) {
             if(!RiverNavigation.understory()) return false;
             for(int i=0;i<18 && p.getY()>world.getMinBuildHeight()+1;i++) {
@@ -101,24 +103,32 @@ final class RegionalTrees extends Feature<NoneFeatureConfiguration> {
         int height=p.getY()-ctx.chunkGenerator().getSeaLevel();
         if(height<0 || height>=88) return false;
         boolean wet=WildPlants.waterside(world,p.below());
-        var t=choose(b,height,wet,rng.nextInt(8));
+        var t=choose(b,height,wet,ForestFloor.standRoll(world.getSeed(),x,z,rng.nextInt(32)));
         if(t==null) return false;
         boolean changed=false;
         if(!shade) {
             if(RiverNavigation.fallenLogs() && rng.nextInt(12)==0) {
-                changed=ForestFloor.fall(world,p,WOODS.get(t).log().get(),
-                        ForestFloor.direction(rng.nextInt(4)),2+rng.nextInt(3));
+                var direction=ForestFloor.direction(rng.nextInt(4));
+                int length=2+rng.nextInt(3);
+                changed=ForestFloor.fall(world,p,WOODS.get(t).log().get(),direction,length);
+                if(changed && (wet || b.is(TROPICS) || (b.value().hasPrecipitation() && rng.nextInt(4)==0))) {
+                    int start=rng.nextInt(length);
+                    ForestFloor.moss(world,p.relative(direction,start));
+                    if(start+1<length && rng.nextBoolean()) ForestFloor.moss(world,p.relative(direction,start+1));
+                }
             }
             if(!changed) {
-                var feature=world.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).get(t.key);
+                var feature=world.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).get(t.wild);
                 changed=feature!=null && feature.place(world,ctx.chunkGenerator(),rng,p);
             }
         }
         if(RiverNavigation.understory() && (changed || shade)) {
+            Block litter=RiverNavigation.litter() && !b.is(SAVANNA)
+                    ?ForestFloor.litter(shade?canopy.getBlock():WOODS.get(t).leaves().get()):null;
             for(int i=0;i<4;i++) {
                 var q=p.offset(rng.nextInt(5)-2,0,rng.nextInt(5)-2);
                 if(!ForestFloor.sameChunk(p,q)) continue;
-                Block cover=b.is(SAVANNA)?Blocks.SHORT_GRASS:
+                Block cover=litter!=null && rng.nextBoolean()?litter:b.is(SAVANNA)?Blocks.SHORT_GRASS:
                         (wet || b.is(TROPICS)) && rng.nextBoolean()?Blocks.MOSS_CARPET:Blocks.FERN;
                 changed|=ForestFloor.cover(world,q,cover);
             }

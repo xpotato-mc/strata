@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "features": [
+      {
+        "chance": 0.2,
+        "feature": {
+          "feature": "strata:young_red_pine",
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.25,
+        "feature": {
+          "feature": "strata:old_red_pine",
+          "placement": []
+        }
+      }
+    ],
+    "default": {
+      "feature": "strata:red_pine",
+      "placement": []
+    }
+  }
+}

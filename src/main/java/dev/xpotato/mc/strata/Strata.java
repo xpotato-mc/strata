@@ -35,6 +35,12 @@ public final class Strata {
     static final Supplier<Block> SAPLING=BLOCKS.register("ubame_oak_sapling",
             ()->new SaplingBlock(GROWER,BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING)));
 
+    private static Supplier<Block> litter(String name) {
+        Supplier<Block> block=BLOCKS.register(name,()->new CarpetBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.MOSS_CARPET).noCollission().instabreak()) {});
+        ITEMS.registerSimpleBlockItem(name,block);
+        return block;
+    }
+    static final Supplier<Block> LITTER=litter("leaf_litter"), MAPLE=litter("maple_litter"), GINKGO=litter("ginkgo_litter");
     static final Supplier<Item> ACORN=ITEMS.registerSimpleItem("acorn");
     public Strata(IEventBus bus,ModContainer mod) {
         RegionalTrees.register(bus,BLOCKS,ITEMS);
@@ -52,6 +58,7 @@ public final class Strata {
         bus.addListener((BuildCreativeModeTabContentsEvent e)->{
             if(e.getTabKey()==CreativeModeTabs.NATURAL_BLOCKS) {
                 e.accept(ACORN.get());
+                e.accept(LITTER.get()); e.accept(MAPLE.get()); e.accept(GINKGO.get());
                 for(var plant:WildPlants.PLANTS.values()) e.accept(plant.get());
                 for(var wood:RegionalTrees.WOODS.values()) {
                     e.accept(wood.log().get()); e.accept(wood.leaves().get()); e.accept(wood.sapling().get());

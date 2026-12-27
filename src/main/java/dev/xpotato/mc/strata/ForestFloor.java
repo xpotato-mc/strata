@@ -29,6 +29,25 @@ final class ForestFloor {
         double d=a+(b-a)*v;
         return .06+.90*d*d;
     }
+    // Jitter the sampling point to soften stand boundaries. No neighbour reads.
+    static int standRoll(long seed,int x,int z,int roll) {
+        if(roll<8) return roll;
+        int i=(x+(int)(sample(seed^31,x,z)*25)-12)>>7;
+        int j=(z+(int)(sample(seed^53,x,z)*25)-12)>>7;
+        return (int)(8*sample(seed^0x7b75972af3d5265bL,i,j));
+    }
+    static Block litter(Block source) {
+        var woods=RegionalTrees.WOODS;
+        if(source==woods.get(RegionalTrees.Tree.JAPANESE_MAPLE).leaves().get()) return Strata.MAPLE.get();
+        if(source==woods.get(RegionalTrees.Tree.GINKGO).leaves().get()) return Strata.GINKGO.get();
+        return Strata.LITTER.get();
+    }
+    static boolean moss(WorldGenLevel world,BlockPos log) {
+        var above=log.above();
+        var moss=net.minecraft.world.level.block.Blocks.MOSS_CARPET.defaultBlockState();
+        return world.getBlockState(log).is(BlockTags.LOGS) && world.ensureCanWrite(above)
+                && world.isEmptyBlock(above) && moss.canSurvive(world,above) && world.setBlock(above,moss,2);
+    }
     static boolean sameChunk(BlockPos p,BlockPos q) {
         return (p.getX()>>4)==(q.getX()>>4) && (p.getZ()>>4)==(q.getZ()>>4);
     }

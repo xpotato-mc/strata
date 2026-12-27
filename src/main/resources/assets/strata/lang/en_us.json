@@ -109,5 +109,8 @@
   "block.strata.alder_log": "Alder Log",
   "block.strata.alder_planks": "Alder Planks",
   "block.strata.alder_leaves": "Alder Leaves",
-  "block.strata.alder_sapling": "Alder Sapling"
+  "block.strata.alder_sapling": "Alder Sapling",
+  "block.strata.leaf_litter": "Leaf Litter",
+  "block.strata.maple_litter": "Maple Leaf Litter",
+  "block.strata.ginkgo_litter": "Ginkgo Leaf Litter"
 }

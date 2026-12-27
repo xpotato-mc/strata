@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "features": [
+      {
+        "chance": 0.2,
+        "feature": {
+          "feature": "strata:young_european_beech",
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.25,
+        "feature": {
+          "feature": "strata:old_european_beech",
+          "placement": []
+        }
+      }
+    ],
+    "default": {
+      "feature": "strata:european_beech",
+      "placement": []
+    }
+  }
+}

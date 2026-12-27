@@ -109,5 +109,8 @@
   "block.strata.alder_log": "ハンノキの原木",
   "block.strata.alder_planks": "ハンノキの板材",
   "block.strata.alder_leaves": "ハンノキの葉",
-  "block.strata.alder_sapling": "ハンノキの苗木"
+  "block.strata.alder_sapling": "ハンノキの苗木",
+  "block.strata.leaf_litter": "落ち葉",
+  "block.strata.maple_litter": "モミジの落ち葉",
+  "block.strata.ginkgo_litter": "イチョウの落ち葉"
 }

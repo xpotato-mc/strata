@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "features": [
+      {
+        "chance": 0.2,
+        "feature": {
+          "feature": "strata:young_silver_fir",
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.25,
+        "feature": {
+          "feature": "strata:old_silver_fir",
+          "placement": []
+        }
+      }
+    ],
+    "default": {
+      "feature": "strata:silver_fir",
+      "placement": []
+    }
+  }
+}

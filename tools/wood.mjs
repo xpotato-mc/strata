@@ -1,3 +1,4 @@
+import {stands,litter} from "./stands.mjs";
 import {trees,forests} from "./trees.mjs";
 import {flora} from "./flora.mjs";
 import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
@@ -90,7 +91,7 @@ json(d+"worldgen/configured_feature/"+id,{type:"minecraft:tree",config:{
   foliage_placer:{type:"minecraft:blob_foliage_placer",radius:2,offset:0,height:3},
   minimum_size:{type:"minecraft:two_layers_feature_size",limit:1,lower_size:0,upper_size:1},
   dirt_provider:provider({Name:"minecraft:dirt"}),ignore_vines:true,force_dirt:false,decorators:[]}});
-json(d+"worldgen/placed_feature/"+id,{feature:ns+id,placement:[
+json(d+"worldgen/placed_feature/"+id,{feature:ns+"wild_"+id,placement:[
   {type:"minecraft:rarity_filter",chance:10},{type:"minecraft:in_square"},
   {type:"minecraft:heightmap",heightmap:"OCEAN_FLOOR"},
   {type:"minecraft:block_predicate_filter",predicate:{type:"minecraft:would_survive",state:state(sap,{stage:"0"})}},
@@ -102,6 +103,7 @@ json(d+"loot_modifiers/oak_drops",{type:"strata:oak_drops",conditions:[{conditio
   ["oak_leaves","dark_oak_leaves"].map(b=>({condition:"neoforge:loot_table_id",loot_table_id:"minecraft:blocks/"+b}))}]});
 const wild=flora({pixels,json,ns,a,d,m});
 const woods=forests({pixels,json,ns,a,d,base,hash});
+litter({json,pixels,a,d,ns,...woods});
 for(const [code,stem,names] of [["ja_jp","ウバメガシの",["原木","板材","葉","苗木","ドングリ"]],["en_us","Ubame Oak ",["Log","Planks","Leaves","Sapling","Acorn"]]]){
   const l={"item.strata.acorn":names[4]};
   [log,plank,leaf,sap].forEach((b,i)=>l["block.strata."+b]=stem+names[i]);
@@ -110,6 +112,7 @@ for(const [code,stem,names] of [["ja_jp","ウバメガシの",["原木","板材"
   json(a+"lang/"+code,{...l,...wild.names[code],...woods.names[code]});
 }
 const all=[id,...trees.map(t=>t[0])];
+stands({base,json,d,all,ns});
 for(const [tag,suffix] of [["logs_that_burn","_log"],["planks","_planks"],["leaves","_leaves"],["saplings","_sapling"],["mineable/axe","_log"],["mineable/hoe","_leaves"]]){
   for(const type of tag.includes("/")?["block"]:["block","item"])
     json("data/minecraft/tags/"+type+"/"+tag,{values:all.flatMap(t=>tag==="mineable/axe"?[ns+t+suffix,ns+t+"_planks"]:[ns+t+suffix])});
