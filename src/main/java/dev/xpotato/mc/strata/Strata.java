@@ -38,6 +38,7 @@ public final class Strata {
     static final Supplier<Item> ACORN=ITEMS.registerSimpleItem("acorn");
     public Strata(IEventBus bus,ModContainer mod) {
         OakDrops.register(bus,mod);
+        RiverFeature.register(bus);
         RiverNavigation.register(mod);
         ITEMS.registerSimpleBlockItem("ubame_oak_log",LOG);
         ITEMS.registerSimpleBlockItem("ubame_oak_planks",PLANKS);

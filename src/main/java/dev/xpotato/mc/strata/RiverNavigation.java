@@ -20,6 +20,11 @@ final class RiverNavigation {
             "Apply river currents and one-step buoyancy to ridden vanilla boats above Strata riverbeds.")
             .define("riverNavigation",true);
 
+    private static final ModConfigSpec.BooleanValue GENERATE=CONFIG.comment(
+            "Mark supported gravel in newly generated overworld river biomes. Does not retrofit chunks.")
+            .define("generateRiverbeds",true);
+    static boolean generate() { return GENERATE.get(); }
+
     static void register(ModContainer mod) {
         mod.registerConfig(ModConfig.Type.SERVER,CONFIG.build(),"strata-server.toml");
         NeoForge.EVENT_BUS.addListener(RiverNavigation::onRider);

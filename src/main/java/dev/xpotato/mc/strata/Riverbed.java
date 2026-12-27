@@ -11,13 +11,14 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /** Passive river metadata stored in the bed, never in the fluid or a ticking block entity. */
 final class Riverbed extends Block {
+    static final net.minecraft.world.level.block.state.properties.BooleanProperty NATURAL=net.minecraft.world.level.block.state.properties.BooleanProperty.create("natural");
     static final DirectionProperty DOWNSTREAM=BlockStateProperties.HORIZONTAL_FACING;
     static final IntegerProperty FLOW=IntegerProperty.create("flow",0,4);
     Riverbed() {
         super(Properties.ofFullCopy(Blocks.GRAVEL));
-        registerDefaultState(defaultBlockState().setValue(DOWNSTREAM,Direction.NORTH).setValue(FLOW,0));
+        registerDefaultState(defaultBlockState().setValue(DOWNSTREAM,Direction.NORTH).setValue(FLOW,0).setValue(NATURAL,false));
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b) {
-        b.add(DOWNSTREAM,FLOW);
+        b.add(DOWNSTREAM,FLOW,NATURAL);
     }
 }
