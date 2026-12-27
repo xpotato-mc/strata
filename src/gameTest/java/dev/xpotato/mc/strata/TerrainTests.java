@@ -64,6 +64,9 @@ public final class TerrainTests {
         var lip=Landform.shape(new Landform.Point(.38,-.7,0),110,62);
         var pool=Landform.shape(new Landform.Point(.37999,-.7,0),110,62);
         h.assertTrue(sea.floor()<0 && ridge.floor()>180 && lip.water()-pool.water()>=4,"relief");
+        ChannelReach.check(h,42,384,-1024);
+        ChannelReach.check(h,-731,-256,-256);
+        ChannelReach.check(h,20261227,128,-128);
         TerrainSurvey.run(h,(Continents)generator);
         com.mojang.logging.LogUtils.getLogger().info("STRATA_TERRAIN_OK");
         h.succeed();
