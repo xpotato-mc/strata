@@ -1,0 +1,86 @@
+package dev.xpotato.mc.strata;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+final class RiverNavigation {
+    private static final ModConfigSpec.Builder CONFIG=new ModConfigSpec.Builder();
+    private static final ModConfigSpec.BooleanValue ENABLED=CONFIG.comment(
+            "Apply river currents and one-step buoyancy to ridden vanilla boats above Strata riverbeds.")
+            .define("riverNavigation",true);
+
+    static void register(ModContainer mod) {
+        mod.registerConfig(ModConfig.Type.SERVER,CONFIG.build(),"strata-server.toml");
+        NeoForge.EVENT_BUS.addListener(RiverNavigation::onRider);
+    }
+
+    // Player-controlled boats integrate on the local pilot. Do not also push on the server.
+    private static void onRider(PlayerTickEvent.Post event) {
+        var player=event.getEntity();
+        if(!player.level().isClientSide || !player.isLocalPlayer()
+                || !(player.getVehicle() instanceof Boat boat)
+                || boat.getControllingPassenger()!=player || !ENABLED.get()) return;
+        apply(boat,boat.getPaddleState(0) && boat.getPaddleState(1));
+    }
+
+    private record Column(BlockState bed,double surface) {}
+    // Accept only unbroken, shallow vanilla water. Never request missing chunks.
+    private static Column column(Level level,BlockPos p) {
+        if(!level.hasChunkAt(p)) return null;
+        if(level.getBlockState(p).isAir()) p=p.below();
+        if(!level.getBlockState(p).is(Blocks.WATER)) return null;
+        for(int i=0;i<2 && level.getBlockState(p.above()).is(Blocks.WATER);i++) p=p.above();
+        if(!level.getBlockState(p.above()).isAir()) return null;
+        double surface=p.getY()+level.getFluidState(p).getOwnHeight();
+        for(int i=1;i<=4;i++) {
+            var state=level.getBlockState(p.below(i));
+            if(state.is(Strata.BED.get())) return new Column(state,surface);
+            if(!state.is(Blocks.WATER)) break;
+        }
+        return null;
+    }
+
+    static void apply(Boat boat,boolean paddling) {
+        if((boat.getType()!=EntityType.BOAT && boat.getType()!=EntityType.CHEST_BOAT)
+                || boat.isRemoved() || boat.onGround()) return;
+        Level level=boat.level();
+        BlockPos p=boat.blockPosition();
+        Column here=column(level,p);
+        if(here==null || boat.getY()<here.surface-1.1 || boat.getY()>here.surface+.2) return;
+        int flow=here.bed.getValue(Riverbed.FLOW);
+        if(flow==0 || flow==4) return;
+        Direction down=here.bed.getValue(Riverbed.DOWNSTREAM);
+        int dx=down.getStepX(),dz=down.getStepZ();
+        Vec3 v=boat.getDeltaMovement();
+        double along=dx*v.x+dz*v.z;
+        // Capped input to vanilla drag, in blocks per tick per tick.
+        double force=switch(flow) { case 1 -> .006; case 2 -> .023; default -> .052; };
+        double push=Math.min(force,Math.max(0,.55-along));
+        double vy=v.y;
+        if(paddling && along<-.015 && flow<=2 && vy>-.25) {
+            double goal=here.surface;
+            for(int i=1;i<=2;i++) {
+                Column next=column(level,p.relative(down.getOpposite(),i));
+                if(next==null || next.bed.getValue(Riverbed.DOWNSTREAM)!=down
+                        || next.bed.getValue(Riverbed.FLOW)<1 || next.bed.getValue(Riverbed.FLOW)>2
+                        || next.surface-here.surface>1.01) break;
+                goal=Math.max(goal,next.surface-.12*(i-1));
+            }
+            // Keep the hull close to the approaching surface. Vanilla still resolves collisions.
+            double lift=Math.min(.16,goal-.37-boat.getY());
+            if(lift>0) vy=Math.max(vy,lift);
+        }
+        boat.setDeltaMovement(v.x+dx*push,vy,v.z+dz*push);
+    }
+}

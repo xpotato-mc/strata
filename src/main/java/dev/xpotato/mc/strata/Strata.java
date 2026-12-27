@@ -25,6 +25,7 @@ public final class Strata {
             Registries.CONFIGURED_FEATURE, ResourceLocation.parse("strata:ubame_oak"));
     private static final TreeGrower GROWER=new TreeGrower("strata:ubame_oak",Optional.empty(),
             Optional.of(TREE),Optional.empty());
+    static final Supplier<Block> BED=BLOCKS.register("riverbed",Riverbed::new);
     static final Supplier<Block> LOG=BLOCKS.register("ubame_oak_log",
             ()->new RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG)));
     static final Supplier<Block> PLANKS=BLOCKS.register("ubame_oak_planks",
@@ -37,6 +38,7 @@ public final class Strata {
     static final Supplier<Item> ACORN=ITEMS.registerSimpleItem("acorn");
     public Strata(IEventBus bus,ModContainer mod) {
         OakDrops.register(bus,mod);
+        RiverNavigation.register(mod);
         ITEMS.registerSimpleBlockItem("ubame_oak_log",LOG);
         ITEMS.registerSimpleBlockItem("ubame_oak_planks",PLANKS);
         ITEMS.registerSimpleBlockItem("ubame_oak_leaves",LEAVES);

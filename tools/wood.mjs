@@ -83,6 +83,7 @@ json(a+"models/item/acorn",{parent:"minecraft:item/generated",textures:{layer0:"
 for(const [code,stem,names] of [["ja_jp","ウバメガシの",["原木","板材","葉","苗木","ドングリ"]],["en_us","Ubame Oak ",["Log","Planks","Leaves","Sapling","Acorn"]]]){
   const l={"item.strata.acorn":names[4]};
   [log,plank,leaf,sap].forEach((b,i)=>l["block.strata."+b]=stem+names[i]);
+  l["block.strata.riverbed"]=code==="ja_jp"?"河床の砂利":"Riverbed Gravel";
   json(a+"lang/"+code,l);
 }
 for(const [tag,b] of [["logs_that_burn",log],["planks",plank],["leaves",leaf],["saplings",sap],["mineable/axe",log],["mineable/hoe",leaf]]){

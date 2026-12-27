@@ -1,0 +1,23 @@
+package dev.xpotato.mc.strata;
+
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+
+/** Passive river metadata stored in the bed, never in the fluid or a ticking block entity. */
+final class Riverbed extends Block {
+    static final DirectionProperty DOWNSTREAM=BlockStateProperties.HORIZONTAL_FACING;
+    static final IntegerProperty FLOW=IntegerProperty.create("flow",0,4);
+    Riverbed() {
+        super(Properties.ofFullCopy(Blocks.GRAVEL));
+        registerDefaultState(defaultBlockState().setValue(DOWNSTREAM,Direction.NORTH).setValue(FLOW,0));
+    }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b) {
+        b.add(DOWNSTREAM,FLOW);
+    }
+}
