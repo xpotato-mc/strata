@@ -36,8 +36,8 @@ public final class TerrainTests {
         }
         json.getAsJsonObject().addProperty("layout",8);
         json.getAsJsonObject().getAsJsonObject("biome_source").getAsJsonObject("regions").remove("montane");
-        var old=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
-        h.assertTrue(!old.getBiomeSource().possibleBiomes().contains(forest),"layout 8 biome set");
+        var layoutEight=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
+        h.assertTrue(!layoutEight.getBiomeSource().possibleBiomes().contains(forest),"layout 8 biome set");
         json.getAsJsonObject().addProperty("layout",6);
         json.getAsJsonObject().getAsJsonObject("biome_source").remove("regions");
         var dunes=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
@@ -60,6 +60,19 @@ public final class TerrainTests {
         var state=RandomState.create(((Continents)generator).generatorSettings().value(),reg.registryOrThrow(Registries.NOISE).asLookup(),42);
         var original=RandomState.create(reg.asGetterLookup(),NoiseGeneratorSettings.LARGE_BIOMES,42);
         h.assertTrue(Landform.single(state.sampler(),8100,512).coast()!=Landform.single(original.sampler(),8100,512).coast(),"continental scale");
+        var hamlet=reg.registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.parse("strata:hamlet"));
+        h.assertTrue(hamlet.biomes().contains(forest),"montane hamlets");
+        var search=new java.util.Random(3981);
+        boolean foundForest=false;
+        for(int n=0;n<16000 && !foundForest;n++) {
+            int x=search.nextInt(-65536,65536), z=search.nextInt(-65536,65536);
+            if(!generator.getBiomeSource().getNoiseBiome(x>>2,24,z>>2,state.sampler()).is(Region.MONTANE)) continue;
+            int y=generator.getBaseHeight(x,z,Heightmap.Types.WORLD_SURFACE_WG,h.getLevel(),state)-1;
+            if(!generator.getBiomeSource().getNoiseBiome(x>>2,y>>2,z>>2,state.sampler()).is(Region.MONTANE)) continue;
+            com.mojang.logging.LogUtils.getLogger().info("STRATA_MONTANE_OK seed=42 x={} y={} z={}",x,y,z);
+            foundForest=true;
+        }
+        h.assertTrue(foundForest,"montane surface");
         HarbourTests.check(h,(Continents)generator,state);
         ShelfTests.check(h,(Continents)generator,state);
         TerrainProbe.contacts(h,state);

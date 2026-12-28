@@ -51,6 +51,7 @@ public final class QuayTests {
             if(q.plan==Quay.Plan.FARM) h.assertTrue(w.getBlockState(q.at(6,6,9)).is(Fittings.WIND_SAIL.block.get()),"wind sails");
             if(q.plan==Quay.Plan.HIGHLAND) h.assertTrue(w.getBlockState(q.at(6,1,7)).is(Fittings.MILL_WHEEL.block.get()),"wheel");
             if(q.plan==Quay.Plan.MINING) {
+                h.assertTrue(w.getBlockState(q.at(6,7,7)).is(Blocks.SPRUCE_PLANKS),"headframe roof");
                 h.assertTrue(w.getBlockState(q.at(-6,1,6)).is(Blocks.RAIL),"mine tram");
                 h.assertTrue(w.getBlockState(q.at(6,1,7)).is(Blocks.IRON_TRAPDOOR),"shaft cap");
             }
