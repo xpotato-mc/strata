@@ -82,7 +82,10 @@ record Cataract(int x,int z,int dx,int dz,int level,int height,int radius) {
 
     int along(int a,int b) { return (a-x)*dx+(b-z)*dz; }
     int across(int a,int b) { return (b-z)*dx-(a-x)*dz; }
-    int lip(int side) { return 48+side*side/112+(int)Math.round(2*Math.sin(side*.23)); }
+    int lip(int side) {
+        side=Math.clamp(side,-radius,radius);
+        return 48+side*side/112+(int)Math.round(2*Math.sin(side*.23));
+    }
 
     boolean spray(int a,int y,int b) {
         int t=along(a,b),s=across(a,b);
@@ -96,7 +99,7 @@ record Cataract(int x,int z,int dx,int dz,int level,int height,int radius) {
         if(t<=0 || t>=136 || w>radius+32) return original;
         // Retain the main river at the mouth. Expand the outlet into a plunge basin.
         if(original.channel()) return original;
-        int edge=lip(Math.clamp(s,-radius,radius));
+        int edge=lip(s);
         double width=4+(radius-4)*ramp(4,38,t);
         if(t>=edge) width=radius-10*ramp(edge,82,t);
         double distance=Math.hypot(w,Math.max(0,t-78))-width;
