@@ -41,6 +41,7 @@ final class Landform {
     }
     private final Climate.Sampler climate;
     private final boolean modern;
+    final boolean inlandFlow;
     private Point route(Point p) { return modern?network(p):p; }
     private final int originX,originZ;
     // A one-node halo. No neighbouring chunk reads. The corners are only
@@ -86,6 +87,7 @@ final class Landform {
     }
     Landform(Climate.Sampler sampler,int x,int z,int layout) {
         eroded=layout>=4;
+        inlandFlow=layout>=15;
         coastal=layout>=5;
         dunes=layout>=6;
         inlets=layout>=7;

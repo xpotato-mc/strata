@@ -25,11 +25,22 @@ final class Channels {
         return grid.localNeighbour(x,z,sea);
     }
 
+    // A weak continental gradient leaves the valley axis usable even when its sign is unknown.
+    private static Direction.Axis valleyAxis(Landform grid,int x,int z) {
+        double dx=Math.abs(grid.border(x+1,z).valley()-grid.border(x-1,z).valley());
+        double dz=Math.abs(grid.border(x,z+1).valley()-grid.border(x,z-1).valley());
+        if(Math.max(dx,dz)<1e-8) return null;
+        return dx<dz?Direction.Axis.X:Direction.Axis.Z;
+    }
+
     // Follow stage before the estimated valley tangent. On a terrace require a
     // strict decrease in continentalness, preventing two-way pushes and cycles.
     static Route route(Landform grid,Landform.Shape[] shapes,int x,int z,int sea) {
         var here=shapes[x+16*z];
         Direction tangent=direction(grid,x,z),out=null,in=null;
+        Direction.Axis axis=grid.inlandFlow && tangent==null && here.water()>sea
+                && here.kind()!=Landform.Kind.LAKE?valleyAxis(grid,x,z):null;
+        Direction gentle=null;
         int drop=0,rise=0;
         double coast=grid.at(x,z).coast(),best=coast;
         for(Direction d:CARDINAL) {
@@ -41,6 +52,10 @@ final class Channels {
             if(delta>drop || (delta==drop && delta>0 && d==tangent)) {
                 drop=delta;
                 out=d;
+            } else if(delta==0 && drop==0 && d.getAxis()==axis && next.floor()<=here.floor()
+                    && next.kind()!=Landform.Kind.LAKE) {
+                double c=grid.border(nx,nz).coast();
+                if(c<best) { best=c; gentle=d; }
             } else if(delta==0 && drop==0 && tangent!=null && d!=tangent.getOpposite()) {
                 double c=grid.border(nx,nz).coast();
                 if(c<coast && (d==tangent || (out!=tangent && c<best && next.floor()<=here.floor()))) {
@@ -53,6 +68,7 @@ final class Channels {
         // At a plunge pool the incoming face is known even if no onward path
         // is resolved. Flow 4 disables both propulsion and assisted climbing.
         if(step>=3) return new Route(out!=null?out:in.getOpposite(),4,drop>=3);
+        if(out==null && step<=1) out=gentle;
         if(out==null || here.kind()==Landform.Kind.LAKE) return null;
         return new Route(out,step==2?3:here.kind()==Landform.Kind.GORGE?2:1,false);
     }
