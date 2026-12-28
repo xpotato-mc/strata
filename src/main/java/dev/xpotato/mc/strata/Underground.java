@@ -114,10 +114,14 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
         var side=dir.getClockWise();
         for(int sign:new int[]{-1,1}) for(int v=4;v<=8;v+=2) {
             var foot=p.relative(dir,v).relative(side,3*sign);
+            if(!w.getBlockState(foot.below()).is(Blocks.CALCITE) || !w.getBlockState(foot).isAir()) continue;
             if(volcanic) {
+                if(!w.getBlockState(foot.above()).isAir()) continue;
                 w.setBlock(foot.below(),Blocks.BLACKSTONE.defaultBlockState(),2);
                 for(int y=0;y<(v==6?2:1);y++) w.setBlock(foot.above(y),Blocks.BASALT.defaultBlockState(),2);
             } else {
+                var ceiling=w.getBlockState(foot.above(4));
+                if(!w.getBlockState(foot.above(3)).isAir() || !(ceiling.isAir() || ceiling.is(Blocks.DRIPSTONE_BLOCK))) continue;
                 w.setBlock(foot.above(4),Blocks.DRIPSTONE_BLOCK.defaultBlockState(),2);
                 w.setBlock(foot.above(3),Blocks.POINTED_DRIPSTONE.defaultBlockState()
                         .setValue(net.minecraft.world.level.block.PointedDripstoneBlock.TIP_DIRECTION,Direction.DOWN),2);

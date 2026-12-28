@@ -50,6 +50,7 @@ enum Geology {
             if(g==null) continue;
             int x=x0+u,z=z0+v;
             boolean fault=Belts.kind(s,p)==Belts.Kind.FAULT;
+            if(fault && g!=CONTACT) continue;
             // Leave the original marker pair at depths 2 and 3 untouched.
             for(int dy=4;dy<=16;dy++) {
                 cursor.set(x,s.floor()-dy,z);
