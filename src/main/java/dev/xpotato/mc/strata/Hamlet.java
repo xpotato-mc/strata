@@ -17,6 +17,15 @@ final class Hamlet extends Structure {
         if(y>=68 && zone!=null && rich) return Quay.Plan.MINING;
         return base;
     }
+    private static boolean wingsFit(GenerationContext c,Continents g,BlockPos center,Direction d,int y) {
+        for(int sign:new int[]{-1,1}) for(int u=12;u<=22;u+=5) for(int v=-20;v<=12;v+=4) {
+            var pos=center.relative(d,v).relative(d.getClockWise(),sign*u);
+            int bed=g.getBaseHeight(pos.getX(),pos.getZ(),Heightmap.Types.OCEAN_FLOOR_WG,c.heightAccessor(),c.randomState());
+            if(Math.abs(bed-1-y)>3 || bed<=g.getSeaLevel() || bed!=g.getBaseHeight(pos.getX(),pos.getZ(),
+                    Heightmap.Types.WORLD_SURFACE_WG,c.heightAccessor(),c.randomState())) return false;
+        }
+        return true;
+    }
     @Override public StructureType<?> type() { return Harbour.HAMLET.get(); }
     @Override public Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
         if(!(c.chunkGenerator() instanceof Continents g) || g.layout<7) return Optional.empty();
@@ -39,7 +48,9 @@ final class Hamlet extends Structure {
             if(bed!=g.getBaseHeight(p.getX(),p.getZ(),Heightmap.Types.WORLD_SURFACE_WG,c.heightAccessor(),c.randomState()))
                 return Optional.empty();
         }
+        boolean city=g.layout>=14 && plan==Quay.Plan.MINING && Geology.zone(point)!=null
+                && OreBelt.rich(c.seed(),c.chunkPos().x,c.chunkPos().z) && wingsFit(c,g,center,d,y);
         var origin=center.atY(y);
-        return Optional.of(new GenerationStub(origin,b->b.addPiece(new Quay(origin,d,plan,g.layout>=11))));
+        return Optional.of(new GenerationStub(origin,b->b.addPiece(new Quay(origin,d,city?Quay.Plan.MINING_CITY:plan,g.layout>=11))));
     }
 }

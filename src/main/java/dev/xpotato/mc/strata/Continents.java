@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,13).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,14).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -135,6 +135,8 @@ final class Continents extends NoiseBasedChunkGenerator {
 
     @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel w,ChunkAccess chunk,StructureManager structures) {
         super.applyBiomeDecoration(w,chunk,structures);
+        if(layout>=14 && RiverNavigation.SPRINGS.get() && chunk.getAllReferences().isEmpty())
+            Springs.surface(w,chunk.getPos());
         if(layout>=13 && RiverNavigation.outcrops() && chunk.getAllReferences().isEmpty())
             Prospect.expose(w,chunk.getPos());
         if(layout<9 || chunk.getAllReferences().isEmpty()) return;

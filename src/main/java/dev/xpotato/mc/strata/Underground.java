@@ -110,6 +110,26 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
                 .setValue(net.minecraft.world.level.block.LadderBlock.FACING,side.getOpposite()),2);
         return true;
     }
+    // Extend the landing back under the entry. Retain the rock between both levels.
+    static boolean lowerLevel(WorldGenLevel w,BlockPos p,Direction dir) {
+        var side=dir.getClockWise();
+        if(!w.getBlockState(p.relative(dir,7).relative(side).below(5)).is(Blocks.LADDER)) return false;
+        for(int v=0;v<=5;v++) for(int u=-2;u<=2;u++) {
+            var col=p.relative(dir,v).relative(side,u);
+            if(!ForestFloor.sameChunk(p,col)) return false;
+            for(int y=-6;y<=-2;y++) if(!host(w.getBlockState(col.above(y)))) return false;
+        }
+        for(int v=1;v<=5;v++) for(int u=-1;u<=1;u++) {
+            var foot=p.relative(dir,v).relative(side,u).below(5);
+            for(int h=0;h<=2;h++) {
+                boolean frame=(v==2||v==5) && (h==2||u!=0);
+                var state=frame?Blocks.DARK_OAK_LOG.defaultBlockState():
+                        u==0 && h==0?rail(dir):Blocks.CAVE_AIR.defaultBlockState();
+                w.setBlock(foot.above(h),state,2);
+            }
+        }
+        return true;
+    }
     static void decorate(WorldGenLevel w,BlockPos p,Direction dir,boolean volcanic) {
         var side=dir.getClockWise();
         for(int sign:new int[]{-1,1}) for(int v=4;v<=8;v+=2) {
@@ -161,13 +181,16 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
         if(g.layout>=12 && rock.is(Geology.CONTACT.block.get())) mine=true;
         Direction dir=Direction.from2DDataValue(ctx.random().nextInt(4));
         var start=new BlockPos(x,Math.min(floor-9,105),z).relative(dir.getOpposite(),4);
-        boolean tryHall=karst || volcanic || g.layout>=8 && ctx.random().nextInt(3)==0;
+        boolean tryHall=karst || volcanic || g.layout>=14 && mine || g.layout>=8 && ctx.random().nextInt(3)==0;
         for(int n=0;n<56;n++) {
             var q=start.below(n);
             if(!w.getBlockState(q).isAir() || !host(w.getBlockState(q.below()))) continue;
             if(tryHall && hall(w,q.relative(dir),dir,mine)) {
                 var origin=q.relative(dir);
-                if(g.layout>=11) annex(w,origin,dir,mine);
+                if(g.layout>=11 && annex(w,origin,dir,mine) && g.layout>=14) {
+                    if(mine) lowerLevel(w,origin,dir);
+                    else if(karst) Springs.runnel(w,origin,dir);
+                }
                 if(karst || volcanic) decorate(w,origin,dir,volcanic);
                 return true;
             }

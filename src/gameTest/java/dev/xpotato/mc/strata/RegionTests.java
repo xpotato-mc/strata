@@ -118,7 +118,18 @@ public final class RegionTests {
                 h.assertTrue(Underground.annex(w,p,Direction.EAST,mine),"annex");
                 h.assertTrue(mine?w.getBlockState(base.south().below(5)).is(Blocks.LADDER)
                         :w.getBlockState(base.below()).is(Blocks.WATER),"landing or pool");
-                if(!mine) {
+                if(mine) {
+                    var stop=p.east(3).below(5);
+                    w.setBlock(stop,Blocks.GOLD_ORE.defaultBlockState(),2);
+                    h.assertTrue(!Underground.lowerLevel(w,p,Direction.EAST) && w.getBlockState(stop).is(Blocks.GOLD_ORE),"protected lower level");
+                    w.setBlock(stop,Blocks.STONE.defaultBlockState(),2);
+                    h.assertTrue(Underground.lowerLevel(w,p,Direction.EAST) && w.getBlockState(stop).is(Blocks.RAIL),"lower rail");
+                } else {
+                    var floor=p.east(3).below(2);
+                    w.setBlock(floor,Blocks.AIR.defaultBlockState(),2);
+                    h.assertTrue(!Springs.runnel(w,p,Direction.EAST) && w.getBlockState(floor.above()).is(Blocks.CALCITE),"dry breach");
+                    w.setBlock(floor,Blocks.STONE.defaultBlockState(),2);
+                    h.assertTrue(Springs.runnel(w,p,Direction.EAST) && w.getBlockState(floor.above()).is(Blocks.WATER),"karst stream");
                     Underground.decorate(w,p,Direction.EAST,false);
                     h.assertTrue(w.getBlockState(p.east(4).south(3).above(3)).is(Blocks.POINTED_DRIPSTONE),"karst");
                     Underground.decorate(w,p,Direction.EAST,true);
@@ -132,6 +143,14 @@ public final class RegionTests {
                 h.assertTrue(Underground.carve(w,p,Direction.EAST,mine),"excavate");
                 h.assertTrue(mine?w.getBlockState(p.east(2)).is(Blocks.RAIL):w.getBlockState(p.below()).is(Blocks.CALCITE),"lining");
             }
+            var spring=p.east(4);
+            for(var at:volume) w.setBlock(at,(at.getY()>p.getY()?Blocks.AIR:Blocks.STONE).defaultBlockState(),2);
+            w.setBlock(spring.below(),Blocks.IRON_ORE.defaultBlockState(),2);
+            h.assertTrue(!Springs.pool(w,spring) && w.getBlockState(spring).is(Blocks.STONE),"spring ore");
+            w.setBlock(spring.below(),Blocks.STONE.defaultBlockState(),2);
+            h.assertTrue(Springs.pool(w,spring) && w.getBlockState(spring.below()).is(Strata.SINTER.get())
+                    && w.getBlockState(spring.east(2)).is(Blocks.WATER)
+                    && w.getBlockState(spring.east(3)).is(Blocks.SMOOTH_BASALT),"thermal bowl");
             for(int i=0;i<=4;i++) w.setBlock(p.above(i),Blocks.WATER.defaultBlockState(),2);
             w.setBlock(p.below(),Blocks.GRAVEL.defaultBlockState(),2);
             h.assertTrue(Underground.chimney(w,p) && w.getBlockState(p.above(4)).is(Blocks.WATER),"vent");

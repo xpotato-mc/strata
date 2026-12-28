@@ -50,9 +50,10 @@ public final class QuayTests {
     private static void verify(GameTestHelper h,Quay q) {
         var w=h.getLevel();
         boolean large=q.plan==Quay.Plan.CAPITAL;
-        boolean city=large || q.plan==Quay.Plan.CITY;
+        boolean miningCity=q.plan==Quay.Plan.MINING_CITY;
+        boolean city=large || q.plan==Quay.Plan.CITY || miningCity;
         int residents=large?21:city?5:3;
-        boolean yard=q.plan==Quay.Plan.MINING || q.plan==Quay.Plan.HIGHLAND || q.plan==Quay.Plan.FARM;
+        boolean yard=miningCity || q.plan==Quay.Plan.MINING || q.plan==Quay.Plan.HIGHLAND || q.plan==Quay.Plan.FARM;
         var box=q.getBoundingBox();
         var area=AABB.of(box);
         var positions=BlockPos.betweenClosed(box.minX(),box.minY(),box.minZ(),box.maxX(),box.maxY(),box.maxZ());
@@ -79,7 +80,7 @@ public final class QuayTests {
             if(q.plan==Quay.Plan.FARM) h.assertTrue(w.getBlockState(q.at(3,1,4)).is(Blocks.WATER)==q.improved,"well");
             if(q.plan==Quay.Plan.HIGHLAND) h.assertTrue(w.getBlockState(q.at(6,1,5)).is(Blocks.SPRUCE_SLAB)==q.improved
                     && w.getBlockState(q.at(6,0,5)).is(Blocks.WATER),"mill bridge");
-            if(q.plan==Quay.Plan.MINING) {
+            if(miningCity || q.plan==Quay.Plan.MINING) {
                 h.assertTrue(w.getBlockState(q.at(6,7,7)).is(Blocks.SPRUCE_PLANKS),"headframe roof");
                 h.assertTrue(w.getBlockState(q.at(-6,1,6)).is(Blocks.RAIL),"mine tram");
                 h.assertTrue(w.getBlockState(q.at(6,1,7)).is(Blocks.IRON_TRAPDOOR),"shaft cap");
@@ -90,7 +91,9 @@ public final class QuayTests {
                 for(int u:new int[]{-10,10}) for(int v=1;v<=24;v++)
                     h.assertTrue(w.isEmptyBlock(q.at(u,0,v)),"navigation lane");
             }
-            if(city) h.assertTrue(w.getBlockState(q.at(-21,10,-1)).is(Blocks.LANTERN),"lighthouse");
+            if(miningCity) h.assertTrue(w.getBlockState(q.at(16,1,5)).is(Blocks.SMITHING_TABLE)
+                    && w.getBlockState(q.at(-16,1,5)).is(Blocks.CRAFTING_TABLE),"workshop pair");
+            if(city && !miningCity) h.assertTrue(w.getBlockState(q.at(-21,10,-1)).is(Blocks.LANTERN),"lighthouse");
             com.mojang.logging.LogUtils.getLogger().info("STRATA_QUAY_OK plan={} beds={}",q.plan,beds);
         } finally {
             for(var e:w.getEntitiesOfClass(Villager.class,area)) e.discard();

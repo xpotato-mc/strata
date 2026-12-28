@@ -3,6 +3,7 @@
     "strata:millstone",
     "strata:bedded_limestone",
     "strata:volcanic_breccia",
+    "strata:spring_sinter",
     "strata:skarn"
   ]
 }

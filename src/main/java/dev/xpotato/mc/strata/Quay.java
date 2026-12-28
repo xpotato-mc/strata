@@ -16,8 +16,8 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import static net.minecraft.world.level.block.Blocks.*;
 
 final class Quay extends StructurePiece {
-    enum Plan { LEGACY, FISHING, TRADE, CITY, FARM, HIGHLAND, CAPITAL, MINING;
-        int width() { return this==CAPITAL?32:this==CITY?23:12; }
+    enum Plan { LEGACY, FISHING, TRADE, CITY, FARM, HIGHLAND, CAPITAL, MINING, MINING_CITY;
+        int width() { return this==CAPITAL?32:(this==CITY||this==MINING_CITY)?23:12; }
         int front() { return this==CAPITAL?24:this==CITY?20:14; }
     }
     final Plan plan;
@@ -131,7 +131,7 @@ final class Quay extends StructurePiece {
                 footing(u,v,COBBLESTONE);
                 deck(u,v,STONE_BRICKS);
             }
-            if(plan!=Plan.FARM && plan!=Plan.HIGHLAND && plan!=Plan.MINING) for(int v=1;v<=14;v++) {
+            if(plan!=Plan.FARM && plan!=Plan.HIGHLAND && plan!=Plan.MINING && plan!=Plan.MINING_CITY) for(int v=1;v<=14;v++) {
                 int width=v>=12?5:1;
                 for(int u=-width;u<=width;u++) {
                     deck(u,v,SPRUCE_PLANKS);
@@ -151,6 +151,7 @@ final class Quay extends StructurePiece {
             put(3,1,-1,BARREL);
             switch(plan) {
                 case MINING -> mineYard();
+                case MINING_CITY -> { mineYard(); mineDistrict(); }
                 case FARM, HIGHLAND -> yard();
                 case FISHING, TRADE, CITY, CAPITAL -> {
                     put(-6,1,-2,Fittings.NET_RACK.face(out));
@@ -281,8 +282,7 @@ final class Quay extends StructurePiece {
                 if(u>25 && u<29) put(-u,2,v,OAK_LOG);
             }
         }
-        void district() {
-            for(int sign:new int[]{-1,1}) {
+        void neighbourhood(int sign) {
                 for(int u=12;u<=22;u++) for(int v=-12;v<=0;v++) {
                     if(v<-3 && v>-12) continue;
                     footing(sign*u,v,STONE_BRICKS);
@@ -290,6 +290,29 @@ final class Quay extends StructurePiece {
                 }
                 house(sign*17,-16,false);
                 house(sign*17,-7,true);
+        }
+        void mineDistrict() {
+            for(int sign:new int[]{-1,1}) {
+                neighbourhood(sign);
+                for(int u=11;u<=21;u++) for(int v=1;v<=11;v++) {
+                    footing(sign*u,v,COBBLESTONE);
+                    deck(sign*u,v,u==12?POLISHED_GRANITE:STONE_BRICKS);
+                }
+                for(int u:new int[]{15,20}) for(int v:new int[]{3,9}) for(int y=1;y<=4;y++)
+                    put(sign*u,y,v,Joinery.sets.get("sugi").get(Joinery.Shape.STRIPPED_WOOD).get());
+                for(int u=14;u<=21;u++) for(int v=2;v<=10;v++)
+                    put(sign*u,5,v,DEEPSLATE_TILE_SLAB);
+                for(int v=4;v<=8;v++) {
+                    put(sign*19,1,v,sign<0?SPRUCE_LOG:BRICKS);
+                    if(v%2==0) put(sign*18,1,v,sign<0?BARREL:FURNACE);
+                }
+                put(sign*16,1,5,sign<0?CRAFTING_TABLE:SMITHING_TABLE);
+                put(sign*16,1,7,sign<0?STONECUTTER:BLAST_FURNACE);
+            }
+        }
+        void district() {
+            for(int sign:new int[]{-1,1}) {
+                neighbourhood(sign);
                 for(int v=1;v<=20;v++) for(int u=15;u<=17;u++) {
                     deck(sign*u,v,SPRUCE_PLANKS);
                     if(v%4==0 && u!=16) footing(sign*u,v,SPRUCE_LOG);
