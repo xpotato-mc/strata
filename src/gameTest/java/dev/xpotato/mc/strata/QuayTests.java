@@ -15,12 +15,34 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("strata")
 @PrefixGameTestTemplate(false)
 public final class QuayTests {
-    @GameTest(templateNamespace="strata",template="channel")
+    private static final net.minecraft.server.level.TicketType<ChunkPos> YARD=
+            net.minecraft.server.level.TicketType.create("strata_test_yard",java.util.Comparator.<ChunkPos>comparingLong(p->p.toLong()),160);
+    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=180)
     public static void houses(GameTestHelper h) {
         var w=h.getLevel();
         var center=new ChunkPos(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(w.getMaxBuildHeight()-30);
-        // Keep the distant residential rows within two chunks of the test ticket.
-        for(var plan:Quay.Plan.values()) verify(h,new Quay(plan==Quay.Plan.CAPITAL?center.west(16):center,Direction.WEST,plan,true));
+        var pos=new ChunkPos(center);
+        w.getChunkSource().addRegionTicket(YARD,pos,4,pos);
+        whenReady(h,center,pos,0);
+    }
+    private static void whenReady(GameTestHelper h,BlockPos center,ChunkPos pos,int ticks) {
+        var w=h.getLevel();
+        for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) {
+            if(!w.isPositionEntityTicking(center.offset(x*16,0,z*16))) {
+                if(ticks>=120) {
+                    w.getChunkSource().removeRegionTicket(YARD,pos,4,pos);
+                    h.fail("residential chunks unavailable");
+                    return;
+                }
+                h.runAfterDelay(2,()->whenReady(h,center,pos,ticks+2));
+                return;
+            }
+        }
+        try {
+            for(var plan:Quay.Plan.values()) verify(h,new Quay(plan==Quay.Plan.CAPITAL?center.west(16):center,Direction.WEST,plan,true));
+        } finally {
+            w.getChunkSource().removeRegionTicket(YARD,pos,4,pos);
+        }
         h.succeed();
     }
     private static void verify(GameTestHelper h,Quay q) {
