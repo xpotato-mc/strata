@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "strata:bedded_limestone"
+    }
+  },
+  "result": {
+    "id": "strata:bedded_limestone_slab",
+    "count": 6
+  }
+}

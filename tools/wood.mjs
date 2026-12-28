@@ -1,3 +1,4 @@
+import {masonry} from "./masonry.mjs";
 import {carpentry} from "./carpentry.mjs";
 import {geology} from "./geology.mjs";
 import {joinery} from "./joinery.mjs";
@@ -112,7 +113,8 @@ geology({json,pixels,a,d,names:woods.names,hash});
 const join=joinery({json,pixels,a,d,ns,names:woods.names,hash});
 carpentry({json,pixels,a,d,ns,names:woods.names,hash,axe:join.axe});
 marine({json,pixels,a,d,names:woods.names});
-fittings({json,a,d,names:woods.names});
+const stone=masonry({json,pixels,a,d,names:woods.names,hash});
+fittings({json,a,d,names:woods.names,stone});
 litter({json,pixels,a,d,ns,...woods});
 for(const [code,stem,names] of [["ja_jp","ウバメガシの",["原木","板材","葉","苗木","ドングリ"]],["en_us","Ubame Oak ",["Log","Planks","Leaves","Sapling","Acorn"]]]){
   const l={"item.strata.acorn":names[4]};

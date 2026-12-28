@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "strata:volcanic_breccia"
+  },
+  "result": {
+    "id": "strata:volcanic_breccia_brick_slab",
+    "count": 2
+  }
+}

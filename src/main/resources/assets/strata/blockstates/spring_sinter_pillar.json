@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/spring_sinter_pillar"
+    },
+    "axis=x": {
+      "model": "strata:block/spring_sinter_pillar",
+      "y": 90,
+      "x": 90
+    },
+    "axis=z": {
+      "model": "strata:block/spring_sinter_pillar",
+      "x": 90
+    }
+  }
+}

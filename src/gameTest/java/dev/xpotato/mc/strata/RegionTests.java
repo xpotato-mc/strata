@@ -22,6 +22,7 @@ public final class RegionTests {
             h.assertTrue(Hamlet.plan(9,103,true,0)==Quay.Plan.MINING && Hamlet.plan(9,84,false,.3)==Quay.Plan.MINING
                     && Hamlet.plan(8,103,true,.3)==Quay.Plan.HIGHLAND && Hamlet.plan(9,76,true,.5)==Quay.Plan.FARM,"mining sites");
             CarpentryTests.check(h,p);
+            MasonryTests.check(h);
             h.assertTrue(Joinery.sets.size()==14,"building families");
             for(var set:Joinery.sets.values()) {
                 h.assertTrue(set.size()==14,"building shapes");

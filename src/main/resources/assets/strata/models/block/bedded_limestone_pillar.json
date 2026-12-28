@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "strata:block/bedded_limestone_pillar",
+    "end": "strata:block/polished_bedded_limestone"
+  }
+}

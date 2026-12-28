@@ -50,6 +50,7 @@ public final class Strata {
         Wildlife.register(bus,ITEMS);
         ITEMS.registerSimpleBlockItem("spring_sinter",SINTER);
         Geology.register(BLOCKS,ITEMS);
+        Masonry.register(BLOCKS,ITEMS);
         Fittings.register(BLOCKS,ITEMS);
         RegionalTrees.register(bus,BLOCKS,ITEMS);
         Joinery.register(BLOCKS,ITEMS);
@@ -89,6 +90,7 @@ public final class Strata {
                 }
                 e.accept(SINTER.get());
                 for(var g:Geology.values()) e.accept(g.block.get());
+                for(var b:Masonry.parts.values()) e.accept(b.get());
                 for(var set:Joinery.sets.values()) for(var part:set.values()) e.accept(part.get());
                 for(var fitting:Fittings.values()) e.accept(fitting.block.get());
                 for(var wood:RegionalTrees.WOODS.values()) e.accept(wood.planks().get());

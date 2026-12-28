@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X",
+    "X"
+  ],
+  "key": {
+    "X": {
+      "item": "strata:skarn_brick_slab"
+    }
+  },
+  "result": {
+    "id": "strata:chiseled_skarn",
+    "count": 1
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "strata:block/spring_sinter_pillar",
+    "end": "strata:block/polished_spring_sinter"
+  }
+}

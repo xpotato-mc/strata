@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/bedded_limestone_pillar"
+    },
+    "axis=x": {
+      "model": "strata:block/bedded_limestone_pillar",
+      "y": 90,
+      "x": 90
+    },
+    "axis=z": {
+      "model": "strata:block/bedded_limestone_pillar",
+      "x": 90
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "strata:bedded_limestone"
+  },
+  "result": {
+    "id": "strata:bedded_limestone_wall",
+    "count": 1
+  }
+}

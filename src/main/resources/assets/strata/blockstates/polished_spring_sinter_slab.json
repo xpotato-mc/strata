@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "strata:block/polished_spring_sinter_slab"
+    },
+    "type=top": {
+      "model": "strata:block/polished_spring_sinter_slab_top"
+    },
+    "type=double": {
+      "model": "strata:block/polished_spring_sinter"
+    }
+  }
+}

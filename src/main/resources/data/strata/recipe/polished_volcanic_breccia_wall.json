@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "strata:polished_volcanic_breccia"
+    }
+  },
+  "result": {
+    "id": "strata:polished_volcanic_breccia_wall",
+    "count": 6
+  }
+}

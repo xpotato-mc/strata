@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X  ",
+    "XX ",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "strata:polished_bedded_limestone"
+    }
+  },
+  "result": {
+    "id": "strata:polished_bedded_limestone_stairs",
+    "count": 4
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/volcanic_breccia_pillar"
+    },
+    "axis=x": {
+      "model": "strata:block/volcanic_breccia_pillar",
+      "y": 90,
+      "x": 90
+    },
+    "axis=z": {
+      "model": "strata:block/volcanic_breccia_pillar",
+      "x": 90
+    }
+  }
+}

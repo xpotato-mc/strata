@@ -1,0 +1,16 @@
+{
+  "values": [
+    "strata:bedded_limestone_slab",
+    "strata:polished_bedded_limestone_slab",
+    "strata:bedded_limestone_brick_slab",
+    "strata:volcanic_breccia_slab",
+    "strata:polished_volcanic_breccia_slab",
+    "strata:volcanic_breccia_brick_slab",
+    "strata:spring_sinter_slab",
+    "strata:polished_spring_sinter_slab",
+    "strata:spring_sinter_brick_slab",
+    "strata:skarn_slab",
+    "strata:polished_skarn_slab",
+    "strata:skarn_brick_slab"
+  ]
+}

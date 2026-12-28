@@ -25,7 +25,7 @@ export function joinery({json,pixels,a,d,ns,names,hash}) {
   for(const [part,j,e,pattern,count,tag] of parts) {
    const kind=part.replace(/^mosaic_/,""),bark=part==="wood"||part==="stripped_wood";
    const material=tree+(part.startsWith("mosaic_")?"_mosaic":"_planks");
-   const tex=ns+"block/"+material,sides={bottom:tex,top:tex,side:tex};
+   const tex=ns+"block/"+material;
    const stripped=part.startsWith("stripped"),id=stripped?"stripped_"+tree+(bark?"_wood":"_log"):tree+"_"+part;
    const key=ns+id,block=ns+"block/"+id;
    axe.push(key);
@@ -72,15 +72,8 @@ export function joinery({json,pixels,a,d,ns,names,hash}) {
     });
     model("","cube_all",{all:block});
     variants[""]=v();
-   } else if(kind==="stairs") {
-    for(const suffix of ["","inner_","outer_"])model(suffix?"_"+suffix.slice(0,-1):"",suffix+"stairs",sides);
-    for(const [i,f] of dirs.entries())for(const half of ["top","bottom"])for(const s of ["straight","inner_left","inner_right","outer_left","outer_right"]) {
-     const top=half==="top",corner=s!=="straight";
-     variants["facing="+f+",half="+half+",shape="+s]=v(corner?"_"+s.split("_")[0]:"",i*90+(s.endsWith("left")?-90:0)+(top&&corner?90:0),top?180:0,true);
-    }
-   } else if(kind==="slab") {
-    model("","slab",sides);model("_top","slab_top",sides);
-    Object.assign(variants,{"type=bottom":v(),"type=top":v("_top"),"type=double":{model:tex}});
+   } else if(kind==="stairs"||kind==="slab") {
+    stoneOrWood(kind,tex,model,v,variants);
    } else if(kind==="fence") {
     for(const part of ["post","side","inventory"])model("_"+part,"fence_"+part,{texture:tex});
     item={parent:block+"_inventory"};
@@ -125,4 +118,18 @@ export function joinery({json,pixels,a,d,ns,names,hash}) {
  for(const type of ["block","item"])for(const [tag,values] of Object.entries(tags))
    json("data/minecraft/tags/"+type+"/"+tag,{values});
  return {axe,logs};
+}
+
+export function stoneOrWood(kind,tex,model,v,variants) {
+ const sides={bottom:tex,top:tex,side:tex},dirs=["east","south","west","north"];
+ if(kind==="stairs") {
+    for(const suffix of ["","inner_","outer_"])model(suffix?"_"+suffix.slice(0,-1):"",suffix+"stairs",sides);
+    for(const [i,f] of dirs.entries())for(const half of ["top","bottom"])for(const s of ["straight","inner_left","inner_right","outer_left","outer_right"]) {
+     const top=half==="top",corner=s!=="straight";
+     variants["facing="+f+",half="+half+",shape="+s]=v(corner?"_"+s.split("_")[0]:"",i*90+(s.endsWith("left")?-90:0)+(top&&corner?90:0),top?180:0,true);
+    }
+   } else {
+    model("","slab",sides);model("_top","slab_top",sides);
+    Object.assign(variants,{"type=bottom":v(),"type=top":v("_top"),"type=double":{model:tex}});
+ }
 }

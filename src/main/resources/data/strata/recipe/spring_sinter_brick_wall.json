@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "strata:spring_sinter_bricks"
+    }
+  },
+  "result": {
+    "id": "strata:spring_sinter_brick_wall",
+    "count": 6
+  }
+}

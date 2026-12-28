@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "strata:skarn_bricks"
+    }
+  },
+  "result": {
+    "id": "strata:skarn_brick_wall",
+    "count": 6
+  }
+}

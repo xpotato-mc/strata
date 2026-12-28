@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "strata:block/volcanic_breccia",
+    "top": "strata:block/volcanic_breccia",
+    "side": "strata:block/volcanic_breccia"
+  }
+}

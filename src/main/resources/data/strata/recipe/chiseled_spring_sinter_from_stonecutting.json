@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "strata:spring_sinter"
+  },
+  "result": {
+    "id": "strata:chiseled_spring_sinter",
+    "count": 1
+  }
+}

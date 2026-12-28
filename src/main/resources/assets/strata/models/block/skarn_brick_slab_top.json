@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "strata:block/skarn_bricks",
+    "top": "strata:block/skarn_bricks",
+    "side": "strata:block/skarn_bricks"
+  }
+}

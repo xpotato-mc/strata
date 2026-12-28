@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "strata:polished_spring_sinter"
+    }
+  },
+  "result": {
+    "id": "strata:polished_spring_sinter_wall",
+    "count": 6
+  }
+}

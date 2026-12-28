@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "strata:polished_skarn"
+    }
+  },
+  "result": {
+    "id": "strata:polished_skarn_slab",
+    "count": 6
+  }
+}

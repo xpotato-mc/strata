@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "strata:block/bedded_limestone",
+    "top": "strata:block/bedded_limestone",
+    "side": "strata:block/bedded_limestone"
+  }
+}

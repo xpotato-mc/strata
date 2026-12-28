@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/skarn_pillar"
+    },
+    "axis=x": {
+      "model": "strata:block/skarn_pillar",
+      "y": 90,
+      "x": 90
+    },
+    "axis=z": {
+      "model": "strata:block/skarn_pillar",
+      "x": 90
+    }
+  }
+}
