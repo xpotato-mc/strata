@@ -41,7 +41,7 @@ final class Landform {
     }
     private final Climate.Sampler climate;
     private final boolean modern;
-    final boolean inlandFlow;
+    final boolean inlandFlow,relief;
     private Point route(Point p) { return modern?network(p):p; }
     private final int originX,originZ;
     // A one-node halo. No neighbouring chunk reads. The corners are only
@@ -68,15 +68,15 @@ final class Landform {
     private final boolean eroded,coastal,dunes,inlets;
     Shape column(int x,int z,int ground,int sea) {
         var p=border(x,z);
-        var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z):shape(p,ground,sea,modern);
+        var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z,relief):shape(p,ground,sea,modern);
         var base=coastal?Coasts.profile(p,s,sea,originX+x,originZ+z,dunes):s;
         return inlets?Region.inlet(p,base,sea):base;
     }
     Shape localNeighbour(int x,int z,int sea) {
         var p=border(x,z);
-        var s=shape(p,sea,sea,modern);
+        var s=shape(p,sea,sea,modern,relief);
         // Only wet channels enter routing. Banks need no decoration outside this chunk.
-        return eroded && s.channel()?Erosion.pool(p,s,sea,this,climate,x,z):s;
+        return eroded && s.channel()?Erosion.pool(p,s,sea,this,climate,x,z,relief):s;
     }
     private final Point[] nodes=new Point[25];
     Landform(Climate.Sampler sampler,int x,int z) {
@@ -88,6 +88,7 @@ final class Landform {
     Landform(Climate.Sampler sampler,int x,int z,int layout) {
         eroded=layout>=4;
         inlandFlow=layout>=15;
+        relief=layout>=16;
         coastal=layout>=5;
         dunes=layout>=6;
         inlets=layout>=7;
@@ -128,6 +129,9 @@ final class Landform {
         return shape(p,ground,sea,false);
     }
     static Shape shape(Point p,int ground,int sea,boolean modern) {
+        return shape(p,ground,sea,modern,false);
+    }
+    static Shape shape(Point p,int ground,int sea,boolean modern,boolean relief) {
         double c=p.coast,e=p.erosion,w=Math.abs(p.valley);
         if(c<-.22 && ground<sea) {
             double deep=ramp(.22,.76,-c);
@@ -136,7 +140,7 @@ final class Landform {
             return new Shape(Kind.SEA,Math.max(-48,floor),sea);
         }
         if(c>(modern?-.22:-.10) && w<.20) {
-            Shape river=channel(c,e,w,ground,sea);
+            Shape river=channel(c,e,w,ground,sea,relief);
             if(river!=null && modern && c<=-.10 && river.kind()==Kind.BANK) {
                 // Blend the end of the delta back to the original beach.
                 int y=(int)Math.round(ground+(river.floor()-ground)*ramp(-.22,-.10,c));
@@ -156,7 +160,7 @@ final class Landform {
         }
         return new Shape(Kind.BASE,ground,ground);
     }
-    private static Shape channel(double c,double e,double w,int ground,int sea) {
+    private static Shape channel(double c,double e,double w,int ground,int sea,boolean relief) {
         double lake=ramp(.30,.61,e)*ramp(.05,.27,c);
         double gorge=ramp(.18,.56,-e)*ramp(.05,.30,c);
         double width=.023+.079*lake-.009*gorge;
@@ -164,12 +168,26 @@ final class Landform {
         if(edge>.085) return null;
         // A connected lake core has a single stage. Blend the tributaries into it.
         double rise=34*ramp(.01,.82,c);
+        // Terrace a continuous height field. Keep the legacy sill in its own transition band.
+        // No dependence on lateral distance: both banks and every tributary use the same stage.
+        if(relief && e<-.08 && rise>=1) {
+            double strength=ramp(.08,.32,-e);
+            double ledge=rise>=4?ramp(.29,.47,-e):0;
+            double steps=2*Math.round(rise/2);
+            steps+=(4*Math.round(rise/4)-steps)*ledge;
+            rise+=(steps-rise)*strength;
+        }
         int level=sea+(int)Math.round(rise+(12-rise)*ramp(.05,.55,lake));
         // A resistant sill creates a discrete change of stage in deeply incised valleys.
         if(c>=.38) level+=(int)Math.round(5*gorge);
         if(edge<0) {
             int depth=1+(int)Math.round((2+5*lake)*ramp(0,width*.70,-edge));
             Kind k=lake>.55?Kind.LAKE:gorge>.55?Kind.GORGE:Kind.RIVER;
+            if(relief && k==Kind.LAKE) {
+                // Keep the littoral shelf intact. Deepen the basin only beyond the existing shallows.
+                double inner=ramp(.30,.78,-edge/width);
+                depth+=(int)Math.round(6*ramp(.55,.95,lake)*inner);
+            }
             return new Shape(k,level-depth,level);
         }
         double bank=level+1+gorge*18*ramp(.003,.045,edge)+4*ramp(0,.06,edge);

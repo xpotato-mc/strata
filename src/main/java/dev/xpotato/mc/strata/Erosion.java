@@ -15,14 +15,14 @@ final class Erosion {
         return grid!=null?grid.border(x,z):network(single(climate,x,z));
     }
 
-    static Shape shape(Point p,int ground,int sea,Landform grid,Climate.Sampler climate,int x,int z) {
-        var s=Landform.shape(p,ground,sea,true);
-        if(s.channel()) return pool(p,s,sea,grid,climate,x,z);
+    static Shape shape(Point p,int ground,int sea,Landform grid,Climate.Sampler climate,int x,int z,boolean relief) {
+        var s=Landform.shape(p,ground,sea,true,relief);
+        if(s.channel()) return pool(p,s,sea,grid,climate,x,z,relief);
         if(s.kind()!=Kind.BANK || s.wet() || p.coast()<=.04 || p.erosion()>.30) return s;
         double incision=ramp(.18,.56,-p.erosion())*ramp(.05,.30,p.coast());
         double edge=Math.abs(p.valley())-(.023-.009*incision);
         if(edge<0 || edge>.065) return s;
-        int stage=Landform.shape(new Point(p.coast(),p.erosion(),0),ground,sea,true).water();
+        int stage=Landform.shape(new Point(p.coast(),p.erosion(),0),ground,sea,true,relief).water();
         if(s.floor()<=stage) return s;
         if(incision>.55 && edge>.006 && edge<.046 && s.floor()>stage+2) {
             // Steepen the inside face while tapering the uplift back to zero.
@@ -53,19 +53,20 @@ final class Erosion {
     }
     private static Shape bank(int y,Form form) { return new Shape(Kind.BANK,y,y,form); }
 
-    static Shape pool(Point p,Shape s,int sea,Landform grid,Climate.Sampler climate,int x,int z) {
-        if(s.kind()!=Kind.GORGE || p.coast()>=.38 || p.coast()<.34) return s;
-        if(!lip(sample(grid,climate,x-1,z),s,sea) && !lip(sample(grid,climate,x+1,z),s,sea)
-                && !lip(sample(grid,climate,x,z-1),s,sea) && !lip(sample(grid,climate,x,z+1),s,sea)) return s;
+    static Shape pool(Point p,Shape s,int sea,Landform grid,Climate.Sampler climate,int x,int z,boolean relief) {
+        boolean legacy=p.coast()>=.34 && p.coast()<.38 && s.kind()==Kind.GORGE;
+        if(!legacy && !(relief && p.coast()>.05 && p.erosion()<-.18 && s.kind()!=Kind.LAKE)) return s;
+        if(!lip(sample(grid,climate,x-1,z),s,sea,relief) && !lip(sample(grid,climate,x+1,z),s,sea,relief)
+                && !lip(sample(grid,climate,x,z-1),s,sea,relief) && !lip(sample(grid,climate,x,z+1),s,sea,relief)) return s;
         return scour(s);
     }
     static Shape scour(Shape s) {
         if(s.water()-s.floor()>=4) return s;
         return new Shape(s.kind(),Math.max(s.water()-4,s.floor()-2),s.water(),Form.POOL);
     }
-    private static boolean lip(Point p,Shape s,int sea) {
-        if(p.coast()<.38) return false;
-        Shape up=Landform.shape(p,sea,sea,true);
+    private static boolean lip(Point p,Shape s,int sea,boolean relief) {
+        if(!relief && p.coast()<.38) return false;
+        Shape up=Landform.shape(p,sea,sea,true,relief);
         return up.channel() && up.water()-s.water()>=3;
     }
 

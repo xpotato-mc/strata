@@ -40,6 +40,12 @@ final class TropicalShelf extends BiomeSource {
     final Optional<Region> regions;
     final Optional<Inland> inland;
     private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions) {
+        this(base,lagoon,reef,inland,regions,false);
+    }
+    private final boolean relief;
+    TropicalShelf withRelief() { return new TropicalShelf(base,lagoon,reef,inland,regions,true); }
+    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions,boolean relief) {
+        this.relief=relief;
         this.regions=regions;
         this.inland=inland;
         this.base=base;
@@ -68,7 +74,7 @@ final class TropicalShelf extends BiomeSource {
             if(Math.abs(valley)>.30) return original;
             var pt=Landform.network(new Landform.Point(sampler.continentalness().compute(ctx),
                     sampler.erosion().compute(ctx),valley));
-            var shape=Landform.shape(pt,62,62,true);
+            var shape=Landform.shape(pt,62,62,true,relief);
             if(!shape.channel() || y*4<shape.floor()-4 || y*4>shape.water()+4) return original;
             var i=inland.get();
             if(shape.kind()==Landform.Kind.LAKE) return i.lake;

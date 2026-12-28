@@ -1,0 +1,66 @@
+package dev.xpotato.mc.strata;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.levelgen.RandomState;
+import static dev.xpotato.mc.strata.Landform.*;
+
+final class ReliefSurvey {
+    static void check(GameTestHelper h,Continents g) {
+        var noises=h.getLevel().registryAccess().registryOrThrow(Registries.NOISE).asLookup();
+        int totalDeep=0,totalFalls=0,totalRapids=0;
+        for(long seed:new long[]{42,-731,20261227,20261229}) {
+            var state=RandomState.create(g.generatorSettings().value(),noises,seed);
+            var rng=new java.util.Random(49281);
+            int river=0,same=0,lakes=0,deep=0,maxDepth=0,pools=0,falls=0,rapid=0,seams=0;
+            var cols=new Shape[256];
+            var before=new Shape[256];
+            for(int n=0;n<1024;n++) {
+                int a=rng.nextInt(-4096,4096)*16,b=rng.nextInt(-4096,4096)*16;
+                var grid=new Landform(state.sampler(),a,b,g.layout);
+                var old=new Landform(state.sampler(),a,b,15);
+                for(int i=0;i<256;i++) {
+                    cols[i]=grid.column(i&15,i>>4,75,62);
+                    before[i]=old.column(i&15,i>>4,75,62);
+                }
+                for(int i=0;i<256;i++) {
+                    int x=i&15,z=i>>4;
+                    var s=cols[i];
+                    var prev=before[i];
+                    h.assertTrue(prev.kind()==s.kind(),"channel footprint");
+                    if(!s.channel()) continue;
+                    if(x==0||z==0||x==15||z==15) {
+                        var pt=network(single(state.sampler(),a+x,b+z));
+                        h.assertTrue(g.profile(state,a+x,b+z,75,pt).equals(s),"profile seam");
+                        int dx=x==0?-1:x==15?1:0,dz=z==0?-1:z==15?1:0;
+                        h.assertTrue(grid.localNeighbour(x+dx,z+dz,62).equals(
+                            g.profile(state,a+x+dx,b+z+dz,75,network(single(state.sampler(),a+x+dx,b+z+dz))))
+                            || !grid.localNeighbour(x+dx,z+dz,62).channel(),"outer seam");
+                        seams++;
+                    }
+                    if(s.kind()==Kind.LAKE) {
+                        lakes++;
+                        h.assertTrue(s.water()==prev.water() && s.floor()<=prev.floor()
+                                && prev.floor()-s.floor()<=6,"lake level");
+                        if(prev.water()-prev.floor()<=2) h.assertTrue(prev.equals(s),"littoral");
+                        if(prev.floor()>s.floor()) deep++;
+                        maxDepth=Math.max(maxDepth,s.water()-s.floor());
+                        continue;
+                    }
+                    river++;
+                    if(s.form()==Erosion.Form.POOL) pools++;
+                    var route=Channels.route(grid,cols,x,z,62);
+                    var prior=Channels.route(old,before,x,z,62);
+                    if(java.util.Objects.equals(route,prior)) same++;
+                    if(grid.at(x,z).coast()<=.04) h.assertTrue(prev.equals(s) && java.util.Objects.equals(route,prior),"coast");
+                    if(route!=null && route.spill()) falls++;
+                    if(route!=null && route.flow()==3) rapid++;
+                }
+            }
+            totalDeep+=deep; totalFalls+=falls; totalRapids+=rapid;
+            com.mojang.logging.LogUtils.getLogger().info("RELIEF_OK seed={} river={} same={} lake={} deep={} max={} pools={} lips={} rapid={} seams={}",
+                    seed,river,same,lakes,deep,maxDepth,pools,falls,rapid,seams);
+        }
+        h.assertTrue(totalDeep>0,"no deeper lake");
+    }
+}
