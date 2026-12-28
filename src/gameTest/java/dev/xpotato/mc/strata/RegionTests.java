@@ -132,6 +132,12 @@ public final class RegionTests {
                     h.assertTrue(!Springs.runnel(w,p,Direction.EAST) && w.getBlockState(floor.above()).is(Blocks.CALCITE),"dry breach");
                     w.setBlock(floor,Blocks.STONE.defaultBlockState(),2);
                     h.assertTrue(Springs.runnel(w,p,Direction.EAST) && w.getBlockState(floor.above()).is(Blocks.WATER),"karst stream");
+                    var seal=base.below(4);
+                    w.setBlock(seal,Blocks.AIR.defaultBlockState(),2);
+                    h.assertTrue(!Springs.karst(w,p,Direction.EAST) && !w.getBlockState(base.below(2)).is(Blocks.WATER),"unsealed pool");
+                    w.setBlock(seal,Blocks.STONE.defaultBlockState(),2);
+                    h.assertTrue(Springs.karst(w,p,Direction.EAST) && w.getBlockState(base.below(3)).is(Blocks.WATER)
+                            && w.getBlockState(p.east(9).below()).is(Blocks.WATER),"deep karst spring");
                     Underground.decorate(w,p,Direction.EAST,false);
                     h.assertTrue(w.getBlockState(p.east(4).south(3).above(3)).is(Blocks.POINTED_DRIPSTONE),"karst");
                     Underground.decorate(w,p,Direction.EAST,true);

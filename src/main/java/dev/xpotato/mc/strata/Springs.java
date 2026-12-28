@@ -67,4 +67,28 @@ final class Springs {
         for(int v=3;v<=5;v++) w.setBlock(p.relative(dir,v).below(),Blocks.WATER.defaultBlockState(),2);
         return true;
     }
+
+    // Deepen only the centre of an already connected karst pool. Preserve its calcite sill.
+    static boolean karst(WorldGenLevel w,BlockPos p,Direction dir) {
+        var pool=p.relative(dir,7);
+        var side=dir.getClockWise();
+        for(int v=-1;v<=1;v++) for(int u=-1;u<=1;u++) {
+            var q=pool.relative(dir,v).relative(side,u);
+            if(!ForestFloor.sameChunk(p,q) || !w.getBlockState(q.below()).is(Blocks.WATER)) return false;
+            for(int y=2;y<=4;y++) if(!Underground.host(w.getBlockState(q.below(y)))) return false;
+        }
+        var source=p.relative(dir,9).below();
+        if(!ForestFloor.sameChunk(p,source.relative(dir)) || !ForestFloor.sameChunk(p,source)
+                || !w.ensureCanWrite(source) || !w.ensureCanWrite(pool.below(3))) return false;
+        if(!w.getBlockState(source).is(Blocks.CALCITE) || !w.isEmptyBlock(source.above())) return false;
+        for(Direction d:Direction.values()) {
+            if(d==dir.getOpposite() || d==Direction.UP) continue;
+            var q=source.relative(d);
+            if(!ForestFloor.sameChunk(p,q) || !Underground.host(w.getBlockState(q))) return false;
+        }
+        w.setBlock(pool.below(2),Blocks.WATER.defaultBlockState(),2);
+        w.setBlock(pool.below(3),Blocks.WATER.defaultBlockState(),2);
+        w.setBlock(source,Blocks.WATER.defaultBlockState(),2);
+        return true;
+    }
 }

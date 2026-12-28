@@ -189,7 +189,9 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
                 var origin=q.relative(dir);
                 if(g.layout>=11 && annex(w,origin,dir,mine) && g.layout>=14) {
                     if(mine) lowerLevel(w,origin,dir);
-                    else if(karst) Springs.runnel(w,origin,dir);
+                    else if(karst && Springs.runnel(w,origin,dir) && g.layout>=18
+                            && RiverNavigation.groundwater() && w.getChunk(origin).getAllReferences().isEmpty())
+                        Springs.karst(w,origin,dir);
                 }
                 if(karst || volcanic) decorate(w,origin,dir,volcanic);
                 return true;

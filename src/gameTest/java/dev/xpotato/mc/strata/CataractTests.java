@@ -7,7 +7,7 @@ import static dev.xpotato.mc.strata.Landform.*;
 final class CataractTests {
     static void check(GameTestHelper h,Continents g,Continents old,RandomState state) {
         var sampler=state.sampler();
-        int sites=0,edges=0;
+        int sites=0,edges=0,eligible=0,attempts=0,carved=0;
         var gorge=Region.key("mist_gorge");
         // Place the known layout-16 rapid in each flank of a proposed pool and across its head.
         int rx=44687,rz=-70340;
@@ -62,6 +62,21 @@ final class CataractTests {
                 var before=old.profile(state,u,v,75,network(single(sampler,u,v)));
                 if(before.channel()) h.assertTrue(before.water()==site.level(),"adjacent river mismatch");
             }
+            var m=Grotto.plan(site);
+            if(m!=null) {
+                eligible++;
+                if(carved==0 && attempts<12) {
+                    attempts++;
+                    var pos=m.at();
+                    var chunk=TerrainProbe.run(h,g,state,pos.getX(),pos.getZ(),Kind.GORGE);
+                    if(Grotto.generate(chunk,site)) {
+                        carved++;
+                        for(int v=0;v<10;v++) h.assertTrue(chunk.getBlockState(m.column(v,0)).is(net.minecraft.world.level.block.Blocks.WATER),"connected gallery");
+                        h.assertTrue(chunk.getBlockState(m.column(7,0).below(2)).is(net.minecraft.world.level.block.Blocks.WATER),"deep pool");
+                        com.mojang.logging.LogUtils.getLogger().info("AQUIFER_SITE {} {}",m,site);
+                    }
+                }
+            }
             if(sites==1) {
                 int u=x+dx*48,v=z+dz*48;
                 h.assertTrue(g.getBiomeSource().getNoiseBiome(u>>2,(site.level()+12)>>2,v>>2,sampler).is(gorge),"spray biome");
@@ -71,6 +86,8 @@ final class CataractTests {
                 com.mojang.logging.LogUtils.getLogger().info("CATARACT_SITE x={} z={} site={}",u,v,site);
             }
         }
+        com.mojang.logging.LogUtils.getLogger().info("AQUIFER_SCAN candidates={} attempts={} carved={}",eligible,attempts,carved);
+        h.assertTrue(carved>0,"no natural grotto");
         h.assertTrue(sites>0 && edges>0,"natural falls crossing seams "+sites+" "+edges);
         com.mojang.logging.LogUtils.getLogger().info("CATARACT_OK sites={} seams={}",sites,edges);
     }
