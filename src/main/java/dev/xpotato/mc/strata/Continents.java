@@ -135,7 +135,7 @@ final class Continents extends NoiseBasedChunkGenerator {
 
     @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel w,ChunkAccess chunk,StructureManager structures) {
         super.applyBiomeDecoration(w,chunk,structures);
-        if(layout>=13 && RiverNavigation.OUTCROPS.get() && chunk.getAllReferences().isEmpty())
+        if(layout>=13 && RiverNavigation.outcrops() && chunk.getAllReferences().isEmpty())
             Prospect.expose(w,chunk.getPos());
         if(layout<9 || chunk.getAllReferences().isEmpty()) return;
         boolean drifts=layout>=10 && RiverNavigation.PROSPECTS.get();
