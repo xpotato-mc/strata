@@ -27,7 +27,8 @@ final class TropicalShelf extends BiomeSource {
             BiomeSource.CODEC.fieldOf("base").forGetter(s->s.base),
             Biome.CODEC.fieldOf("lagoon").forGetter(s->s.lagoon),
             Biome.CODEC.fieldOf("reef").forGetter(s->s.reef),
-            Inland.CODEC.optionalFieldOf("inland").forGetter(s->s.inland)
+            Inland.CODEC.optionalFieldOf("inland").forGetter(s->s.inland),
+            Region.CODEC.optionalFieldOf("regions").forGetter(s->s.regions)
     ).apply(b,TropicalShelf::new));
     static void register(IEventBus bus) {
         var types=DeferredRegister.create(Registries.BIOME_SOURCE,"strata");
@@ -36,8 +37,10 @@ final class TropicalShelf extends BiomeSource {
     }
     final BiomeSource base;
     final Holder<Biome> lagoon,reef;
+    final Optional<Region> regions;
     final Optional<Inland> inland;
-    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland) {
+    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions) {
+        this.regions=regions;
         this.inland=inland;
         this.base=base;
         this.lagoon=lagoon;
@@ -46,10 +49,15 @@ final class TropicalShelf extends BiomeSource {
     @Override protected MapCodec<? extends BiomeSource> codec() { return FORMAT; }
     @Override protected Stream<Holder<Biome>> collectPossibleBiomes() {
         return Stream.concat(Stream.concat(base.possibleBiomes().stream(),Stream.of(lagoon,reef)),
-                inland.stream().flatMap(i->Stream.of(i.lake,i.stream,i.delta)));
+                Stream.concat(inland.stream().flatMap(i->Stream.of(i.lake,i.stream,i.delta)),
+                        regions.stream().flatMap(Region::all)));
     }
     @Override public Holder<Biome> getNoiseBiome(int x,int y,int z,Climate.Sampler sampler) {
         var original=base.getNoiseBiome(x,y,z,sampler);
+        if(regions.isPresent()) {
+            var override=regions.get().choose(original,x,y,z,sampler);
+            if(override!=null) return override;
+        }
         if(y<10) return original;
         if(!original.is(Biomes.WARM_OCEAN)) {
             if(inland.isEmpty() || y<13 || y>26 || original.value().getBaseTemperature()<.15f

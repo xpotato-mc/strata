@@ -4,8 +4,8 @@
       "type": "minecraft:overworld",
       "generator": {
         "type": "strata:continents",
-        "layout": 6,
-        "biome_source": {"type":"strata:tropical_shelf","base":{"type":"minecraft:multi_noise","preset":"minecraft:overworld"},"lagoon":"strata:lagoon","reef":"strata:coral_reef","inland":{"lake":"strata:upland_lake","stream":"strata:mountain_stream","delta":"strata:river_delta"}},
+        "layout": 7,
+        "biome_source": {"type":"strata:tropical_shelf","base":{"type":"minecraft:multi_noise","preset":"minecraft:overworld"},"lagoon":"strata:lagoon","reef":"strata:coral_reef","regions":{"woods":"strata:autumn_woods","marsh":"strata:salt_marsh","kelp":"strata:kelp_forest","vent":"strata:vent_field"},"inland":{"lake":"strata:upland_lake","stream":"strata:mountain_stream","delta":"strata:river_delta"}},
         "settings":"minecraft:large_biomes"
       }
     },

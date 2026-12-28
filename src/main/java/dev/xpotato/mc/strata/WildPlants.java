@@ -45,7 +45,8 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
         ALOE(AGAVE), DESERT_MARIGOLD(AGAVE), YUCCA(AGAVE),
         JAPANESE_IRIS(CATTAIL), PURPLE_LOOSESTRIFE(CATTAIL), BULRUSH(CATTAIL),
         BEACH_PEA(BEACH_MORNING_GLORY), BEACH_EVENING_PRIMROSE(BEACH_MORNING_GLORY), BEACH_VITEX(BEACH_MORNING_GLORY),
-        SEA_HOLLY(SEA_THRIFT), OYSTERLEAF(SEA_THRIFT), SCURVY_GRASS(SEA_THRIFT);
+        SEA_HOLLY(SEA_THRIFT), OYSTERLEAF(SEA_THRIFT), SCURVY_GRASS(SEA_THRIFT),
+        REED, GLASSWORT(REED), SEA_LAVENDER(REED), SEA_ASTER(REED);
         final Species habitat;
         Species() { habitat=this; }
         Species(Species habitat) { this.habitat=habitat; }
@@ -55,7 +56,7 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
                 case KOMAKUSA -> ground==Soil.SCREE || ground==Soil.EARTH;
                 case BEACH_MORNING_GLORY, AGAVE -> ground==Soil.SAND || ground==Soil.EARTH;
                 case SEA_THRIFT -> ground==Soil.SCREE || ground==Soil.SAND || ground==Soil.EARTH;
-                case CATTAIL, COTTONGRASS -> ground==Soil.EARTH || ground==Soil.CLAY;
+                case REED, CATTAIL, COTTONGRASS -> ground==Soil.EARTH || ground==Soil.CLAY;
                 default -> ground==Soil.EARTH;
             };
         }
@@ -122,7 +123,8 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
         float t=b.getBaseTemperature();
         Species result;
         if(aboveSea>151) return null;
-        if(aboveSea>=Ecotones.line(biome) && (t<=.8f || biome.is(ALPINE))) {
+        if(wet && !shade && aboveSea<=2 && (biome.is(Region.MARSH) || biome.is(Region.DELTA))) result=Species.REED;
+        else if(aboveSea>=Ecotones.line(biome) && (t<=.8f || biome.is(ALPINE))) {
             if(shade) return null;
             result=Species.KOMAKUSA;
         } else if(aboveSea<=9 && biome.is(COAST)) {

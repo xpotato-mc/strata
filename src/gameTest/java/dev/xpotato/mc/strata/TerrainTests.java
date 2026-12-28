@@ -23,11 +23,15 @@ public final class TerrainTests {
         var presets=reg.registryOrThrow(Registries.WORLD_PRESET);
         var preset=presets.get(ResourceLocation.parse("strata:continents"));
         var generator=preset.overworld().orElseThrow().generator();
-        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==6 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
+        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==7 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
         h.assertTrue(!(presets.get(WorldPresets.NORMAL).overworld().orElseThrow().generator() instanceof Continents),"normal isolation");
         var ops=reg.createSerializationContext(JsonOps.INSTANCE);
         JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,generator).getOrThrow();
         h.assertTrue(ChunkGenerator.CODEC.parse(ops,json).getOrThrow() instanceof Continents,"reload");
+        json.getAsJsonObject().addProperty("layout",6);
+        json.getAsJsonObject().getAsJsonObject("biome_source").remove("regions");
+        var dunes=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
+        h.assertTrue(((TropicalShelf)dunes.getBiomeSource()).regions.isEmpty(),"legacy coastline");
         json.getAsJsonObject().addProperty("layout",5);
         var nested=json.getAsJsonObject().getAsJsonObject("biome_source").get("base");
         json.getAsJsonObject().add("biome_source",nested);
@@ -53,7 +57,7 @@ public final class TerrainTests {
         TerrainProbe.routing(h,state);
         ErosionTests.check(h,inland,previous,state);
         CoastTests.check(h,coast,inland,state);
-        CoastTests.check(h,(Continents)generator,inland,state);
+        CoastTests.check(h,dunes,inland,state);
         h.assertTrue(generator.getTypeNameForDataFixer().orElseThrow().location().equals(ResourceLocation.parse("strata:continents")),"Core selector");
         var sampler=state.sampler();
         var kinds=java.util.EnumSet.noneOf(Landform.Kind.class);

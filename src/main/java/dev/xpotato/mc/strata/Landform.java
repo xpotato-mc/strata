@@ -64,11 +64,12 @@ final class Landform {
         if(u!=0) bottom=bottom.mix(node(a+1,b+1),u);
         return route(top.mix(bottom,v));
     }
-    private final boolean eroded,coastal,dunes;
+    private final boolean eroded,coastal,dunes,inlets;
     Shape column(int x,int z,int ground,int sea) {
         var p=border(x,z);
         var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z):shape(p,ground,sea,modern);
-        return coastal?Coasts.profile(p,s,sea,originX+x,originZ+z,dunes):s;
+        var base=coastal?Coasts.profile(p,s,sea,originX+x,originZ+z,dunes):s;
+        return inlets?Region.inlet(p,base,sea):base;
     }
     Shape localNeighbour(int x,int z,int sea) {
         var p=border(x,z);
@@ -87,6 +88,7 @@ final class Landform {
         eroded=layout>=4;
         coastal=layout>=5;
         dunes=layout>=6;
+        inlets=layout>=7;
         this.modern=layout>=2;
         climate=sampler;
         originX=x; originZ=z;

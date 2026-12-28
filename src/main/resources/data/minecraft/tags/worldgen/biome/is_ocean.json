@@ -1,6 +1,8 @@
 {
   "values": [
     "strata:lagoon",
-    "strata:coral_reef"
+    "strata:coral_reef",
+    "strata:kelp_forest",
+    "strata:vent_field"
   ]
 }

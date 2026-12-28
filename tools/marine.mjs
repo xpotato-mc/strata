@@ -23,7 +23,7 @@ export function marine({json,pixels,a,d,names}) {
  for(const [name,values] of Object.entries({
    stream_waters:["strata:mountain_stream","strata:river_delta","minecraft:river","minecraft:frozen_river"],
    still_waters:["strata:upland_lake","minecraft:swamp"],
-   cold_waters:["minecraft:cold_ocean","minecraft:deep_cold_ocean","minecraft:frozen_ocean","minecraft:deep_frozen_ocean"],
+   cold_waters:["strata:kelp_forest","minecraft:cold_ocean","minecraft:deep_cold_ocean","minecraft:frozen_ocean","minecraft:deep_frozen_ocean"],
    abyssal_waters:["#minecraft:is_ocean"]
  })) json(d+"tags/worldgen/biome/"+name,{values});
  for(const [id,ja,en,palette,tag,weight,minCount,maxCount] of species) {

@@ -62,6 +62,7 @@ final class RegionalTrees extends Feature<NoneFeatureConfiguration> {
     private static final TagKey<Biome> TROPICS=tag("tropical_flora"),SAVANNA=tag("savanna_flora");
     static Tree choose(Holder<Biome> biome,int height,boolean wet,int roll) {
         if(!biome.is(HABITAT) || height<0 || height>=Ecotones.line(biome)) return null;
+        if(biome.is(Region.WOODS)) return roll<4?Tree.JAPANESE_MAPLE:roll<7?Tree.EUROPEAN_BEECH:Tree.RED_PINE;
         if(biome.is(SAVANNA)) return roll<5?Tree.UMBRELLA_THORN:Tree.EUCALYPTUS;
         if(biome.is(TROPICS)) return Tree.KAPOK;
         if(biome.value().getBaseTemperature()<=.30f || height>=56)

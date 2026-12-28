@@ -38,14 +38,17 @@ export const companions=[
  ["beach_vitex","ハマゴウ","Beach Vitex","spray","9b80ef"],
  ["sea_holly","ヒゴタイサイコ","Sea Holly","cone","6694d2"],
  ["oysterleaf","ハマベンケイソウ","Oysterleaf","mat","656ecd"],
- ["scurvy_grass","スプーンワート","Scurvy Grass","spray","f5fbff"]
+ ["scurvy_grass","スプーンワート","Scurvy Grass","spray","f5fbff"],
+ ["glasswort","アッケシソウ","Glasswort","spire","ce4540"],
+ ["sea_lavender","ハマサジ","Sea Lavender","spray","afa2df"],
+ ["sea_aster","ウラギク","Sea Aster","daisy","cbafee"]
 ];
 export function shade(hex,amount) {
  return hex.match(/../g).map(v=>Math.max(0,Math.min(255,parseInt(v,16)+amount)).toString(16).padStart(2,"0")).join("");
 }
 export function sprite(id,shape,hex) {
  const group=Math.floor(companions.findIndex(c=>c[0]===id)/3);
- const green=["689781","75a240","508040","65933c","72a536","599d44","287251","34964c","999434","699879","679640","6f9c43","688c88"][group];
+ const green=["689781","75a240","508040","65933c","72a536","599d44","287251","34964c","999434","699879","679640","6f9c43","688c88","8d983c"][group];
  return [id,shape,[shade(green,-55),green,shade(green,41),shade(hex,-55),hex,shade(hex,40),"ffd751","422434"].join(" ")];
 }
 export function bloom(id,put,line,tuft,leaf) {

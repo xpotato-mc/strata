@@ -1,5 +1,10 @@
 {
   "values": [
+    "strata:salt_marsh",
+    "strata:river_delta",
+    "strata:autumn_woods",
+    "strata:upland_lake",
+    "strata:mountain_stream",
     "minecraft:plains",
     "minecraft:sunflower_plains",
     "minecraft:snowy_plains",

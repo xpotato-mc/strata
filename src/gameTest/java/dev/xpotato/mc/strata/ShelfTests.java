@@ -23,7 +23,7 @@ final class ShelfTests {
             var original=src.base.getNoiseBiome(x,15,z,sampler);
             var b=src.getNoiseBiome(x,15,z,sampler);
             h.assertTrue(src.getNoiseBiome(x,0,z,sampler).equals(src.base.getNoiseBiome(x,0,z,sampler)),"deep biome");
-            if(b.equals(original)) continue;
+            if(b.equals(original) || src.regions.orElseThrow().all().anyMatch(b::equals)) continue;
             if(!b.equals(src.lagoon) && !b.equals(src.reef)) {
                 var iwater=src.inland.orElseThrow();
                 h.assertTrue(b.equals(iwater.delta()) || b.equals(iwater.stream()) || b.equals(iwater.lake()),"unexpected override");

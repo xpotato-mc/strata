@@ -90,6 +90,7 @@
         "maxCount": 2
       }
     ],
+    "creature": [],
     "underground_water_creature": [
       {
         "type": "minecraft:glow_squid",

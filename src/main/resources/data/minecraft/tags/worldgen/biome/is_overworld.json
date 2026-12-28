@@ -4,6 +4,10 @@
     "strata:coral_reef",
     "strata:upland_lake",
     "strata:mountain_stream",
-    "strata:river_delta"
+    "strata:river_delta",
+    "strata:kelp_forest",
+    "strata:vent_field",
+    "strata:salt_marsh",
+    "strata:autumn_woods"
   ]
 }

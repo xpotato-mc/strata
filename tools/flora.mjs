@@ -1,6 +1,7 @@
 // Original sprites on a 16 x 16 grid. Index zero is transparent.
 import {companions,sprite,bloom} from "./botany.mjs";
 const species=[
+  ["reed","ヨシ","Common Reed","405524 899743 bec36b 936536 c29857 f2deb2"],
   ["komakusa","コマクサ","Komakusa","285257 568880 90b5a7 af3160 f57399 ffd4de"],
   ["cottongrass","ワタスゲ","Cottongrass","425337 789040 b0ba57 a6adb2 e3ebea fffef4"],
   ["lingonberry","コケモモ","Lingonberry","19392d 376537 73a348 8f1928 e13942 ff9e79"],
@@ -43,6 +44,13 @@ export function flora({pixels,json,ns,a,d,m}) {
     }
     if(companions.some(c=>c[0]===id)) bloom(id,put,line,tuft,leaf);
     else switch(id) {
+      case "reed":
+        tuft([[1,8],[5,6],[10,5],[14,7],[12,11]]);
+        for(const [x,y] of [[5,1],[9,3],[12,0]]) {
+          line(x-1,15,x,y,2);
+          for(let i=0;i<4;i++) {put(x,y+i,6-i%2);put(x+1,y+i+1,5-i%2);}
+        }
+        break;
       case "agave": case "birds_nest_fern": {
         const agave=id==="agave";
         for(const [x,y] of [[7,1],[3,4],[13,3],[0,8],[15,9],[5,6],[11,6],[9,4],[2,11],[14,12],[7,9]]) {
@@ -135,7 +143,7 @@ export function flora({pixels,json,ns,a,d,m}) {
  };
  for(const [id,biomes] of Object.entries(tags))json(d+"tags/worldgen/biome/"+id,{values:biomes.map(b=>"minecraft:"+b)});
  const land="plains sunflower_plains snowy_plains forest flower_forest birch_forest old_growth_birch_forest dark_forest taiga old_growth_pine_taiga old_growth_spruce_taiga snowy_taiga cherry_grove windswept_forest windswept_hills windswept_gravelly_hills desert badlands wooded_badlands eroded_badlands river frozen_river";
- json(d+"tags/worldgen/biome/has_wild_plants",{values:[...land.split(" ").map(b=>"minecraft:"+b),...Object.keys(tags).map(t=>"#"+ns+t)]});
+ json(d+"tags/worldgen/biome/has_wild_plants",{values:["strata:salt_marsh","strata:river_delta","strata:autumn_woods","strata:upland_lake","strata:mountain_stream",...land.split(" ").map(b=>"minecraft:"+b),...Object.keys(tags).map(t=>"#"+ns+t)]});
  json(d+"worldgen/configured_feature/wild_plants",{type:ns+"wild_plants",config:{}});
  json(d+"worldgen/placed_feature/wild_plants",{feature:ns+"wild_plants",placement:[]});
  json(d+"neoforge/biome_modifier/wild_plants",{type:"neoforge:add_features",biomes:"#strata:has_wild_plants",features:ns+"wild_plants",step:"vegetal_decoration"});

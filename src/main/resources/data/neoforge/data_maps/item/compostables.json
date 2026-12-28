@@ -1,5 +1,8 @@
 {
   "values": {
+    "strata:reed": {
+      "chance": 0.3
+    },
     "strata:komakusa": {
       "chance": 0.3
     },
@@ -154,6 +157,15 @@
       "chance": 0.3
     },
     "strata:scurvy_grass": {
+      "chance": 0.3
+    },
+    "strata:glasswort": {
+      "chance": 0.3
+    },
+    "strata:sea_lavender": {
+      "chance": 0.3
+    },
+    "strata:sea_aster": {
       "chance": 0.3
     },
     "strata:sugi_leaves": {
