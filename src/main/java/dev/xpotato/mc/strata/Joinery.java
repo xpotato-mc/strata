@@ -40,6 +40,16 @@ final class Joinery {
         RegionalTrees.WOODS.forEach((tree,wood)->family(blocks,items,tree.id,wood.log(),wood.planks()));
         NeoForge.EVENT_BUS.addListener(Joinery::onStrip);
     }
+    static void setup(net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) {
+        event.enqueueWork(()->{
+            var fire=(FireBlock)Blocks.FIRE;
+            for(var parts:sets.values()) {
+                fire.setFlammable(parts.get(Shape.STRIPPED).get(),5,5);
+                for(var s:List.of(Shape.STAIRS,Shape.SLAB,Shape.FENCE,Shape.FENCE_GATE))
+                    fire.setFlammable(parts.get(s).get(),5,20);
+            }
+        });
+    }
     private static void family(DeferredRegister.Blocks blocks,DeferredRegister.Items items,String tree,
                                Supplier<? extends Block> log,Supplier<? extends Block> boards) {
         var parts=new EnumMap<Shape,Supplier<Block>>(Shape.class);

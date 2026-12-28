@@ -50,6 +50,7 @@ public final class Strata {
         Fittings.register(BLOCKS,ITEMS);
         RegionalTrees.register(bus,BLOCKS,ITEMS);
         Joinery.register(BLOCKS,ITEMS);
+        bus.addListener(Joinery::setup);
         WildPlants.register(bus,BLOCKS,ITEMS);
         OakDrops.register(bus,mod);
         RiverFeature.register(bus);
