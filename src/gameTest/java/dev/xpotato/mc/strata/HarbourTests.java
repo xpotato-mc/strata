@@ -30,8 +30,8 @@ final class HarbourTests {
         var waters=src.inland.orElseThrow();
         var sampler=state.sampler();
         var rng=new java.util.Random(781);
-        int mask=0,ports=0,tried=0;
-        for(int i=0;i<160000 && (mask!=7 || ports==0);i++) {
+        int mask=0;
+        for(int i=0;i<160000 && mask!=7;i++) {
             int x=rng.nextInt(-8192,8192)*16+8,z=rng.nextInt(-8192,8192)*16+8;
             var pt=Landform.network(Landform.single(sampler,x,z));
             var s=Landform.shape(pt,62,62,true);
@@ -41,19 +41,17 @@ final class HarbourTests {
                 if(biome.equals(waters.stream())) { h.assertTrue(s.kind()==Landform.Kind.GORGE,"stream"); mask|=2; }
                 if(biome.equals(waters.delta())) { h.assertTrue(pt.coast()<=-.10,"delta"); mask|=4; }
             }
-            if(ports>0) continue;
-            x=37064; z=15656; // Seed 42 regression site, independent of random spread placement.
-            tried++;
-            h.assertTrue(tried==1,"regression site rejected");
-            var start=structure.generate(reg,gen,src,state,w.getStructureManager(),42L,
-                    new ChunkPos(x>>4,z>>4),0,w,b->b.is(net.minecraft.tags.BiomeTags.IS_OVERWORLD));
-            if(start.isValid()) {
-                h.assertTrue(start.getPieces().size()==1 && start.getPieces().getFirst() instanceof Quay,"harbour start");
-                ports++;
-                com.mojang.logging.LogUtils.getLogger().info("STRATA_HARBOUR_SITE x={} z={}",x,z);
-            }
         }
-        h.assertTrue(mask==7 && ports>0,"waters="+mask+" ports="+ports+" tried="+tried);
-        com.mojang.logging.LogUtils.getLogger().info("STRATA_HARBOUR_OK waters={} candidates={}",mask,tried);
+        h.assertTrue(mask==7,"missing water biome "+mask);
+        // Retain one reproducible example across changes to biome and placement policies.
+        int x=37064,z=15656;
+        var sets=reg.registryOrThrow(Registries.STRUCTURE_SET);
+        var placement=sets.get(ResourceLocation.parse("strata:harbours")).placement();
+        var distribution=gen.createState(sets.asLookup(),state,42L);
+        h.assertTrue(placement.isStructureChunk(distribution,x>>4,z>>4),"spread or village exclusion");
+        var start=structure.generate(reg,gen,src,state,w.getStructureManager(),42L,
+                new ChunkPos(x>>4,z>>4),0,w,b->b.is(net.minecraft.tags.BiomeTags.IS_OVERWORLD));
+        h.assertTrue(start.isValid() && start.getPieces().size()==1 && start.getPieces().getFirst() instanceof Quay,"harbour start");
+        com.mojang.logging.LogUtils.getLogger().info("STRATA_HARBOUR_OK waters={} x={} z={}",mask,x,z);
     }
 }
