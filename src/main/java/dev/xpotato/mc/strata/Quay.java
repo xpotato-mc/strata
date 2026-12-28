@@ -16,15 +16,18 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import static net.minecraft.world.level.block.Blocks.*;
 
 final class Quay extends StructurePiece {
-    enum Plan { LEGACY, FISHING, TRADE, CITY, FARM, HIGHLAND }
+    enum Plan { LEGACY, FISHING, TRADE, CITY, FARM, HIGHLAND, CAPITAL;
+        int width() { return this==CAPITAL?32:this==CITY?23:12; }
+        int front() { return this==CAPITAL?24:this==CITY?20:14; }
+    }
     final Plan plan;
     final BlockPos origin;
     final Direction out;
     Quay(BlockPos p,Direction d) { this(p,d,Plan.FISHING); }
     Quay(BlockPos p,Direction d,Plan plan) {
         super(Harbour.PIECE.get(),0,BoundingBox.fromCorners(
-                p.relative(d,-20).relative(d.getClockWise(),plan==Plan.CITY?-23:-12).below(18),
-                p.relative(d,plan==Plan.CITY?20:14).relative(d.getClockWise(),plan==Plan.CITY?23:12).above(plan==Plan.CITY?15:9)));
+                p.relative(d,plan==Plan.CAPITAL?-47:-20).relative(d.getClockWise(),-plan.width()).below(18),
+                p.relative(d,plan.front()).relative(d.getClockWise(),plan.width()).above(plan.width()>12?15:9)));
         origin=p; out=d; this.plan=plan;
     }
     Quay(StructurePieceSerializationContext ctx,CompoundTag n) {
@@ -68,7 +71,11 @@ final class Quay extends StructurePiece {
             for(int y=1;y<=3;y++) put(u,y,v,AIR);
         }
         void house(int x,int z,boolean store) {
-            Block timber=store?DARK_OAK_PLANKS:SPRUCE_PLANKS;
+            if(!clip.intersects(BoundingBox.fromCorners(at(x-4,-18,z-4),at(x+4,8,z+4)))) return;
+            boolean brick=plan==Plan.CAPITAL && z<=-25 && x<0;
+            boolean cedar=plan==Plan.CAPITAL && z<=-25 && x>0;
+            Block timber=store?DARK_OAK_PLANKS:cedar?ACACIA_PLANKS:SPRUCE_PLANKS;
+            Block stairs=store?DEEPSLATE_TILE_STAIRS:brick?BRICK_STAIRS:cedar?ACACIA_STAIRS:SPRUCE_STAIRS;
             for(int u=-3;u<=3;u++) for(int v=-3;v<=3;v++) {
                 int a=x+u,b=z+v;
                 footing(a,b,COBBLESTONE);
@@ -77,7 +84,7 @@ final class Quay extends StructurePiece {
                 for(int y=1;y<=4;y++) {
                     Block wall=Math.abs(u)==3 && Math.abs(v)==3?STRIPPED_SPRUCE_LOG:
                          y==2 && (Math.abs(u)==1 || Math.abs(v)==1)?GLASS:
-                         y==1?COBBLESTONE:y==4?timber:WHITE_TERRACOTTA;
+                         y==1?COBBLESTONE:y==4?timber:brick?BRICKS:cedar?SMOOTH_SANDSTONE:WHITE_TERRACOTTA;
                     put(a,y,b,edge?wall:AIR);
                 }
                 put(a,5,b,timber);
@@ -86,7 +93,7 @@ final class Quay extends StructurePiece {
                 int h=8-Math.abs(u);
                 if(Math.abs(v)==3) for(int y=6;y<h;y++) put(x+u,y,z+v,timber);
                 if(u==0) put(x+u,h,z+v,timber);
-                else put(x+u,h,z+v,(store?Blocks.DEEPSLATE_TILE_STAIRS:Blocks.SPRUCE_STAIRS)
+                else put(x+u,h,z+v,stairs
                         .defaultBlockState().setValue(StairBlock.FACING,u<0?out.getClockWise():out.getCounterClockWise()));
             }
             var door=SPRUCE_DOOR.defaultBlockState().setValue(DoorBlock.FACING,out);
@@ -140,11 +147,12 @@ final class Quay extends StructurePiece {
             put(3,1,-1,BARREL);
             switch(plan) {
                 case FARM, HIGHLAND -> yard();
-                case FISHING, TRADE, CITY -> {
+                case FISHING, TRADE, CITY, CAPITAL -> {
                     put(-6,1,-2,Fittings.NET_RACK.face(out));
                     put(-7,1,-2,Fittings.NET_RACK.face(out));
                     if(plan!=Plan.FISHING) market();
-                    if(plan==Plan.CITY) district();
+                    if(plan==Plan.CITY || plan==Plan.CAPITAL) district();
+                    if(plan==Plan.CAPITAL) capital();
                 }
                 case LEGACY -> { }
             }
@@ -192,6 +200,42 @@ final class Quay extends StructurePiece {
                 for(int v=-2;v<=0;v++) put(u,4,v,(u%2==0?RED_WOOL:WHITE_WOOL));
                 if(u==5 || u==10) for(int y=1;y<=3;y++) put(u,y,-1,SPRUCE_FENCE);
                 else put(u,1,-1,u==6?BARREL:SPRUCE_SLAB);
+            }
+        }
+        void capital() {
+            for(int v=-43;v<=-18;v++) for(int u=-1;u<=1;u++) {
+                footing(u,v,COBBLESTONE);
+                deck(u,v,STONE_BRICKS);
+            }
+            for(int z=-25;z>=-43;z-=9) {
+                for(int u=-31;u<=31;u++) {
+                    footing(u,z+4,COBBLESTONE);
+                    deck(u,z+4,STONE_BRICKS);
+                }
+                for(int x:new int[]{-28,-17,-6,6,17,28}) house(x,z,z==-25 && Math.abs(x)==28);
+            }
+            for(int sign:new int[]{-1,1}) {
+                for(int v=-20;v<=0;v++) for(int u=23;u<=31;u++) {
+                    footing(sign*u,v,COBBLESTONE);
+                    deck(sign*u,v,SPRUCE_PLANKS);
+                }
+                // Leave the centre and both approach lanes open.
+                for(int v=1;v<=24;v++) for(int u=29;u<=31;u++) {
+                    footing(sign*u,v,COBBLESTONE);
+                    deck(sign*u,v,STONE_BRICKS);
+                    if(u==31) put(sign*u,1,v,STONE_BRICK_WALL);
+                    if(u==31 && v%8==0) put(sign*u,2,v,LANTERN);
+                }
+            }
+            // A keel under construction and paired ribs in the east yard.
+            for(int v=-17;v<=-5;v++) {
+                put(27,1,v,DARK_OAK_PLANKS);
+                if(v%2==0) for(int sign:new int[]{-1,1}) for(int i=1;i<=3;i++)
+                    put(27+i*sign,i,v,STRIPPED_OAK_LOG);
+            }
+            for(int v=-17;v<=-5;v+=4) for(int u=25;u<=29;u++) {
+                put(-u,1,v,u==25?BARREL:OAK_LOG);
+                if(u>25 && u<29) put(-u,2,v,OAK_LOG);
             }
         }
         void district() {

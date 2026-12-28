@@ -43,10 +43,47 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
                 w.setBlock(col.above(y),block.defaultBlockState(),2);
             }
             if(!mine) w.setBlock(col.below(),Blocks.CALCITE.defaultBlockState(),2);
-            else if(u==0 && v>0 && v<7) w.setBlock(col,Blocks.RAIL.defaultBlockState().setValue(
+            else if(u==0 && v>0 && v<7) w.setBlock(col,rail(dir),2);
+        }
+        return true;
+    }
+    private static BlockState rail(Direction dir) {
+        return Blocks.RAIL.defaultBlockState().setValue(
                     net.minecraft.world.level.block.RailBlock.SHAPE,dir.getAxis()==Direction.Axis.X?
                     net.minecraft.world.level.block.state.properties.RailShape.EAST_WEST:
-                    net.minecraft.world.level.block.state.properties.RailShape.NORTH_SOUTH),2);
+                    net.minecraft.world.level.block.state.properties.RailShape.NORTH_SOUTH);
+    }
+    // A narrow entrance leads into a vaulted room. Validate its shell before carving.
+    static boolean hall(WorldGenLevel w,BlockPos p,Direction dir,boolean mine) {
+        Direction side=dir.getClockWise();
+        for(int v=-1;v<=10;v++) {
+            int radius=v<2?2:5;
+            for(int u=-radius;u<=radius;u++) {
+                var col=p.relative(dir,v).relative(side,u);
+                if(!ForestFloor.sameChunk(p,col)) return false;
+                for(int y=-1;y<=(v<2?3:6);y++) {
+                    var state=w.getBlockState(col.above(y));
+                    if(v==-1 && u==0 && (y==0 || y==1)) {
+                        if(!state.isAir()) return false;
+                    } else if(!host(state) && !(v<=0 && y>=0 && state.isAir())) return false;
+                }
+            }
+        }
+        for(int v=0;v<10;v++) {
+            int radius=v<3?1:4;
+            for(int u=-radius;u<=radius;u++) {
+                var col=p.relative(dir,v).relative(side,u);
+                int height=v<3?3:6-Math.max(0,Math.abs(u)-2);
+                boolean truss=mine && (v==3 || v==6 || v==9);
+                for(int y=0;y<height;y++) {
+                    var block=Blocks.CAVE_AIR;
+                    if(truss && (Math.abs(u)==4 || y==height-1)) block=Blocks.DARK_OAK_LOG;
+                    if(!mine && y==height-1 && v>=3 && (u+v)%4==0) block=Blocks.DRIPSTONE_BLOCK;
+                    w.setBlock(col.above(y),block.defaultBlockState(),2);
+                }
+                if(!mine) w.setBlock(col.below(),Blocks.CALCITE.defaultBlockState(),2);
+                else if(u==0 && v<9) w.setBlock(col,rail(dir),2);
+            }
         }
         return true;
     }
@@ -78,9 +115,13 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
         boolean mine=Landform.fault(pt)>.18 || ctx.random().nextInt(4)==0;
         Direction dir=Direction.from2DDataValue(ctx.random().nextInt(4));
         var start=new BlockPos(x,Math.min(floor-9,105),z).relative(dir.getOpposite(),4);
+        boolean tryHall=ctx.random().nextInt(3)==0;
         for(int n=0;n<56;n++) {
             var q=start.below(n);
-            if(w.getBlockState(q).isAir() && host(w.getBlockState(q.below())) && carve(w,q.relative(dir),dir,mine)) return true;
+            if(!w.getBlockState(q).isAir() || !host(w.getBlockState(q.below()))) continue;
+            if(tryHall && hall(w,q.relative(dir),dir,mine)) return true;
+            tryHall=false;
+            if(carve(w,q.relative(dir),dir,mine)) return true;
         }
         return false;
     }

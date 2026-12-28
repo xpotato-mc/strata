@@ -81,6 +81,26 @@ public final class WildlifeRenderer extends MobRenderer<Wildlife,WildlifeRendere
                     box(2,0,9.3f,3.8f,3.2f,1.4f,3);
                     count=3;
                 }
+                case SIKA_DEER, JAPANESE_SEROW -> {
+                    boolean deer=k==Wildlife.Species.SIKA_DEER;
+                    float head=deer?19:16;
+                    box(0,0,11,0,8,deer?7:9,14);
+                    box(2,0,11,6.6f,5,5,1.2f);
+                    box(1,0,head-4,-5,5,deer?8:6,5);
+                    box(1,0,head,-7,5,5,6);
+                    box(2,0,head-1,-10,4,2.5f,3);
+                    box(3,0,head-1,-11.5f,3,1.5f,1);
+                    for(int side:new int[]{-1,1}) {
+                        box(3,side*2.5f,head+.4f,-8,.5f,1,1);
+                        box(0,side*3,head+3,-6,2,3,1);
+                        if(deer) {
+                            for(int i=0;i<5;i++) box(2,side*4,12+i%2,i*2-3,.5f,1,1);
+                        } else box(4,side*1.4f,head+3,-7,1,3,1);
+                    }
+                    for(int side:new int[]{-1,1}) for(int end:new int[]{-1,1})
+                        box(4,side*2.6f,4,end*5,deer?1.7f:2.5f,8,2);
+                    count=4;
+                }
                 case SEA_URCHIN -> {
                     box(0,0,2,0,4,3,4);
                     for(int i=0;i<12;i++) {
@@ -105,6 +125,10 @@ public final class WildlifeRenderer extends MobRenderer<Wildlife,WildlifeRendere
                 var part=moving[i];
                 float wave=Mth.sin(age*.3f+i*1.4f);
                 if(animal.kind==Wildlife.Species.RED_SQUIRREL) part.x=wave*.35f;
+                else if(animal.kind.woodland()) {
+                    part.xRot=Mth.cos(walk*.66f)*Math.min(speed,1f)*.7f*(i==0 || i==3?1:-1);
+                    part.z=(i%2==0?-5:5)+4*Mth.sin(part.xRot);
+                }
                 else part.yRot=wave*.26f;
             }
         }

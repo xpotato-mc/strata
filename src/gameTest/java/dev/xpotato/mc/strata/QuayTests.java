@@ -24,7 +24,9 @@ public final class QuayTests {
     }
     private static void verify(GameTestHelper h,Quay q) {
         var w=h.getLevel();
-        boolean city=q.plan==Quay.Plan.CITY;
+        boolean large=q.plan==Quay.Plan.CAPITAL;
+        boolean city=large || q.plan==Quay.Plan.CITY;
+        int residents=large?21:city?5:3;
         boolean yard=q.plan==Quay.Plan.HIGHLAND || q.plan==Quay.Plan.FARM;
         var box=q.getBoundingBox();
         var area=AABB.of(box);
@@ -36,18 +38,24 @@ public final class QuayTests {
                 var clip=new BoundingBox(x*16,box.minY(),z*16,x*16+15,box.maxY(),z*16+15);
                 q.new Site(w,clip).build();
             }
-            h.assertTrue(w.getEntitiesOfClass(Villager.class,area).size()==(city?5:3),"residents");
+            h.assertTrue(w.getEntitiesOfClass(Villager.class,area).size()==residents,"residents");
             int beds=0,doors=0;
             for(var p:positions) {
                 var state=w.getBlockState(p);
                 if(state.is(Blocks.BLUE_BED)) beds++;
                 if(state.is(Blocks.SPRUCE_DOOR)) doors++;
             }
-            h.assertTrue(beds==(city?10:6) && doors==(city?16:8),"incomplete beds or doors "+beds+" "+doors);
-            for(int v=-15;v<=(yard?12:14);v++) h.assertTrue(w.getBlockState(q.at(0,0,v)).blocksMotion()
+            h.assertTrue(beds==2*residents && doors==(large?52:city?16:8),"incomplete beds or doors "+beds+" "+doors);
+            for(int v=large?-43:-15;v<=(yard?12:14);v++) h.assertTrue(w.getBlockState(q.at(0,0,v)).blocksMotion()
                     && w.isEmptyBlock(q.at(0,1,v)) && w.isEmptyBlock(q.at(0,2,v)),"street "+v);
             if(q.plan==Quay.Plan.FARM) h.assertTrue(w.getBlockState(q.at(6,6,9)).is(Fittings.WIND_SAIL.block.get()),"wind sails");
             if(q.plan==Quay.Plan.HIGHLAND) h.assertTrue(w.getBlockState(q.at(6,1,7)).is(Fittings.MILL_WHEEL.block.get()),"wheel");
+            if(large) {
+                h.assertTrue(w.getBlockState(q.at(31,2,24)).is(Blocks.LANTERN),"outer light");
+                h.assertTrue(w.getBlockState(q.at(27,1,-9)).is(Blocks.DARK_OAK_PLANKS),"keel");
+                for(int u:new int[]{-10,10}) for(int v=1;v<=24;v++)
+                    h.assertTrue(w.isEmptyBlock(q.at(u,0,v)),"navigation lane");
+            }
             if(city) h.assertTrue(w.getBlockState(q.at(-21,10,-1)).is(Blocks.LANTERN),"lighthouse");
             com.mojang.logging.LogUtils.getLogger().info("STRATA_QUAY_OK plan={} beds={}",q.plan,beds);
         } finally {

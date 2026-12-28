@@ -51,6 +51,25 @@ final class Harbour extends Structure {
         return true;
     }
 
+    // Only sample the backshore and outer works once the ordinary port fits.
+    static boolean capital(Survey s) {
+        for(int u:new int[]{-30,30}) {
+            for(int v:new int[]{6,14,24}) {
+                int h=s.bed(u,v);
+                if(h> -2 || h< -16) return false;
+            }
+            for(int v:new int[]{-3,-10,-17}) {
+                int h=s.bed(u,v);
+                if(h<0 || h>4) return false;
+            }
+        }
+        for(int v=-21;v>=-47;v-=5) for(int u=-32;u<=32;u+=8) {
+            int h=s.bed(u,v);
+            if(h<0 || h>4) return false;
+        }
+        return true;
+    }
+
     @Override public Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
         if(!(c.chunkGenerator() instanceof Continents gen) || !(gen.getBiomeSource() instanceof TropicalShelf)) return Optional.empty();
         int sea=gen.getSeaLevel()-1;
@@ -73,7 +92,8 @@ final class Harbour extends Structure {
                 var p=center.relative(dir.getClockWise(),u);
                 if(gen.getBiomeSource().getNoiseBiome(p.getX()>>2,sea>>2,p.getZ()>>2,sampler).is(Region.DELTA)) delta=true;
             }
-            var plan=gen.layout<7?Quay.Plan.LEGACY:city(survey)?Quay.Plan.CITY:delta?Quay.Plan.TRADE:Quay.Plan.FISHING;
+            var plan=gen.layout<7?Quay.Plan.LEGACY:city(survey)?
+                    (capital(survey)?Quay.Plan.CAPITAL:Quay.Plan.CITY):delta?Quay.Plan.TRADE:Quay.Plan.FISHING;
             return Optional.of(new GenerationStub(center,b->b.addPiece(new Quay(center,dir,plan))));
         }
         return Optional.empty();

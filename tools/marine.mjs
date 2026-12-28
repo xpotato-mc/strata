@@ -59,6 +59,8 @@ function wildlife({json,pixels,a,d,names}) {
   ["fiddler_crab","シオマネキ","Fiddler Crab","b94228 f2ac56 ffe5a1 1d1516 763123",["salt_marsh","river_delta"]],
   ["mudskipper","トビハゼ","Mudskipper","725b40 958456 65d3d5 141517 b48655",["salt_marsh","river_delta"]],
   ["red_squirrel","リス","Red Squirrel","933610 cb6b35 f7dfbb 1b100a 6e2815",["autumn_woods"]],
+  ["sika_deer","ニホンジカ","Sika Deer","96502a b16b3e ffebca 24180e 593624",["autumn_woods"]],
+  ["japanese_serow","ニホンカモシカ","Japanese Serow","534e48 9d9385 e2dcca 171616 393737",["autumn_woods","mountain_stream"]],
   ["sea_urchin","ウニ","Sea Urchin","251635 583264 885484 141021 673755",["kelp_forest"]],
   ["vent_crab","ユノハナガニ","Vent Crab","ddd8d0 f3e9dc c17668 382325 aa7262",["vent_field"]]
  ]) {

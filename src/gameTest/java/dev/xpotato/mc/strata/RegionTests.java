@@ -16,12 +16,12 @@ public final class RegionTests {
     public static void regions(GameTestHelper h) {
         var w=h.getLevel();
         var p=new ChunkPos(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(w.getMaxBuildHeight()-75).west(4);
-        var volume=BlockPos.betweenClosed(p.offset(-1,-1,-3),p.offset(10,5,3));
+        var volume=BlockPos.betweenClosed(p.offset(-1,-1,-5),p.offset(10,6,5));
         for(var at:volume) h.assertTrue(w.isEmptyBlock(at),"empty space");
         try {
             for(var k:Wildlife.Species.values()) {
                 var mob=k.type.get().create(w);
-                h.assertTrue(mob!=null && mob.canBreatheUnderwater()==(k!=Wildlife.Species.RED_SQUIRREL),"air "+k);
+                h.assertTrue(mob!=null && mob.canBreatheUnderwater()==(k.marine() || k.shore()),"air "+k);
                 mob.discard();
             }
             for(var f:Fittings.values()) {
@@ -37,12 +37,27 @@ public final class RegionTests {
                     h.assertTrue(!Underground.carve(w,p,Direction.EAST,mine) && w.getBlockState(p).is(Blocks.STONE),"protected "+obstacle);
                 }
                 w.setBlock(p.east(2),Blocks.STONE.defaultBlockState(),2);
+                var roof=p.east(10).south(5).above(6);
+                for(var obstacle:java.util.List.of(Blocks.WATER,Blocks.IRON_ORE,Blocks.SPRUCE_PLANKS)) {
+                    w.setBlock(roof,obstacle.defaultBlockState(),2);
+                    h.assertTrue(!Underground.hall(w,p,Direction.EAST,mine) && w.getBlockState(p).is(Blocks.STONE),"shell "+obstacle);
+                }
+                w.setBlock(roof,Blocks.STONE.defaultBlockState(),2);
+                h.assertTrue(Underground.hall(w,p,Direction.EAST,mine),"hall");
+                h.assertTrue(w.getBlockState(p.east(5).above(4)).isAir() &&
+                        w.getBlockState(p.east(6).south(4)).is(mine?Blocks.DARK_OAK_LOG:Blocks.CAVE_AIR),"vault");
+                for(var at:volume) w.setBlock(at,Blocks.STONE.defaultBlockState(),2);
+                w.setBlock(p.west(),Blocks.AIR.defaultBlockState(),2);
+                w.setBlock(p.west().above(),Blocks.AIR.defaultBlockState(),2);
                 h.assertTrue(Underground.carve(w,p,Direction.EAST,mine),"excavate");
                 h.assertTrue(mine?w.getBlockState(p.east(2)).is(Blocks.RAIL):w.getBlockState(p.below()).is(Blocks.CALCITE),"lining");
             }
             for(int i=0;i<=4;i++) w.setBlock(p.above(i),Blocks.WATER.defaultBlockState(),2);
             w.setBlock(p.below(),Blocks.GRAVEL.defaultBlockState(),2);
             h.assertTrue(Underground.chimney(w,p) && w.getBlockState(p.above(4)).is(Blocks.WATER),"vent");
+            h.assertTrue(Harbour.capital((u,v)->v<0?2:-8)
+                    && !Harbour.capital((u,v)->v< -30?9:v<0?2:-8)
+                    && !Harbour.capital((u,v)->v<0?2:-1),"backshore and breakwater");
             var s=new Landform.Shape(Landform.Kind.SEA,40,62);
             var ria=Region.inlet(new Landform.Point(-.32,0,0),s,62);
             var fjord=Region.inlet(new Landform.Point(-.32,-.8,0),s,62);

@@ -23,6 +23,7 @@ final class Wildlife extends PathfinderMob {
     enum Species {
         FIDDLER_CRAB(.45f,.28f,0xc35a31,0xffe094), MUDSKIPPER(.42f,.22f,0x68583a,0x64d1d3),
         RED_SQUIRREL(.38f,.46f,0x98461c,0xf2dfbb), SEA_URCHIN(.32f,.28f,0x30223b,0x986794),
+        SIKA_DEER(.85f,1.42f,0x955029,0xffedd4), JAPANESE_SEROW(.85f,1.22f,0x514c46,0xb6aca0),
         VENT_CRAB(.52f,.28f,0xdedace,0xaf6759);
         final String id;
         final float width,height;
@@ -33,6 +34,7 @@ final class Wildlife extends PathfinderMob {
             id=name().toLowerCase(Locale.ROOT);
             this.width=width; this.height=height; this.primary=primary; this.secondary=secondary;
         }
+        boolean woodland() { return !marine() && !shore(); }
         boolean marine() { return this==SEA_URCHIN || this==VENT_CRAB; }
         boolean shore() { return this==FIDDLER_CRAB || this==MUDSKIPPER; }
     }
@@ -40,7 +42,7 @@ final class Wildlife extends PathfinderMob {
     Wildlife(EntityType<? extends Wildlife> type,Level level,Species species) {
         super(type,level);
         kind=species;
-        if(kind!=Species.RED_SQUIRREL) {
+        if(!kind.woodland()) {
             navigation=new AmphibiousPathNavigation(this,level);
             setPathfindingMalus(PathType.WATER,0);
         }
@@ -48,7 +50,7 @@ final class Wildlife extends PathfinderMob {
             goalSelector.addGoal(2,new RandomStrollGoal(this,1,kind.shore()?60:100));
             goalSelector.addGoal(3,new RandomLookAroundGoal(this));
         }
-        if(kind==Species.RED_SQUIRREL) {
+        if(kind.woodland()) {
             goalSelector.addGoal(0,new FloatGoal(this));
             goalSelector.addGoal(1,new PanicGoal(this,1.6));
         }
@@ -101,7 +103,7 @@ final class Wildlife extends PathfinderMob {
         types.register(bus);
         bus.addListener((EntityAttributeCreationEvent e)->{
             for(var k:Species.values()) e.put(k.type.get(),Mob.createMobAttributes()
-                    .add(Attributes.MAX_HEALTH,4).add(Attributes.MOVEMENT_SPEED,k==Species.RED_SQUIRREL?.3:.16).build());
+                    .add(Attributes.MAX_HEALTH,k==Species.SIKA_DEER || k==Species.JAPANESE_SEROW?14:4).add(Attributes.MOVEMENT_SPEED,k.woodland()?.3:.16).build());
         });
         bus.addListener((RegisterSpawnPlacementsEvent e)->{
             for(var k:Species.values()) e.register(k.type.get(),k.marine()?SpawnPlacementTypes.IN_WATER:SpawnPlacementTypes.ON_GROUND,
