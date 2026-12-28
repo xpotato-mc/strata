@@ -1,1 +1,6 @@
-{"values":["strata:riverbed"]}
+{
+  "values": [
+    "strata:riverbed",
+    "strata:coral_sand"
+  ]
+}

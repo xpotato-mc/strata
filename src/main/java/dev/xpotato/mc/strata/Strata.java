@@ -25,6 +25,8 @@ public final class Strata {
             Registries.CONFIGURED_FEATURE, ResourceLocation.parse("strata:ubame_oak"));
     private static final TreeGrower GROWER=new TreeGrower("strata:ubame_oak",Optional.empty(),
             Optional.of(TREE),Optional.empty());
+    static final Supplier<Block> CORAL_SAND=BLOCKS.register("coral_sand",
+            ()->new ColoredFallingBlock(new net.minecraft.util.ColorRGBA(0xfff5ecd2),BlockBehaviour.Properties.ofFullCopy(Blocks.SAND)) {});
     static final Supplier<Block> BED=BLOCKS.register("riverbed",Riverbed::new);
     static final Supplier<Block> LOG=BLOCKS.register("ubame_oak_log",
             ()->new RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG)));
@@ -49,6 +51,8 @@ public final class Strata {
         OakDrops.register(bus,mod);
         RiverFeature.register(bus);
         Continents.register(bus);
+        TropicalShelf.register(bus);
+        ITEMS.registerSimpleBlockItem("coral_sand",CORAL_SAND);
         RiverNavigation.register(mod);
         ITEMS.registerSimpleBlockItem("ubame_oak_log",LOG);
         ITEMS.registerSimpleBlockItem("ubame_oak_planks",PLANKS);
@@ -59,6 +63,7 @@ public final class Strata {
         bus.addListener((BuildCreativeModeTabContentsEvent e)->{
             if(e.getTabKey()==CreativeModeTabs.NATURAL_BLOCKS) {
                 e.accept(ACORN.get());
+                e.accept(CORAL_SAND.get());
                 e.accept(LITTER.get()); e.accept(MAPLE.get()); e.accept(GINKGO.get());
                 for(var plant:WildPlants.PLANTS.values()) e.accept(plant.get());
                 for(var wood:RegionalTrees.WOODS.values()) {

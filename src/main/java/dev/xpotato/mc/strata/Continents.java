@@ -151,6 +151,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         }
         super.buildSurface(chunk,context,state,structures,biomes,registry,blender);
         if(layout>=2) Belts.apply(chunk,shapes,grid,x0,z0);
+        if(getBiomeSource() instanceof TropicalShelf shelf) shelf.sand(chunk,shapes,x0,z0,getSeaLevel()-1);
         if((finish || shore) && layout>=4) Erosion.surface(chunk,shapes,x0,z0);
         if(finish) Channels.finish(chunk,grid,shapes,x0,z0,getSeaLevel()-1);
     }

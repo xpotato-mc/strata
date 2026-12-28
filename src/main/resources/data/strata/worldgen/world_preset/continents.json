@@ -5,7 +5,7 @@
       "generator": {
         "type": "strata:continents",
         "layout": 6,
-        "biome_source": {"type":"minecraft:multi_noise","preset":"minecraft:overworld"},
+        "biome_source": {"type":"strata:tropical_shelf","base":{"type":"minecraft:multi_noise","preset":"minecraft:overworld"},"lagoon":"strata:lagoon","reef":"strata:coral_reef"},
         "settings":"minecraft:large_biomes"
       }
     },

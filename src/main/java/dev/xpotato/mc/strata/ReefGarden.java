@@ -25,7 +25,7 @@ final class ReefGarden extends Feature<NoneFeatureConfiguration> {
         int depth=sea-p.getY();
         if(depth<height+3 || depth>18) return false;
         var bottom=w.getBlockState(p.below());
-        if(!bottom.is(Blocks.SAND) && !bottom.is(Blocks.GRAVEL) && !bottom.is(Blocks.STONE)) return false;
+        if(!bottom.is(Blocks.SAND) && !bottom.is(Strata.CORAL_SAND.get()) && !bottom.is(Blocks.GRAVEL) && !bottom.is(Blocks.STONE)) return false;
         for(int i=0;i<depth;i++) {
             var s=w.getBlockState(p.above(i));
             if(!s.is(Blocks.WATER) || !s.getFluidState().isSource()) return false;
@@ -42,7 +42,8 @@ final class ReefGarden extends Feature<NoneFeatureConfiguration> {
         int a=(ctx.origin().getX()&~15)+4+r.nextInt(8), b=(ctx.origin().getZ()&~15)+4+r.nextInt(8);
         int sea=ctx.chunkGenerator().getSeaLevel(),color=r.nextInt(5);
         boolean changed=false;
-        for(int i=0;i<12;i++) {
+        int attempts=w.getBiome(new BlockPos(a,sea-3,b)).is(net.minecraft.world.level.biome.Biomes.WARM_OCEAN)?12:24;
+        for(int i=0;i<attempts;i++) {
             int dx=r.nextInt(7)-3,dz=r.nextInt(7)-3;
             int y=w.getHeight(Heightmap.Types.OCEAN_FLOOR,a+dx,b+dz);
             if(y<sea-18 || y>sea-4) continue;

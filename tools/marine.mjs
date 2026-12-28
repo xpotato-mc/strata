@@ -1,3 +1,4 @@
+import {shelf} from "./shelf.mjs";
 const species=[
  ["clownfish","カクレクマノミ","Ocellaris Clownfish","ed7022 2a211d fff9da 161923 fa952a","reef_waters",4,2,4],
  ["blue_tang","ナンヨウハギ","Blue Tang","2660db 162549 2048a3 101721 f9db3c","reef_waters",3,2,4],
@@ -17,7 +18,7 @@ const species=[
  ["giant_isopod","ダイオウグソクムシ","Giant Isopod","887988 594b60 d4bcb6 171420 a98f90","abyssal_waters"]
 ];
 export function marine({json,pixels,a,d,names}) {
- json(d+"tags/worldgen/biome/reef_waters",{values:["minecraft:warm_ocean"]});
+ shelf({json,pixels,a,d,names});
  json(d+"tags/worldgen/biome/coastal_waters",{values:["#strata:reef_waters","minecraft:lukewarm_ocean","minecraft:ocean"]});
  for(const [name,values] of Object.entries({
    stream_waters:["minecraft:river","minecraft:frozen_river"],
