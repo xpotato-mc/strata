@@ -99,6 +99,11 @@ for tree in families:
         assert data(assets+"models/item/"+name)
         state=data(assets+"blockstates/"+name)
         if part.endswith("sign"):
+            if part=="hanging_sign":
+                texture("gui/hanging_signs/"+tree)
+                stripped="stripped_"+tree+"_log"
+                assert data(assets+"models/item/"+stripped)
+                assert data(prefix+"recipe/"+name)["key"]["W"]=={"item":"strata:"+stripped}
             texture("item/"+name)
             path=("hanging/" if part=="hanging_sign" else "")+tree
             assert unpack(">II",read(assets+"textures/entity/signs/"+path+".png")[16:24])==(64,32)

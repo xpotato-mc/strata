@@ -11,6 +11,7 @@ final class DrainageSurvey {
         for(long seed:new long[]{42,-731,20261227,20261229}) {
             var state=RandomState.create(g.generatorSettings().value(),noises,seed);
             var rng=new java.util.Random(49281);
+            int fallback=0,blocked=0,coastal=0;
             int channels=0,still=0,lakes=0,pools=0,falls=0,borders=0,rapids=0;
             var columns=new Landform.Shape[256];
             for(int n=0;n<1024;n++) {
@@ -25,7 +26,22 @@ final class DrainageSurvey {
                     if(here.form()==Erosion.Form.POOL) pools++;
                     int x=i&15,z=i>>4;
                     var route=Channels.route(grid,columns,x,z,62);
-                    if(route==null) { still++; continue; }
+                    if(route==null) {
+                        still++;
+                        boolean candidate=false,levelBed=false;
+                        if(here.water()==62) coastal++;
+                        for(var dir:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                            int nx=x+dir.getStepX(),nz=z+dir.getStepZ();
+                            var next=nx<0||nx>=16||nz<0||nz>=16?grid.localNeighbour(nx,nz,62):columns[nx+nz*16];
+                            if(next.channel() && next.water()==here.water() && grid.border(nx,nz).coast()<grid.at(x,z).coast()) {
+                                candidate=true;
+                                if(next.floor()<=here.floor()) levelBed=true;
+                            }
+                        }
+                        if(levelBed) fallback++;
+                        else if(candidate) blocked++;
+                        continue;
+                    }
                     if(route.flow()==4) { falls++; continue; }
                     if(route.flow()==3) rapids++;
                     int nx=x+route.downstream().getStepX(),nz=z+route.downstream().getStepZ();
@@ -40,8 +56,8 @@ final class DrainageSurvey {
             }
             h.assertTrue(channels>0 && borders>0,"no drainage samples");
             com.mojang.logging.LogUtils.getLogger().info(
-                "STRATA_DRAINAGE seed={} river={} noRoute={} lake={} pool={} fall={} rapid={} seam={}",
-                seed,channels,still,lakes,pools,falls,rapids,borders);
+                "STRATA_DRAINAGE seed={} river={} noRoute={} lake={} pool={} fall={} rapid={} seam={} fallback={} shallower={} seaLevel={}",
+                seed,channels,still,lakes,pools,falls,rapids,borders,fallback,blocked,coastal);
         }
     }
 }

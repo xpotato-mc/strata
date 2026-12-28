@@ -47,6 +47,11 @@ export function carpentry({json,pixels,a,d,ns,names,hash,axe}) {
      return x===1||x===14||y===(hanging?5:2)||y===(hanging?14:10)?2:4+(hash(x>>1,y)%2);
     });
     item={parent:"minecraft:item/generated",textures:{layer0:ns+"item/"+id}};
+    if(hanging) pixels("gui/hanging_signs/"+tree,palette,(x,y)=>{
+     if(y<3)return x===2||x===13?7+y%2:0;
+     if(y>12)return 0;
+     return y===3||y===12||x===0||x===15?3:4+hash(x>>2,y)%2;
+    });
     // Vanilla sign geometry has a 64 by 32 UV sheet. Only the item icon is a square tile.
     pixels("entity/signs/"+(hanging?"hanging/":"")+tree,palette,(x,y)=>{
      if(hanging&&y>=6&&y<12) {
