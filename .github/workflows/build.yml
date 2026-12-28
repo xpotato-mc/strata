@@ -86,6 +86,7 @@ jobs:
           java -Xmx48m -XX:ActiveProcessorCount=1 -jar build/atlas/strata-atlas.jar -731 1024 -64 128 build/large tiles
           java -Xmx48m -XX:ActiveProcessorCount=1 -jar build/atlas/strata-atlas.jar -731 1024 -64 128 build/large local
           for ext in png html; do cmp build/large/{flow,tiles}--731-1024--64-128.$ext; done
+          python3 -B tools/check-regions.py build/libs/strata-neoforge-*.jar
           jar tf build/libs/strata-neoforge-*.jar > entries.txt
           grep -Fx META-INF/accesstransformer.cfg entries.txt
           grep -Fx data/strata/worldgen/world_preset/continents.json entries.txt

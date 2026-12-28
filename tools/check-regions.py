@@ -87,7 +87,6 @@ if jar:
     for cls in ("Region","Wildlife","WildlifeRenderer","Fittings","Hamlet","Underground"):
         assert "dev/xpotato/mc/strata/"+cls+".class" in jar.namelist()
     assert not any(n.endswith("Tests.class") for n in jar.namelist())
-    jar.close()
 
 for tree in families:
     for part in ("bookshelf","lattice","beam","pillar","panel","sign","hanging_sign"):
@@ -115,4 +114,6 @@ for tree in families:
         else:
             texture("block/"+name)
             assert len(state["variants"])==(1 if part=="bookshelf" else 3)
+if jar:
+    jar.close()
 print("Strata region and carpentry resources OK")
