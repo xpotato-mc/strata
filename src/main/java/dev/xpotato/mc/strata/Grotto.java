@@ -37,6 +37,7 @@ final class Grotto {
     }
 
     static boolean carve(ChunkAccess chunk,Mouth m) {
+        if(m.at().getY()-3<chunk.getMinBuildHeight() || m.at().getY()+6>=chunk.getMaxBuildHeight()) return false;
         if(!chunk.getPos().equals(new net.minecraft.world.level.ChunkPos(m.at())) || !m.fits() || !chunk.getAllReferences().isEmpty()
                 || !chunk.getAllStarts().isEmpty()) return false;
         var outlet=m.column(-1,0);

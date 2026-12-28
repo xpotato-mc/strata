@@ -21,6 +21,8 @@ final class GrottoTests {
             h.assertTrue(m.fits() && !new Grotto.Mouth(pos.getMiddleBlockPosition(78),d).fits(),"chunk fit "+d);
             for(int v=0;v<=11;v++) for(int u=-4;u<=4;u++) for(int y=-3;y<=6;y++)
                 chunk.setBlockState(m.column(v,u).above(y),Blocks.STONE.defaultBlockState(),false);
+            for(int y:new int[]{chunk.getMinBuildHeight()+2,chunk.getMaxBuildHeight()-6})
+                h.assertTrue(!Grotto.carve(chunk,new Grotto.Mouth(m.at().atY(y),d)),"vertical bounds");
             var out=m.column(-1,0);
             h.assertTrue(!Grotto.carve(chunk,m),"dry exit");
             chunk.setBlockState(out,Blocks.WATER.defaultBlockState(),false);

@@ -104,6 +104,7 @@ public final class TerrainTests {
             DrainageSurvey.check(h,previousFlow);
             ReliefSurvey.check(h,previousRelief);
             ReliefSurvey.check(h,previousGorge);
+            ReliefSurvey.check(h,(Continents)generator);
             CascadeSites.check(h,(Continents)generator);
         }
         ErosionTests.check(h,inland,previous,state);
