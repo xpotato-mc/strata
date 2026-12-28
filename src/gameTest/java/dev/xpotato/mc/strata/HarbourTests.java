@@ -38,7 +38,7 @@ final class HarbourTests {
             if(village.isValid()) {
                 var q=(Quay)village.getPieces().getFirst();
                 var p=q.origin;
-                h.assertTrue(q.plan==(p.getY()>=92?Quay.Plan.HIGHLAND:Quay.Plan.FARM),"settlement altitude");
+                h.assertTrue(q.plan==Quay.Plan.MINING?p.getY()>=80:q.plan==(p.getY()>=92?Quay.Plan.HIGHLAND:Quay.Plan.FARM),"settlement altitude");
                 h.assertTrue(hamlet.biomes().contains(gen.getBiomeSource().getNoiseBiome(
                         p.getX()>>2,p.getY()>>2,p.getZ()>>2,state.sampler())),"site biome");
                 found=true;

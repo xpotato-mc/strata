@@ -19,6 +19,20 @@ public final class RegionTests {
         var volume=BlockPos.betweenClosed(p.offset(-1,-1,-5),p.offset(10,6,5));
         for(var at:volume) h.assertTrue(w.isEmptyBlock(at),"empty space");
         try {
+            h.assertTrue(Hamlet.plan(9,103,true,0)==Quay.Plan.MINING && Hamlet.plan(9,84,false,.3)==Quay.Plan.MINING
+                    && Hamlet.plan(8,103,true,.3)==Quay.Plan.HIGHLAND && Hamlet.plan(9,76,true,.5)==Quay.Plan.FARM,"mining sites");
+            var beam=p.above(2);
+            var box=net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(p.west(),beam.east().south(3));
+            int x0=p.getX()&~15,z0=p.getZ()&~15;
+            for(int a=-1;a<=1;a++) {
+                w.setBlock(beam.east(a),Blocks.OAK_PLANKS.defaultBlockState(),2);
+                if(a!=0) w.setBlock(beam.east(a).below(),Blocks.OAK_FENCE.defaultBlockState(),2);
+            }
+            h.assertTrue(!MineTimbers.mark(w,box,x0,z0),"no false marker");
+            w.setBlock(p.east(2),Blocks.IRON_ORE.defaultBlockState(),2);
+            h.assertTrue(MineTimbers.mark(w,box,x0,z0) && w.getBlockState(beam).is(Blocks.STRIPPED_DARK_OAK_LOG)
+                    && w.getBlockState(p.east(2)).is(Blocks.IRON_ORE),"ore marker");
+            h.assertTrue(!MineTimbers.mark(w,box,x0,z0),"already marked");
             for(var k:Wildlife.Species.values()) {
                 var mob=k.type.get().create(w);
                 h.assertTrue(mob!=null && mob.canBreatheUnderwater()==(k.marine() || k.shore()),"air "+k);

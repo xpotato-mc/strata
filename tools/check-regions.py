@@ -21,11 +21,14 @@ assets = "assets/strata/"
 prefix = "data/strata/"
 langs = [data(assets+"lang/"+lang) for lang in ("en_us","ja_jp")]
 source = data(prefix+"worldgen/world_preset/continents")["dimensions"]["minecraft:overworld"]["generator"]
-assert source["layout"] == 8
+assert source["layout"] == 9
 for key in source["biome_source"]["regions"].values():
     name = key.split(":")[1]
     assert len(data(prefix+"worldgen/biome/"+name)["features"]) == 11
     assert all(lang["biome.strata."+name] for lang in langs)
+for site in ("village_taiga","trail_ruins","mineshaft"):
+    tag=data("data/minecraft/tags/worldgen/biome/has_structure/"+site)
+    assert tag == {"replace":False,"values":["strata:montane_forest"]}
 for animal in ("fiddler_crab","mudskipper","red_squirrel","sika_deer","japanese_serow","sea_urchin","vent_crab"):
     texture("entity/"+animal)
     assert data(prefix+"neoforge/biome_modifier/"+animal)["spawners"][0]["type"] == "strata:"+animal

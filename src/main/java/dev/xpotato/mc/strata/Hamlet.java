@@ -9,18 +9,22 @@ import net.minecraft.world.level.levelgen.structure.*;
 final class Hamlet extends Structure {
     static final com.mojang.serialization.MapCodec<Hamlet> FORMAT=simpleCodec(Hamlet::new);
     Hamlet(StructureSettings settings) { super(settings); }
+    static Quay.Plan plan(int layout,int y,boolean montane,double fault) {
+        if(layout>=9 && y>=80 && (fault>.18 || montane && y>=100)) return Quay.Plan.MINING;
+        return y>=92?Quay.Plan.HIGHLAND:Quay.Plan.FARM;
+    }
     @Override public StructureType<?> type() { return Harbour.HAMLET.get(); }
     @Override public Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
         if(!(c.chunkGenerator() instanceof Continents g) || g.layout<7) return Optional.empty();
         var center=c.chunkPos().getMiddleBlockPosition(0);
-        double coast=Landform.single(c.randomState().sampler(),center.getX(),center.getZ()).coast();
-        if(coast<.015) return Optional.empty();
+        var point=Landform.single(c.randomState().sampler(),center.getX(),center.getZ());
+        if(point.coast()<.015) return Optional.empty();
         int y=g.getBaseHeight(center.getX(),center.getZ(),Heightmap.Types.OCEAN_FLOOR_WG,c.heightAccessor(),c.randomState())-1;
         if(y<g.getSeaLevel()+2 || y>150) return Optional.empty();
         var biome=g.getBiomeSource().getNoiseBiome(center.getX()>>2,y>>2,center.getZ()>>2,c.randomState().sampler());
         if(!c.validBiome().test(biome) || y+1!=g.getBaseHeight(center.getX(),center.getZ(),
                 Heightmap.Types.WORLD_SURFACE_WG,c.heightAccessor(),c.randomState())) return Optional.empty();
-        var plan=y>=92?Quay.Plan.HIGHLAND:Quay.Plan.FARM;
+        var plan=plan(g.layout,y,biome.is(Region.MONTANE),Landform.fault(point));
         var d=Direction.from2DDataValue(c.random().nextInt(4));
         for(int v=-19;v<=13;v+=8) for(int u=-10;u<=10;u+=10) {
             var p=center.relative(d,v).relative(d.getClockWise(),u);

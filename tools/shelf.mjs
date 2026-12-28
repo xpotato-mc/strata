@@ -1,13 +1,16 @@
 export function shelf({json,pixels,a,d,names}) {
+ const montane="strata:montane_forest";
+ for(const site of ["village_taiga","trail_ruins","mineshaft"])
+   json("data/minecraft/tags/worldgen/biome/has_structure/"+site,{replace:false,values:[montane]});
  const coastal=["strata:kelp_forest","strata:vent_field"];
  const fresh=["strata:upland_lake","strata:mountain_stream","strata:river_delta"];
  json("data/minecraft/tags/worldgen/biome/is_river",{values:fresh.slice(1)});
  const biomes=["strata:lagoon","strata:coral_reef"];
  json("data/minecraft/tags/worldgen/biome/is_ocean",{values:[...biomes,...coastal]});
  json("data/minecraft/tags/worldgen/biome/has_structure/ocean_ruin_warm",{values:biomes});
- json("data/minecraft/tags/worldgen/biome/is_overworld",{values:[...biomes,...fresh,...coastal,"strata:salt_marsh","strata:autumn_woods"]});
+ json("data/minecraft/tags/worldgen/biome/is_overworld",{values:[...biomes,...fresh,...coastal,"strata:salt_marsh","strata:autumn_woods",montane]});
  json(d+"tags/worldgen/biome/reef_waters",{values:["minecraft:warm_ocean",...biomes]});
- json("data/minecraft/tags/worldgen/biome/is_forest",{values:["strata:autumn_woods"]});
+ json("data/minecraft/tags/worldgen/biome/is_forest",{values:["strata:autumn_woods",montane]});
  for(const tag of ["ocean_ruin_cold","shipwreck"]) json("data/minecraft/tags/worldgen/biome/has_structure/"+tag,{values:coastal});
  json("data/minecraft/tags/worldgen/biome/has_structure/buried_treasure",{values:["strata:salt_marsh"]});
  json("data/minecraft/tags/worldgen/biome/has_structure/shipwreck_beached",{values:["strata:salt_marsh"]});
@@ -47,6 +50,7 @@ export function shelf({json,pixels,a,d,names}) {
  for(const [id,ja,en,water,fog,temp] of [
    ["salt_marsh","塩性湿地","Salt Marsh",0x638570,0x384d37,.65],
    ["kelp_forest","コンブ林","Kelp Forest",0x27768b,0x0c3942,.32],
+   ["montane_forest","山地針葉樹林","Montane Forest",0x3d7791,0x243f51,.26],
    ["autumn_woods","紅葉混交林","Autumn Woods",0x4680ab,0x223f64,.56],
    ["vent_field","熱水噴出域","Vent Field",0x214164,0x09152a,.2],
    ["upland_lake","山間湖","Upland Lake",0x38699a,0x163b58,.45],
@@ -61,10 +65,10 @@ export function shelf({json,pixels,a,d,names}) {
      carvers:{air:ids("cave cave_extra_underground canyon")},
      features:[[],ids("lake_lava_underground lake_lava_surface"),ids("amethyst_geode"),
        ids("monster_room monster_room_deep"),[],[],ores,[],ids("spring_water spring_lava"),
-       id==="vent_field"||id==="autumn_woods"?[]:ids(id==="kelp_forest"?"kelp_cold":"seagrass_river"),ids("freeze_top_layer")],
-     spawners:{water_ambient:id==="vent_field"||id==="autumn_woods"?[]:[mob("salmon",5,1,4)],
-       water_creature:id==="vent_field"||id==="autumn_woods"?[]:[mob("squid",2,1,2)],
-       creature:id==="autumn_woods"?[mob("fox",4,1,2),mob("rabbit",5,2,3),mob("wolf",2,2,3)]:[],
+       id==="vent_field"||(id==="autumn_woods"||id==="montane_forest")?[]:ids(id==="kelp_forest"?"kelp_cold":"seagrass_river"),ids("freeze_top_layer")],
+     spawners:{water_ambient:id==="vent_field"||(id==="autumn_woods"||id==="montane_forest")?[]:[mob("salmon",5,1,4)],
+       water_creature:id==="vent_field"||(id==="autumn_woods"||id==="montane_forest")?[]:[mob("squid",2,1,2)],
+       creature:(id==="autumn_woods"||id==="montane_forest")?[mob("fox",4,1,2),mob("rabbit",5,2,3),mob("wolf",2,2,3)]:[],
        underground_water_creature:[mob("glow_squid",10,4,6)],ambient:[mob("bat",10,8,8)],
        monster:[mob("spider",100,4,4),mob("zombie",95,4,4),mob("zombie_villager",5,1,1),
          mob("skeleton",100,4,4),mob("creeper",100,4,4),mob("slime",100,4,4),

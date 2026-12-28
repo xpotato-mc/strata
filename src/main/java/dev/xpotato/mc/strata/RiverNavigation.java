@@ -49,6 +49,9 @@ final class RiverNavigation {
     private static final ModConfigSpec.BooleanValue WOODS=CONFIG.define("spawnWoodlandLife",true);
     static boolean woodlandLife() { return WOODS.get(); }
     private static final ModConfigSpec.BooleanValue OUTCROPS=CONFIG.define("generateOutcrops",true);
+    private static final ModConfigSpec.BooleanValue TIMBERS=CONFIG.comment(
+            "Mark an ore-bearing support beam in vanilla mineshafts in new Continents chunks.").define("markMineTimbers",true);
+    static boolean mineTimbers() { return TIMBERS.get(); }
     static boolean outcrops() { return OUTCROPS.get(); }
 
     static void register(ModContainer mod) {

@@ -23,11 +23,21 @@ public final class TerrainTests {
         var presets=reg.registryOrThrow(Registries.WORLD_PRESET);
         var preset=presets.get(ResourceLocation.parse("strata:continents"));
         var generator=preset.overworld().orElseThrow().generator();
-        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==8 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
+        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==9 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
         h.assertTrue(!(presets.get(WorldPresets.NORMAL).overworld().orElseThrow().generator() instanceof Continents),"normal isolation");
         var ops=reg.createSerializationContext(JsonOps.INSTANCE);
         JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,generator).getOrThrow();
         h.assertTrue(ChunkGenerator.CODEC.parse(ops,json).getOrThrow() instanceof Continents,"reload");
+        var forest=reg.registryOrThrow(Registries.BIOME).getHolderOrThrow(Region.MONTANE);
+        h.assertTrue(forest.is(RegionalTrees.HABITAT),"montane trees");
+        for(String name:java.util.List.of("village_taiga","mineshaft","trail_ruins")) {
+            var site=reg.registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.parse("minecraft:"+name));
+            h.assertTrue(site!=null && site.biomes().contains(forest),"montane structure "+name);
+        }
+        json.getAsJsonObject().addProperty("layout",8);
+        json.getAsJsonObject().getAsJsonObject("biome_source").getAsJsonObject("regions").remove("montane");
+        var old=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
+        h.assertTrue(!old.getBiomeSource().possibleBiomes().contains(forest),"layout 8 biome set");
         json.getAsJsonObject().addProperty("layout",6);
         json.getAsJsonObject().getAsJsonObject("biome_source").remove("regions");
         var dunes=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();

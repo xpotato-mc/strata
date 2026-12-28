@@ -16,7 +16,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import static net.minecraft.world.level.block.Blocks.*;
 
 final class Quay extends StructurePiece {
-    enum Plan { LEGACY, FISHING, TRADE, CITY, FARM, HIGHLAND, CAPITAL;
+    enum Plan { LEGACY, FISHING, TRADE, CITY, FARM, HIGHLAND, CAPITAL, MINING;
         int width() { return this==CAPITAL?32:this==CITY?23:12; }
         int front() { return this==CAPITAL?24:this==CITY?20:14; }
     }
@@ -127,7 +127,7 @@ final class Quay extends StructurePiece {
                 footing(u,v,COBBLESTONE);
                 deck(u,v,STONE_BRICKS);
             }
-            if(plan!=Plan.FARM && plan!=Plan.HIGHLAND) for(int v=1;v<=14;v++) {
+            if(plan!=Plan.FARM && plan!=Plan.HIGHLAND && plan!=Plan.MINING) for(int v=1;v<=14;v++) {
                 int width=v>=12?5:1;
                 for(int u=-width;u<=width;u++) {
                     deck(u,v,SPRUCE_PLANKS);
@@ -146,6 +146,7 @@ final class Quay extends StructurePiece {
             put(-3,1,-1,BELL);
             put(3,1,-1,BARREL);
             switch(plan) {
+                case MINING -> mineYard();
                 case FARM, HIGHLAND -> yard();
                 case FISHING, TRADE, CITY, CAPITAL -> {
                     put(-6,1,-2,Fittings.NET_RACK.face(out));
@@ -156,6 +157,28 @@ final class Quay extends StructurePiece {
                 }
                 case LEGACY -> { }
             }
+        }
+        void mineYard() {
+            for(int u=-10;u<=10;u++) for(int v=1;v<=12;v++) {
+                footing(u,v,COBBLESTONE);
+                deck(u,v,Math.abs(u)<=1?DIRT_PATH:ANDESITE);
+            }
+            for(int v=2;v<=11;v++) {
+                put(-6,1,v,RAIL.defaultBlockState().setValue(RailBlock.SHAPE,
+                        out.getAxis()==Direction.Axis.X?RailShape.EAST_WEST:RailShape.NORTH_SOUTH));
+                if(v%4==0) for(int u=-9;u<=-8;u++) put(u,1,v,TUFF);
+            }
+            // Capped headframe. No shaft through terrain, no ore or loot injection.
+            for(int u:new int[]{4,8}) for(int v:new int[]{5,9}) for(int y=1;y<=6;y++)
+                put(u,y,v,STRIPPED_SPRUCE_LOG);
+            for(int u=3;u<=9;u++) for(int v=4;v<=10;v++) put(u,7,v,SPRUCE_PLANKS);
+            for(int u=4;u<=8;u++) put(u,6,7,DARK_OAK_PLANKS);
+            for(int y=2;y<=5;y++) put(6,y,7,CHAIN);
+            put(6,1,7,IRON_TRAPDOOR);
+            put(6,6,6,Fittings.WOODEN_GEAR.face(out.getOpposite()));
+            put(4,1,2,STONECUTTER);
+            put(6,1,2,BLAST_FURNACE.defaultBlockState().setValue(AbstractFurnaceBlock.FACING,out.getOpposite()));
+            put(8,1,2,GRINDSTONE);
         }
         void yard() {
             boolean farm=plan==Plan.FARM;

@@ -1,0 +1,58 @@
+package dev.xpotato.mc.strata;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+
+final class MineTimbers {
+    private static final TagKey<Block> ORES=TagKey.create(Registries.BLOCK,ResourceLocation.parse("c:ores"));
+    private static final ResourceLocation MINE=ResourceLocation.parse("minecraft:mineshaft");
+
+    static void decorate(WorldGenLevel w,ChunkAccess chunk,StructureManager manager) {
+        if(chunk.getAllReferences().isEmpty()) return;
+        var mine=w.registryAccess().registryOrThrow(Registries.STRUCTURE).get(MINE);
+        if(mine==null || chunk.getReferencesForStructure(mine).isEmpty()) return;
+        var pos=chunk.getPos();
+        for(var start:manager.startsForStructure(pos,s->s==mine)) for(var piece:start.getPieces()) {
+            var box=piece.getBoundingBox();
+            if(box.getYSpan()!=3 || Math.min(box.getXSpan(),box.getZSpan())!=3) continue;
+            if(mark(w,box,pos.getMinBlockX(),pos.getMinBlockZ())) return;
+        }
+    }
+
+    // Only mark an intact three-plank crossbeam. The search and write stay inside this chunk.
+    static boolean mark(WorldGenLevel w,BoundingBox box,int x0,int z0) {
+        boolean alongZ=box.getXSpan()==3;
+        Direction across=alongZ?Direction.EAST:Direction.SOUTH;
+        int mid=alongZ?box.minX()+1:box.minZ()+1;
+        int offset=mid-(alongZ?x0:z0);
+        if(offset<3 || offset>12) return false;
+        int base=alongZ?z0:x0;
+        int first=Math.max(base,alongZ?box.minZ():box.minX());
+        int last=Math.min(base+15,alongZ?box.maxZ():box.maxX());
+        for(int i=first;i<=last;i++) {
+            var beam=new BlockPos(alongZ?mid:i,box.maxY(),alongZ?i:mid);
+            if(!w.getBlockState(beam).is(Blocks.OAK_PLANKS)) continue;
+            var left=beam.relative(across,-1);
+            var right=beam.relative(across);
+            if(!w.getBlockState(left).is(Blocks.OAK_PLANKS) || !w.getBlockState(right).is(Blocks.OAK_PLANKS)
+                    || !w.getBlockState(left.below()).is(Blocks.OAK_FENCE)
+                    || !w.getBlockState(right.below()).is(Blocks.OAK_FENCE)) continue;
+            for(int side=-1;side<=1;side+=2) for(int r=2;r<=3;r++) for(int h=0;h<=2;h++) {
+                if(!w.getBlockState(beam.relative(across,side*r).below(h)).is(ORES)) continue;
+                return w.setBlock(beam,Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState()
+                        .setValue(RotatedPillarBlock.AXIS,across.getAxis()),2);
+            }
+        }
+        return false;
+    }
+}

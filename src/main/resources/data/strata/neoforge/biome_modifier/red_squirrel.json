@@ -1,7 +1,8 @@
 {
   "type": "neoforge:add_spawns",
   "biomes": [
-    "strata:autumn_woods"
+    "strata:autumn_woods",
+    "strata:montane_forest"
   ],
   "spawners": [
     {

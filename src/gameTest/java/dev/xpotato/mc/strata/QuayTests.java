@@ -27,7 +27,7 @@ public final class QuayTests {
         boolean large=q.plan==Quay.Plan.CAPITAL;
         boolean city=large || q.plan==Quay.Plan.CITY;
         int residents=large?21:city?5:3;
-        boolean yard=q.plan==Quay.Plan.HIGHLAND || q.plan==Quay.Plan.FARM;
+        boolean yard=q.plan==Quay.Plan.MINING || q.plan==Quay.Plan.HIGHLAND || q.plan==Quay.Plan.FARM;
         var box=q.getBoundingBox();
         var area=AABB.of(box);
         var positions=BlockPos.betweenClosed(box.minX(),box.minY(),box.minZ(),box.maxX(),box.maxY(),box.maxZ());
@@ -50,6 +50,10 @@ public final class QuayTests {
                     && w.isEmptyBlock(q.at(0,1,v)) && w.isEmptyBlock(q.at(0,2,v)),"street "+v);
             if(q.plan==Quay.Plan.FARM) h.assertTrue(w.getBlockState(q.at(6,6,9)).is(Fittings.WIND_SAIL.block.get()),"wind sails");
             if(q.plan==Quay.Plan.HIGHLAND) h.assertTrue(w.getBlockState(q.at(6,1,7)).is(Fittings.MILL_WHEEL.block.get()),"wheel");
+            if(q.plan==Quay.Plan.MINING) {
+                h.assertTrue(w.getBlockState(q.at(-6,1,6)).is(Blocks.RAIL),"mine tram");
+                h.assertTrue(w.getBlockState(q.at(6,1,7)).is(Blocks.IRON_TRAPDOOR),"shaft cap");
+            }
             if(large) {
                 h.assertTrue(w.getBlockState(q.at(31,2,24)).is(Blocks.LANTERN),"outer light");
                 h.assertTrue(w.getBlockState(q.at(27,1,-9)).is(Blocks.DARK_OAK_PLANKS),"keel");
