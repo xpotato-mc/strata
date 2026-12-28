@@ -31,6 +31,14 @@ for rock in ("skarn","bedded_limestone","volcanic_breccia"):
     assert "strata:"+rock in data("data/minecraft/tags/block/stone_ore_replaceables")["values"]
     assert data(prefix+"loot_table/blocks/"+rock)["pools"][0]["entries"][0]["name"]=="strata:"+rock
     assert all(lang["block.strata."+rock] for lang in langs)
+texture("block/spring_sinter")
+assert "strata:spring_sinter" in data("data/minecraft/tags/block/mineable/pickaxe")["values"]
+assert "strata:spring_sinter" not in data("data/minecraft/tags/block/stone_ore_replaceables")["values"]
+assert data(prefix+"loot_table/blocks/spring_sinter")["pools"][0]["entries"][0]["name"]=="strata:spring_sinter"
+assert data(assets+"blockstates/spring_sinter")["variants"][""]["model"]=="strata:block/spring_sinter"
+assert data(assets+"models/item/spring_sinter")["parent"]=="strata:block/spring_sinter"
+assert data(assets+"models/block/spring_sinter")["textures"]["all"]=="strata:block/spring_sinter"
+assert all(lang["block.strata.spring_sinter"] for lang in langs)
 for site in ("village_taiga","trail_ruins","mineshaft"):
     tag=data("data/minecraft/tags/worldgen/biome/has_structure/"+site)
     assert tag == {"replace":False,"values":["strata:montane_forest"]}
@@ -52,6 +60,9 @@ for tree in families:
         assert data(assets+"models/item/"+name)
         assert data(prefix+"loot_table/blocks/"+name)["pools"][0]["entries"][0]["name"]=="strata:"+name
         state=data(assets+"blockstates/"+name)
+        counts={"button":24,"pressure_plate":2,"mosaic":1,"mosaic_slab":3,"mosaic_stairs":40,"wood":3,"stripped_wood":3}
+        if part in counts:
+            assert len(state["variants"])==counts[part]
         models=state["variants"].values() if "variants" in state else [v["apply"] for v in state["multipart"]]
         for model in models:
             assert data(assets+"models/"+model["model"].split(":")[1])

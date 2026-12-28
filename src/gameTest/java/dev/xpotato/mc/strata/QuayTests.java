@@ -55,6 +55,11 @@ public final class QuayTests {
         int residents=large?21:city?5:3;
         boolean yard=miningCity || q.plan==Quay.Plan.MINING || q.plan==Quay.Plan.HIGHLAND || q.plan==Quay.Plan.FARM;
         var box=q.getBoundingBox();
+        if(miningCity) for(var dir:Direction.Plane.HORIZONTAL) {
+            var cityPiece=new Quay(q.origin,dir,q.plan,true);
+            for(int u:new int[]{-22,22}) for(int v:new int[]{-20,12}) for(int y:new int[]{-18,8})
+                h.assertTrue(cityPiece.getBoundingBox().isInside(cityPiece.at(u,y,v)),"mine wings in bounds");
+        }
         var area=AABB.of(box);
         var positions=BlockPos.betweenClosed(box.minX(),box.minY(),box.minZ(),box.maxX(),box.maxY(),box.maxZ());
         for(var p:positions) h.assertTrue(w.isEmptyBlock(p),"quay fixture occupied");

@@ -10,7 +10,7 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
-// One bounded rock survey per selected chunk. No ore, loot, fluid sources or block entities.
+// One bounded rock survey per selected chunk. No ore, loot or block entities. Water sources require a sealed floor.
 final class Underground extends Feature<NoneFeatureConfiguration> {
     Underground() { super(NoneFeatureConfiguration.CODEC); }
     static boolean host(BlockState b) {

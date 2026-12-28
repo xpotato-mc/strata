@@ -21,7 +21,7 @@ final class Prospect {
             if(y>=68 && y<=192 && patch(w,new BlockPos(x,y,z))) return;
         }
     }
-    private static boolean bare(WorldGenLevel w,BlockPos p) {
+    static boolean bare(WorldGenLevel w,BlockPos p) {
         var b=w.getBlockState(p);
         return (b.is(Blocks.STONE)||b.is(Blocks.GRASS_BLOCK)||b.is(Blocks.DIRT))
                 && w.getBlockState(p.above()).isAir() && w.ensureCanWrite(p);

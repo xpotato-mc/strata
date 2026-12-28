@@ -151,6 +151,8 @@ public final class RegionTests {
             h.assertTrue(Springs.pool(w,spring) && w.getBlockState(spring.below()).is(Strata.SINTER.get())
                     && w.getBlockState(spring.east(2)).is(Blocks.WATER)
                     && w.getBlockState(spring.east(3)).is(Blocks.SMOOTH_BASALT),"thermal bowl");
+            for(int x=-3;x<=3;x++) for(int z=-3;z<=3;z++) if(x*x+z*z<=10)
+                h.assertTrue(!Prospect.bare(w,spring.offset(x,0,z)),"outcrop must preserve spring rim");
             for(int i=0;i<=4;i++) w.setBlock(p.above(i),Blocks.WATER.defaultBlockState(),2);
             w.setBlock(p.below(),Blocks.GRAVEL.defaultBlockState(),2);
             h.assertTrue(Underground.chimney(w,p) && w.getBlockState(p.above(4)).is(Blocks.WATER),"vent");
