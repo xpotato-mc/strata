@@ -5,7 +5,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import static dev.xpotato.mc.strata.Landform.*;
 
 final class CataractTests {
-    static void check(GameTestHelper h,Continents g,Continents old,RandomState state) {
+    static void check(GameTestHelper h,Continents g,Continents old,Continents previousGorge,RandomState state) {
         var sampler=state.sampler();
         int sites=0,edges=0,eligible=0,attempts=0,carved=0;
         var gorge=Region.key("mist_gorge");
@@ -69,7 +69,8 @@ final class CataractTests {
                     attempts++;
                     var pos=m.at();
                     var chunk=TerrainProbe.run(h,g,state,pos.getX(),pos.getZ(),Kind.GORGE);
-                    if(Grotto.generate(chunk,site)) {
+                    h.assertTrue(!previousGorge.groundwater(chunk,state,true) && !g.groundwater(chunk,state,false),"legacy or disabled grotto");
+                    if(g.groundwater(chunk,state,true)) {
                         carved++;
                         for(int v=0;v<10;v++) h.assertTrue(chunk.getBlockState(m.column(v,0)).is(net.minecraft.world.level.block.Blocks.WATER),"connected gallery");
                         h.assertTrue(chunk.getBlockState(m.column(7,0).below(2)).is(net.minecraft.world.level.block.Blocks.WATER),"deep pool");

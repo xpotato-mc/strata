@@ -96,7 +96,7 @@ jobs:
           jar tf build/libs/strata-neoforge-*.jar > entries.txt
           grep -Fx META-INF/accesstransformer.cfg entries.txt
           grep -Fx data/strata/worldgen/world_preset/continents.json entries.txt
-          if grep -E 'dev/xpotato/atlas/|viewer.html|TerrainProbe|TerrainTests|ReliefSurvey|CascadeSites|CataractTests|TerrainSurvey|FloraTests|RegionalTreeTests|FieldCamera|ChannelReach' entries.txt; then exit 1; fi
+          if grep -E 'dev/xpotato/atlas/|viewer.html|TerrainProbe|TerrainTests|ReliefSurvey|CascadeSites|GrottoTests|CataractTests|TerrainSurvey|FloraTests|RegionalTreeTests|FieldCamera|ChannelReach' entries.txt; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: strata-atlas

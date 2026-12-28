@@ -95,7 +95,8 @@ public final class TerrainTests {
         h.assertTrue(foundForest,"montane surface");
         HarbourTests.check(h,(Continents)generator,state);
         ShelfTests.check(h,(Continents)generator,state);
-        CataractTests.check(h,(Continents)generator,previousRelief,state);
+        GrottoTests.check(h);
+        CataractTests.check(h,(Continents)generator,previousRelief,previousGorge,state);
         TerrainProbe.contacts(h,state);
         TerrainProbe.outlets(h,state);
         TerrainProbe.routing(h,state);

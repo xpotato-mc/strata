@@ -135,13 +135,16 @@ final class Continents extends NoiseBasedChunkGenerator {
             MarineSites.filter(this,registries,state.randomState(),chunk);
     }
 
+    boolean groundwater(ChunkAccess chunk,RandomState state,boolean enabled) {
+        if(layout<18 || !enabled || !chunk.getAllReferences().isEmpty()) return false;
+        var pos=chunk.getPos();
+        var site=Cataract.at(state.sampler(),pos.getMinBlockX()+8,pos.getMinBlockZ()+8);
+        return site!=null && Grotto.generate(chunk,site);
+    }
+
     @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel w,ChunkAccess chunk,StructureManager structures) {
         super.applyBiomeDecoration(w,chunk,structures);
-        if(layout>=18 && RiverNavigation.groundwater() && chunk.getAllReferences().isEmpty()) {
-            var pos=chunk.getPos();
-            var site=Cataract.at(w.getLevel().getChunkSource().randomState().sampler(),pos.getMinBlockX()+8,pos.getMinBlockZ()+8);
-            if(site!=null) Grotto.generate(chunk,site);
-        }
+        if(layout>=18) groundwater(chunk,w.getLevel().getChunkSource().randomState(),RiverNavigation.groundwater());
         if(layout>=14 && RiverNavigation.SPRINGS.get() && chunk.getAllReferences().isEmpty())
             Springs.surface(w,chunk.getPos());
         if(layout>=13 && RiverNavigation.outcrops() && chunk.getAllReferences().isEmpty())
