@@ -85,7 +85,7 @@ export function forests({pixels,json,ns,a,d,base,hash}) {
    json(d+"worldgen/configured_feature/"+id,tree);
  }
  json(d+"tags/worldgen/biome/regional_trees",{values:[
-  "#minecraft:is_forest","#minecraft:is_taiga","#strata:savanna_flora","#minecraft:is_jungle",
+  "#strata:riparian","#strata:forest_margin","#minecraft:is_forest","#minecraft:is_taiga","#strata:savanna_flora","#minecraft:is_jungle",
   "minecraft:meadow","minecraft:grove","minecraft:windswept_forest","minecraft:cherry_grove"
  ]});
  json(d+"worldgen/configured_feature/regional_trees",{type:ns+"regional_trees",config:{}});

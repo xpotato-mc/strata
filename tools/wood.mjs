@@ -120,3 +120,11 @@ for(const [tag,suffix] of [["logs_that_burn","_log"],["planks","_planks"],["leav
 for(const type of ["block","item"])json("data/c/tags/"+type+"/logs/ubame_oak",{values:[ns+log]});
 json(d+"recipe/"+plank,{type:"minecraft:crafting_shapeless",ingredients:[{item:ns+log}],result:{id:ns+plank,count:4}});
 json("data/neoforge/data_maps/item/compostables",{values:{...wild.compost,...woods.compost,"strata:acorn":{chance:0.3}}});
+for (const [name,list] of Object.entries({
+  riparian:["river","frozen_river","swamp"],
+  forest_margin:["plains","sunflower_plains","snowy_plains"],
+  rocky_ground:["stony_peaks","stony_shore","windswept_hills","windswept_gravelly_hills","windswept_forest","meadow","grove"]
+}))json(d+"tags/worldgen/biome/"+name,{values:list.map(b=>"minecraft:"+b)});
+json(d+"worldgen/configured_feature/surface_rocks",{type:"strata:surface_rocks",config:{}});
+json(d+"worldgen/placed_feature/surface_rocks",{feature:"strata:surface_rocks",placement:[{type:"minecraft:rarity_filter",chance:3}]});
+json(d+"neoforge/biome_modifier/surface_rocks",{type:"neoforge:add_features",biomes:"#strata:rocky_ground",features:"strata:surface_rocks",step:"local_modifications"});

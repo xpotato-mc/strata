@@ -37,7 +37,7 @@ final class CoastTests {
         int contacts=0;
         for(int k=0;k<1024;k++) {
             int a=(k*53%1024-512)*32,b=(k*237%1024-512)*32;
-            var grid=new Landform(state.sampler(),a,b,5);
+            var grid=new Landform(state.sampler(),a,b,gen.layout);
             for(int j=0;j<256;j+=5) {
                 int x=j&15,z=j>>4;
                 var p=network(single(state.sampler(),a+x,b+z));

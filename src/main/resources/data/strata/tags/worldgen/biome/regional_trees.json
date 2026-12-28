@@ -1,5 +1,7 @@
 {
   "values": [
+    "#strata:riparian",
+    "#strata:forest_margin",
     "#minecraft:is_forest",
     "#minecraft:is_taiga",
     "#strata:savanna_flora",

@@ -29,6 +29,7 @@ final class RegionalTrees extends Feature<NoneFeatureConfiguration> {
         final String id=name().toLowerCase(Locale.ROOT);
         final ResourceKey<ConfiguredFeature<?,?>> key=ResourceKey.create(Registries.CONFIGURED_FEATURE,
                 ResourceLocation.parse("strata:"+id));
+        final ResourceLocation young=ResourceLocation.parse("strata:young_"+id);
         final ResourceLocation wild=ResourceLocation.parse("strata:wild_"+id);
     }
     record Wood(Supplier<? extends Block> log,Supplier<? extends Block> planks,
@@ -49,6 +50,7 @@ final class RegionalTrees extends Feature<NoneFeatureConfiguration> {
             items.registerSimpleBlockItem(t.id+"_sapling",wood.sapling);
         }
         var features=DeferredRegister.create(Registries.FEATURE,"strata");
+        features.register("surface_rocks",SurfaceRocks::new);
         features.register("regional_trees",RegionalTrees::new);
         features.register(bus);
     }
@@ -59,7 +61,7 @@ final class RegionalTrees extends Feature<NoneFeatureConfiguration> {
     static final TagKey<Biome> HABITAT=tag("regional_trees");
     private static final TagKey<Biome> TROPICS=tag("tropical_flora"),SAVANNA=tag("savanna_flora");
     static Tree choose(Holder<Biome> biome,int height,boolean wet,int roll) {
-        if(!biome.is(HABITAT) || height<0 || height>=88) return null;
+        if(!biome.is(HABITAT) || height<0 || height>=Ecotones.line(biome)) return null;
         if(biome.is(SAVANNA)) return roll<5?Tree.UMBRELLA_THORN:Tree.EUCALYPTUS;
         if(biome.is(TROPICS)) return Tree.KAPOK;
         if(biome.value().getBaseTemperature()<=.30f || height>=56)
@@ -101,13 +103,17 @@ final class RegionalTrees extends Feature<NoneFeatureConfiguration> {
         if(!world.getBlockState(p.below()).is(BlockTags.DIRT) || !world.getFluidState(p).isEmpty()
                 || !world.getBlockState(p).canBeReplaced() || !world.ensureCanWrite(p)) return false;
         int height=p.getY()-ctx.chunkGenerator().getSeaLevel();
-        if(height<0 || height>=88) return false;
+        double chance=Ecotones.canopyChance(b,height);
+        if(height<0 || chance<=0 || (chance<1 && rng.nextDouble()>=chance)) return false;
         boolean wet=WildPlants.waterside(world,p.below());
+        boolean margin=b.is(Ecotones.OPEN);
+        if(!Ecotones.eligible(b,wet,shade || (margin && !wet && Ecotones.nearbyCrown(world,p)))) return false;
+        boolean low=(margin && !wet) || chance<.5;
         var t=choose(b,height,wet,ForestFloor.standRoll(world.getSeed(),x,z,rng.nextInt(32)));
         if(t==null) return false;
         boolean changed=false;
         if(!shade) {
-            if(RiverNavigation.fallenLogs() && rng.nextInt(12)==0) {
+            if(!low && RiverNavigation.fallenLogs() && rng.nextInt(12)==0) {
                 var direction=ForestFloor.direction(rng.nextInt(4));
                 int length=2+rng.nextInt(3);
                 changed=ForestFloor.fall(world,p,WOODS.get(t).log().get(),direction,length);
@@ -118,7 +124,7 @@ final class RegionalTrees extends Feature<NoneFeatureConfiguration> {
                 }
             }
             if(!changed) {
-                var feature=world.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).get(t.wild);
+                var feature=world.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).get(low?t.young:t.wild);
                 changed=feature!=null && feature.place(world,ctx.chunkGenerator(),rng,p);
             }
         }

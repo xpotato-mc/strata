@@ -23,11 +23,14 @@ public final class TerrainTests {
         var presets=reg.registryOrThrow(Registries.WORLD_PRESET);
         var preset=presets.get(ResourceLocation.parse("strata:continents"));
         var generator=preset.overworld().orElseThrow().generator();
-        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==5 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
+        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==6 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
         h.assertTrue(!(presets.get(WorldPresets.NORMAL).overworld().orElseThrow().generator() instanceof Continents),"normal isolation");
         var ops=reg.createSerializationContext(JsonOps.INSTANCE);
         JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,generator).getOrThrow();
         h.assertTrue(ChunkGenerator.CODEC.parse(ops,json).getOrThrow() instanceof Continents,"reload");
+        json.getAsJsonObject().addProperty("layout",5);
+        var coast=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
+        h.assertTrue(coast.layout==5,"preserve coast layout");
         json.getAsJsonObject().addProperty("layout",4);
         var inland=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
         h.assertTrue(inland.layout==4,"keep river erosion layout");
@@ -44,6 +47,7 @@ public final class TerrainTests {
         TerrainProbe.outlets(h,state);
         TerrainProbe.routing(h,state);
         ErosionTests.check(h,inland,previous,state);
+        CoastTests.check(h,coast,inland,state);
         CoastTests.check(h,(Continents)generator,inland,state);
         h.assertTrue(generator.getTypeNameForDataFixer().orElseThrow().location().equals(ResourceLocation.parse("strata:continents")),"Core selector");
         var sampler=state.sampler();

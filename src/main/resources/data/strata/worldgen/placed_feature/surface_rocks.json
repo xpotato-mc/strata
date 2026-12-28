@@ -1,0 +1,9 @@
+{
+  "feature": "strata:surface_rocks",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 3
+    }
+  ]
+}

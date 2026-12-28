@@ -122,10 +122,10 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
         float t=b.getBaseTemperature();
         Species result;
         if(aboveSea>151) return null;
-        if((aboveSea>=88 && (t<=.8f || biome.is(ALPINE))) || (aboveSea>=48 && t<.2f)) {
+        if(aboveSea>=Ecotones.line(biome) && (t<=.8f || biome.is(ALPINE))) {
             if(shade) return null;
             result=Species.KOMAKUSA;
-        } else if(aboveSea<=5 && biome.is(COAST)) {
+        } else if(aboveSea<=9 && biome.is(COAST)) {
             result=t<.55f || soil==Soil.SCREE?Species.SEA_THRIFT:Species.BEACH_MORNING_GLORY;
         } else if(wet || biome.is(MARSH)) {
             if(t<=.30f) result=Species.COTTONGRASS;
@@ -180,7 +180,23 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
                 var floor=p.below();
                 var soil=soil(world.getBlockState(floor));
                 if(soil==Soil.OTHER || !world.getBlockState(p).isAir()) continue;
-                var species=choose(world.getBiome(p),floor.getY()-sea,soil,waterside(world,floor),shade);
+                var b=world.getBiome(p);
+                int h=floor.getY()-sea;
+                boolean wet=waterside(world,floor);
+                var species=choose(b,h,soil,wet,shade);
+                if(!shade && b.is(HABITAT)) {
+                    if(h>=0 && h<=9 && soil==Soil.SAND && !b.is(COAST)
+                            && ctx.chunkGenerator() instanceof Continents gen && gen.layout>=6
+                            && b.value().hasPrecipitation() && !b.is(GRASSLAND) && !b.is(TROPICAL)) {
+                        species=b.value().getBaseTemperature()<.55f?Species.SEA_THRIFT:Species.BEACH_MORNING_GLORY;
+                    } else if(species==Species.YARROW && b.is(Ecotones.OPEN) && (roll&1)==0
+                            && Ecotones.nearbyCrown(world,p)) {
+                        species=Species.WOOD_VIOLET;
+                    } else if(species==Species.KOMAKUSA && soil==Soil.EARTH && (roll&3)==0) {
+                        changed|=ForestFloor.cover(world,p,Blocks.SHORT_GRASS);
+                        continue;
+                    }
+                }
                 if(species!=null) changed|=plant(world,p,patch(species,world.getSeed(),x0+cx,z0+cz,roll));
             }
         }

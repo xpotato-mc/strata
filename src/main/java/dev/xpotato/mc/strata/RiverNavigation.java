@@ -36,6 +36,8 @@ final class RiverNavigation {
     static boolean understory() { return FLOOR.get(); }
     private static final ModConfigSpec.BooleanValue LITTER=CONFIG.comment("Mix leaf litter into regional ground cover.").define("generateLeafLitter",true);
     static boolean litter() { return LITTER.get(); }
+    private static final ModConfigSpec.BooleanValue ROCKS=CONFIG.comment("Place small surface rocks on exposed natural slopes and shores.").define("generateSurfaceRocks",true);
+    static boolean rocks() { return ROCKS.get(); }
 
     static void register(ModContainer mod) {
         mod.registerConfig(ModConfig.Type.SERVER,CONFIG.build(),"strata-server.toml");

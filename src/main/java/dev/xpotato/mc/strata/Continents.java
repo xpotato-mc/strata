@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,5).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,6).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -54,7 +54,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         int sea=getSeaLevel()-1;
         var s=layout>=4?Erosion.shape(p,ground,sea,null,state.sampler(),x,z)
                 :Landform.shape(p,ground,sea,layout>=2);
-        return layout>=5?Coasts.apply(p,s,sea):s;
+        return layout>=5?Coasts.profile(p,s,sea,x,z,layout>=6):s;
     }
     @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {
         int original=super.getBaseHeight(x,z,type,world,state);

@@ -5,6 +5,17 @@ import static dev.xpotato.mc.strata.Erosion.Form;
 
 /** Layout 5. All heights depend only on the existing lattice and original ground. */
 final class Coasts {
+    // Layout 6 adds low wind ridges on the dry part of sandy shores only.
+    static Shape profile(Point p,Shape base,int sea,int x,int z,boolean dunes) {
+        Shape s=apply(p,base,sea);
+        if(!dunes || s.form()!=Form.BEACH || s.floor()<=sea || p.erosion()>=.28) return s;
+        double band=ramp(.11,.19,-p.coast())*ramp(.40,.30,-p.coast());
+        double crest=.5+.5*Math.cos(.22*x+.081*z+2*Math.sin(.046*z)+p.valley()*9);
+        double dry=ramp(0,2,s.floor()-sea)*ramp(.28,.08,p.erosion());
+        int lift=(int)Math.round(3*band*dry*crest*crest);
+        return lift==0?s:shore(s.floor()+lift,Form.BEACH);
+    }
+
     static Shape apply(Point p,Shape s,int sea) {
         double offshore=-p.coast();
         if(s.kind()==Kind.SEA) {

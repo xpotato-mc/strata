@@ -4,7 +4,7 @@
       "type": "minecraft:overworld",
       "generator": {
         "type": "strata:continents",
-        "layout": 5,
+        "layout": 6,
         "biome_source": {"type":"minecraft:multi_noise","preset":"minecraft:overworld"},
         "settings":"minecraft:large_biomes"
       }

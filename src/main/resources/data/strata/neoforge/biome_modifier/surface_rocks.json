@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#strata:rocky_ground",
+  "features": "strata:surface_rocks",
+  "step": "local_modifications"
+}
