@@ -25,6 +25,22 @@ final class HarbourTests {
                 h.assertTrue(copy.getBoundingBox().isInside(p) && copy.at(u,8,v).equals(p),"rotated footprint");
             }
         }
+        var hamlet=reg.registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.parse("strata:hamlet"));
+        boolean found=false;
+        for(int i=0;i<512 && !found;i++) {
+            var pos=new ChunkPos((i*113%1021)-512,(i*83%1021)-512);
+            var village=hamlet.generate(reg,gen,gen.getBiomeSource(),state,w.getStructureManager(),42L,
+                    pos,0,w,b->hamlet.biomes().contains(b));
+            if(village.isValid()) {
+                var q=(Quay)village.getPieces().getFirst();
+                var p=q.origin;
+                h.assertTrue(q.plan==(p.getY()>=92?Quay.Plan.HIGHLAND:Quay.Plan.FARM),"settlement altitude");
+                h.assertTrue(hamlet.biomes().contains(gen.getBiomeSource().getNoiseBiome(
+                        p.getX()>>2,p.getY()>>2,p.getZ()>>2,state.sampler())),"site biome");
+                found=true;
+            }
+        }
+        h.assertTrue(found,"inland village site");
         var structure=reg.registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.parse("strata:harbour"));
         var src=(TropicalShelf)gen.getBiomeSource();
         var waters=src.inland.orElseThrow();

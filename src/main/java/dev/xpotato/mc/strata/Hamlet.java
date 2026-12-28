@@ -15,16 +15,18 @@ final class Hamlet extends Structure {
         var center=c.chunkPos().getMiddleBlockPosition(0);
         double coast=Landform.single(c.randomState().sampler(),center.getX(),center.getZ()).coast();
         if(coast<.015) return Optional.empty();
-        var biome=g.getBiomeSource().getNoiseBiome(center.getX()>>2,16,center.getZ()>>2,c.randomState().sampler());
-        if(!c.validBiome().test(biome)) return Optional.empty();
         int y=g.getBaseHeight(center.getX(),center.getZ(),Heightmap.Types.OCEAN_FLOOR_WG,c.heightAccessor(),c.randomState())-1;
         if(y<g.getSeaLevel()+2 || y>150) return Optional.empty();
+        var biome=g.getBiomeSource().getNoiseBiome(center.getX()>>2,y>>2,center.getZ()>>2,c.randomState().sampler());
+        if(!c.validBiome().test(biome) || y+1!=g.getBaseHeight(center.getX(),center.getZ(),
+                Heightmap.Types.WORLD_SURFACE_WG,c.heightAccessor(),c.randomState())) return Optional.empty();
         var plan=y>=92?Quay.Plan.HIGHLAND:Quay.Plan.FARM;
         var d=Direction.from2DDataValue(c.random().nextInt(4));
         for(int v=-19;v<=13;v+=8) for(int u=-10;u<=10;u+=10) {
             var p=center.relative(d,v).relative(d.getClockWise(),u);
             int bed=g.getBaseHeight(p.getX(),p.getZ(),Heightmap.Types.OCEAN_FLOOR_WG,c.heightAccessor(),c.randomState());
-            if(Math.abs(bed-1-y)>3 || bed<=g.getSeaLevel() || g.waterProfile(c.randomState(),p.getX(),p.getZ(),bed-1).channel())
+            if(Math.abs(bed-1-y)>3 || bed<=g.getSeaLevel()) return Optional.empty();
+            if(bed!=g.getBaseHeight(p.getX(),p.getZ(),Heightmap.Types.WORLD_SURFACE_WG,c.heightAccessor(),c.randomState()))
                 return Optional.empty();
         }
         var origin=center.atY(y);
