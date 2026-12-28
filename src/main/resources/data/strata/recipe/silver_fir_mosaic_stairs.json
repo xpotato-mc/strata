@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W  ",
+    "WW ",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:silver_fir_mosaic"
+    }
+  },
+  "result": {
+    "id": "strata:silver_fir_mosaic_stairs",
+    "count": 4
+  }
+}

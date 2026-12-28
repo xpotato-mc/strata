@@ -125,7 +125,7 @@ for(const [tag,suffix] of [["logs_that_burn","_log"],["planks","_planks"],["leav
   for(const type of tag.includes("/")?["block"]:["block","item"])
     json("data/minecraft/tags/"+type+"/"+tag,{values:[...(tag==="mineable/axe"?join.axe:tag==="logs_that_burn"?join.logs:[]),...(tag==="mineable/axe"?["strata:net_rack","strata:wooden_gear","strata:mill_wheel","strata:wind_sail"]:[]),...all.flatMap(t=>tag==="mineable/axe"?[ns+t+suffix,ns+t+"_planks"]:[ns+t+suffix])]});
 }
-for(const type of ["block","item"])json("data/c/tags/"+type+"/logs/ubame_oak",{values:[ns+log]});
+for(const type of ["block","item"])json("data/c/tags/"+type+"/logs/ubame_oak",{values:[ns+log,ns+"stripped_"+log,ns+id+"_wood",ns+"stripped_"+id+"_wood"]});
 json(d+"recipe/"+plank,{type:"minecraft:crafting_shapeless",ingredients:[{item:ns+log}],result:{id:ns+plank,count:4}});
 json("data/neoforge/data_maps/item/compostables",{values:{...wild.compost,...woods.compost,"strata:acorn":{chance:0.3}}});
 for (const [name,list] of Object.entries({

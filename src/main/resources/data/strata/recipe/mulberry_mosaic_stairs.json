@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W  ",
+    "WW ",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:mulberry_mosaic"
+    }
+  },
+  "result": {
+    "id": "strata:mulberry_mosaic_stairs",
+    "count": 4
+  }
+}

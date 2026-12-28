@@ -1,5 +1,8 @@
 {
   "values": [
-    "strata:red_pine_log"
+    "strata:red_pine_log",
+    "strata:stripped_red_pine_log",
+    "strata:red_pine_wood",
+    "strata:stripped_red_pine_wood"
   ]
 }

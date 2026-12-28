@@ -23,9 +23,19 @@ public final class RegionTests {
                     && Hamlet.plan(8,103,true,.3)==Quay.Plan.HIGHLAND && Hamlet.plan(9,76,true,.5)==Quay.Plan.FARM,"mining sites");
             h.assertTrue(Joinery.sets.size()==14,"building families");
             for(var set:Joinery.sets.values()) {
-                h.assertTrue(set.size()==7,"building shapes");
-                for(var e:set.entrySet()) h.assertTrue(VillageWood.shape(e.getValue().get())==e.getKey()
+                h.assertTrue(set.size()==14,"building shapes");
+                for(var e:set.entrySet()) h.assertTrue((e.getKey().ordinal()>Joinery.Shape.STRIPPED.ordinal() || VillageWood.shape(e.getValue().get())==e.getKey())
                         && e.getValue().get().asItem()!=net.minecraft.world.item.Items.AIR,"building item "+e.getKey());
+            }
+            for(var set:Joinery.sets.values()) {
+                var axisKey=net.minecraft.world.level.block.RotatedPillarBlock.AXIS;
+                var wood=set.get(Joinery.Shape.WOOD).get().defaultBlockState().setValue(axisKey,Direction.Axis.X);
+                var bare=Joinery.strip(wood);
+                h.assertTrue(bare.is(set.get(Joinery.Shape.STRIPPED_WOOD).get()) && bare.getValue(axisKey)==Direction.Axis.X,"wood strip");
+                for(var part:set.values()) h.assertTrue(w.getRecipeManager().byKey(
+                    net.minecraft.resources.ResourceLocation.parse("strata:"+
+                     net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(part.get()).getPath()+
+                     (part==set.get(Joinery.Shape.STRIPPED)?"_planks":""))).isPresent(),"recipe "+part.get());
             }
             var stairs=Blocks.OAK_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING,Direction.WEST);
             var replacement=Joinery.sets.get("sugi").get(Joinery.Shape.STAIRS).get().withPropertiesOf(stairs);

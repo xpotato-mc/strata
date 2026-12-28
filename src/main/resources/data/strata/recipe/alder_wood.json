@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WW",
+    "WW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:alder_log"
+    }
+  },
+  "result": {
+    "id": "strata:alder_wood",
+    "count": 3
+  }
+}

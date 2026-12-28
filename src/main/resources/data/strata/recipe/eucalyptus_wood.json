@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WW",
+    "WW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:eucalyptus_log"
+    }
+  },
+  "result": {
+    "id": "strata:eucalyptus_wood",
+    "count": 3
+  }
+}

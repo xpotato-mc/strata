@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "strata:block/mulberry_mosaic_slab"
+    },
+    "type=top": {
+      "model": "strata:block/mulberry_mosaic_slab_top"
+    },
+    "type=double": {
+      "model": "strata:block/mulberry_mosaic"
+    }
+  }
+}

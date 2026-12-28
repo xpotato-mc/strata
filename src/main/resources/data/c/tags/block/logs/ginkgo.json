@@ -1,5 +1,8 @@
 {
   "values": [
-    "strata:ginkgo_log"
+    "strata:ginkgo_log",
+    "strata:stripped_ginkgo_log",
+    "strata:ginkgo_wood",
+    "strata:stripped_ginkgo_wood"
   ]
 }

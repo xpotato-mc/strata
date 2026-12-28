@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "strata:block/ginkgo_mosaic",
+    "top": "strata:block/ginkgo_mosaic",
+    "side": "strata:block/ginkgo_mosaic"
+  }
+}

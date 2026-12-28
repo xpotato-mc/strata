@@ -16,8 +16,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 final class Joinery {
     enum Shape {
-        STAIRS, SLAB, FENCE, FENCE_GATE, DOOR, TRAPDOOR, STRIPPED;
+        STAIRS, SLAB, FENCE, FENCE_GATE, DOOR, TRAPDOOR, STRIPPED,
+        WOOD, STRIPPED_WOOD, BUTTON, PRESSURE_PLATE, MOSAIC, MOSAIC_STAIRS, MOSAIC_SLAB;
         String id(String tree) {
+            if(this==STRIPPED_WOOD) return "stripped_"+tree+"_wood";
             return this==STRIPPED?"stripped_"+tree+"_log":tree+"_"+name().toLowerCase(Locale.ROOT);
         }
         Block create(Block planks) {
@@ -28,6 +30,13 @@ final class Joinery {
                 case FENCE_GATE -> new FenceGateBlock(WoodType.OAK,copy(Blocks.OAK_FENCE_GATE));
                 case DOOR -> new DoorBlock(BlockSetType.OAK,copy(Blocks.OAK_DOOR)) {};
                 case TRAPDOOR -> new TrapDoorBlock(BlockSetType.OAK,copy(Blocks.OAK_TRAPDOOR)) {};
+                case WOOD -> new RotatedPillarBlock(copy(Blocks.OAK_WOOD));
+                case STRIPPED_WOOD -> new RotatedPillarBlock(copy(Blocks.STRIPPED_OAK_WOOD));
+                case BUTTON -> new ButtonBlock(BlockSetType.OAK,30,copy(Blocks.OAK_BUTTON)) {};
+                case PRESSURE_PLATE -> new PressurePlateBlock(BlockSetType.OAK,copy(Blocks.OAK_PRESSURE_PLATE)) {};
+                case MOSAIC -> new Block(copy(Blocks.OAK_PLANKS));
+                case MOSAIC_STAIRS -> new StairBlock(planks.defaultBlockState(),copy(Blocks.OAK_STAIRS)) {};
+                case MOSAIC_SLAB -> new SlabBlock(copy(Blocks.OAK_SLAB));
                 case STRIPPED -> new RotatedPillarBlock(copy(Blocks.STRIPPED_OAK_LOG));
             };
         }
@@ -44,8 +53,8 @@ final class Joinery {
         event.enqueueWork(()->{
             var fire=(FireBlock)Blocks.FIRE;
             for(var parts:sets.values()) {
-                fire.setFlammable(parts.get(Shape.STRIPPED).get(),5,5);
-                for(var s:List.of(Shape.STAIRS,Shape.SLAB,Shape.FENCE,Shape.FENCE_GATE))
+                for(var s:List.of(Shape.STRIPPED,Shape.WOOD,Shape.STRIPPED_WOOD)) fire.setFlammable(parts.get(s).get(),5,5);
+                for(var s:List.of(Shape.STAIRS,Shape.SLAB,Shape.FENCE,Shape.FENCE_GATE,Shape.MOSAIC,Shape.MOSAIC_STAIRS,Shape.MOSAIC_SLAB))
                     fire.setFlammable(parts.get(s).get(),5,20);
             }
         });
@@ -57,7 +66,8 @@ final class Joinery {
         for(var s:Shape.values()) {
             String id=s.id(tree);
             Supplier<Block> block=blocks.register(id,()->{
-                var b=s.create(boards.get());
+                var b=s.create(s==Shape.MOSAIC_STAIRS?parts.get(Shape.MOSAIC).get():boards.get());
+                if(s==Shape.STRIPPED_WOOD) stripped.put(parts.get(Shape.WOOD).get(),b);
                 if(s==Shape.STRIPPED) stripped.put(log.get(),b);
                 return b;
             });

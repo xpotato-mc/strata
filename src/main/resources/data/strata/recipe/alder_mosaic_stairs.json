@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W  ",
+    "WW ",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:alder_mosaic"
+    }
+  },
+  "result": {
+    "id": "strata:alder_mosaic_stairs",
+    "count": 4
+  }
+}

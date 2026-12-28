@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:european_beech_mosaic"
+    }
+  },
+  "result": {
+    "id": "strata:european_beech_mosaic_slab",
+    "count": 6
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:kaya_mosaic"
+    }
+  },
+  "result": {
+    "id": "strata:kaya_mosaic_slab",
+    "count": 6
+  }
+}

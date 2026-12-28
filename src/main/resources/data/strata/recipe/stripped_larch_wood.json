@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WW",
+    "WW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:stripped_larch_log"
+    }
+  },
+  "result": {
+    "id": "strata:stripped_larch_wood",
+    "count": 3
+  }
+}

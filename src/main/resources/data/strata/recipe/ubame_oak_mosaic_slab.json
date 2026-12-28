@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:ubame_oak_mosaic"
+    }
+  },
+  "result": {
+    "id": "strata:ubame_oak_mosaic_slab",
+    "count": 6
+  }
+}

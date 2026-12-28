@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "strata:block/kapok_mosaic",
+    "top": "strata:block/kapok_mosaic",
+    "side": "strata:block/kapok_mosaic"
+  }
+}

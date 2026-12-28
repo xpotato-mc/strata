@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "strata:block/silver_fir_mosaic",
+    "top": "strata:block/silver_fir_mosaic",
+    "side": "strata:block/silver_fir_mosaic"
+  }
+}

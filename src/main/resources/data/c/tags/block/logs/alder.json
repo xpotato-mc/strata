@@ -1,5 +1,8 @@
 {
   "values": [
-    "strata:alder_log"
+    "strata:alder_log",
+    "strata:stripped_alder_log",
+    "strata:alder_wood",
+    "strata:stripped_alder_wood"
   ]
 }

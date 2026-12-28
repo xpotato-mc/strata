@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "strata:block/eucalyptus_mosaic",
+    "top": "strata:block/eucalyptus_mosaic",
+    "side": "strata:block/eucalyptus_mosaic"
+  }
+}

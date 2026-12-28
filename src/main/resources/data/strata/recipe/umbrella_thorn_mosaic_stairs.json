@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W  ",
+    "WW ",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:umbrella_thorn_mosaic"
+    }
+  },
+  "result": {
+    "id": "strata:umbrella_thorn_mosaic_stairs",
+    "count": 4
+  }
+}

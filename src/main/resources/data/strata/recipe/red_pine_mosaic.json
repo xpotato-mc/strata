@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W",
+    "W"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:red_pine_slab"
+    }
+  },
+  "result": {
+    "id": "strata:red_pine_mosaic",
+    "count": 1
+  }
+}

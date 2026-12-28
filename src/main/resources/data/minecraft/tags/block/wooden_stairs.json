@@ -1,18 +1,32 @@
 {
   "values": [
     "strata:ubame_oak_stairs",
+    "strata:ubame_oak_mosaic_stairs",
     "strata:sugi_stairs",
+    "strata:sugi_mosaic_stairs",
     "strata:red_pine_stairs",
+    "strata:red_pine_mosaic_stairs",
     "strata:kaya_stairs",
+    "strata:kaya_mosaic_stairs",
     "strata:ginkgo_stairs",
+    "strata:ginkgo_mosaic_stairs",
     "strata:mulberry_stairs",
+    "strata:mulberry_mosaic_stairs",
     "strata:european_beech_stairs",
+    "strata:european_beech_mosaic_stairs",
     "strata:larch_stairs",
+    "strata:larch_mosaic_stairs",
     "strata:eucalyptus_stairs",
+    "strata:eucalyptus_mosaic_stairs",
     "strata:kapok_stairs",
+    "strata:kapok_mosaic_stairs",
     "strata:umbrella_thorn_stairs",
+    "strata:umbrella_thorn_mosaic_stairs",
     "strata:japanese_maple_stairs",
+    "strata:japanese_maple_mosaic_stairs",
     "strata:silver_fir_stairs",
-    "strata:alder_stairs"
+    "strata:silver_fir_mosaic_stairs",
+    "strata:alder_stairs",
+    "strata:alder_mosaic_stairs"
   ]
 }

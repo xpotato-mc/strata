@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WW",
+    "WW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:stripped_kapok_log"
+    }
+  },
+  "result": {
+    "id": "strata:stripped_kapok_wood",
+    "count": 3
+  }
+}

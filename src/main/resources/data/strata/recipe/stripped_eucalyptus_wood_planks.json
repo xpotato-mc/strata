@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "strata:stripped_eucalyptus_wood"
+    }
+  ],
+  "result": {
+    "id": "strata:eucalyptus_planks",
+    "count": 4
+  }
+}

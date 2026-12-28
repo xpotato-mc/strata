@@ -1,5 +1,8 @@
 {
   "values": [
-    "strata:ubame_oak_log"
+    "strata:ubame_oak_log",
+    "strata:stripped_ubame_oak_log",
+    "strata:ubame_oak_wood",
+    "strata:stripped_ubame_oak_wood"
   ]
 }

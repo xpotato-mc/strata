@@ -1,5 +1,8 @@
 {
   "values": [
-    "strata:japanese_maple_log"
+    "strata:japanese_maple_log",
+    "strata:stripped_japanese_maple_log",
+    "strata:japanese_maple_wood",
+    "strata:stripped_japanese_maple_wood"
   ]
 }

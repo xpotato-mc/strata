@@ -1,18 +1,32 @@
 {
   "values": [
     "strata:ubame_oak_slab",
+    "strata:ubame_oak_mosaic_slab",
     "strata:sugi_slab",
+    "strata:sugi_mosaic_slab",
     "strata:red_pine_slab",
+    "strata:red_pine_mosaic_slab",
     "strata:kaya_slab",
+    "strata:kaya_mosaic_slab",
     "strata:ginkgo_slab",
+    "strata:ginkgo_mosaic_slab",
     "strata:mulberry_slab",
+    "strata:mulberry_mosaic_slab",
     "strata:european_beech_slab",
+    "strata:european_beech_mosaic_slab",
     "strata:larch_slab",
+    "strata:larch_mosaic_slab",
     "strata:eucalyptus_slab",
+    "strata:eucalyptus_mosaic_slab",
     "strata:kapok_slab",
+    "strata:kapok_mosaic_slab",
     "strata:umbrella_thorn_slab",
+    "strata:umbrella_thorn_mosaic_slab",
     "strata:japanese_maple_slab",
+    "strata:japanese_maple_mosaic_slab",
     "strata:silver_fir_slab",
-    "strata:alder_slab"
+    "strata:silver_fir_mosaic_slab",
+    "strata:alder_slab",
+    "strata:alder_mosaic_slab"
   ]
 }

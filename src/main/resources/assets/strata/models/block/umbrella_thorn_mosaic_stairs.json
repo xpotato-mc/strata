@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "strata:block/umbrella_thorn_mosaic",
+    "top": "strata:block/umbrella_thorn_mosaic",
+    "side": "strata:block/umbrella_thorn_mosaic"
+  }
+}

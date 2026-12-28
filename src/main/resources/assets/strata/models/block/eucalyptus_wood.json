@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "strata:block/eucalyptus_log",
+    "end": "strata:block/eucalyptus_log"
+  }
+}

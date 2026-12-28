@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "strata:block/stripped_ginkgo_log",
+    "end": "strata:block/stripped_ginkgo_log"
+  }
+}

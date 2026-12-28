@@ -1,5 +1,8 @@
 {
   "values": [
-    "strata:silver_fir_log"
+    "strata:silver_fir_log",
+    "strata:stripped_silver_fir_log",
+    "strata:silver_fir_wood",
+    "strata:stripped_silver_fir_wood"
   ]
 }

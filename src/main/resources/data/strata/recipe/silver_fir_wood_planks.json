@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "strata:silver_fir_wood"
+    }
+  ],
+  "result": {
+    "id": "strata:silver_fir_planks",
+    "count": 4
+  }
+}

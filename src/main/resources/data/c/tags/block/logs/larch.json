@@ -1,5 +1,8 @@
 {
   "values": [
-    "strata:larch_log"
+    "strata:larch_log",
+    "strata:stripped_larch_log",
+    "strata:larch_wood",
+    "strata:stripped_larch_wood"
   ]
 }

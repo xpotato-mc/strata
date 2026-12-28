@@ -1,5 +1,8 @@
 {
   "values": [
-    "strata:kaya_log"
+    "strata:kaya_log",
+    "strata:stripped_kaya_log",
+    "strata:kaya_wood",
+    "strata:stripped_kaya_wood"
   ]
 }

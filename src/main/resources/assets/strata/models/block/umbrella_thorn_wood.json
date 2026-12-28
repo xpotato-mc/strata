@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "strata:block/umbrella_thorn_log",
+    "end": "strata:block/umbrella_thorn_log"
+  }
+}

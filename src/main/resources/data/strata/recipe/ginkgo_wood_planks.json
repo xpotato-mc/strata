@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "strata:ginkgo_wood"
+    }
+  ],
+  "result": {
+    "id": "strata:ginkgo_planks",
+    "count": 4
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "strata:alder_wood"
+    }
+  ],
+  "result": {
+    "id": "strata:alder_planks",
+    "count": 4
+  }
+}

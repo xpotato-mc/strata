@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "strata:stripped_mulberry_wood"
+    }
+  ],
+  "result": {
+    "id": "strata:mulberry_planks",
+    "count": 4
+  }
+}

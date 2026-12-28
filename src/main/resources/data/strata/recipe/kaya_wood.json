@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WW",
+    "WW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:kaya_log"
+    }
+  },
+  "result": {
+    "id": "strata:kaya_wood",
+    "count": 3
+  }
+}

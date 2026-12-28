@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "strata:stripped_red_pine_wood"
+    }
+  ],
+  "result": {
+    "id": "strata:red_pine_planks",
+    "count": 4
+  }
+}

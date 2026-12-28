@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W  ",
+    "WW ",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:kapok_mosaic"
+    }
+  },
+  "result": {
+    "id": "strata:kapok_mosaic_stairs",
+    "count": 4
+  }
+}

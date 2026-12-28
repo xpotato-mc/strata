@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:larch_planks"
+    }
+  },
+  "result": {
+    "id": "strata:larch_pressure_plate",
+    "count": 1
+  }
+}

@@ -1,5 +1,8 @@
 {
   "values": [
-    "strata:umbrella_thorn_log"
+    "strata:umbrella_thorn_log",
+    "strata:stripped_umbrella_thorn_log",
+    "strata:umbrella_thorn_wood",
+    "strata:stripped_umbrella_thorn_wood"
   ]
 }

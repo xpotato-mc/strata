@@ -1,5 +1,8 @@
 {
   "values": [
-    "strata:eucalyptus_log"
+    "strata:eucalyptus_log",
+    "strata:stripped_eucalyptus_log",
+    "strata:eucalyptus_wood",
+    "strata:stripped_eucalyptus_wood"
   ]
 }

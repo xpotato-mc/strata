@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "strata:block/ubame_oak_pressure_plate"
+    },
+    "powered=true": {
+      "model": "strata:block/ubame_oak_pressure_plate_down"
+    }
+  }
+}

@@ -1,5 +1,8 @@
 {
   "values": [
-    "strata:european_beech_log"
+    "strata:european_beech_log",
+    "strata:stripped_european_beech_log",
+    "strata:european_beech_wood",
+    "strata:stripped_european_beech_wood"
   ]
 }

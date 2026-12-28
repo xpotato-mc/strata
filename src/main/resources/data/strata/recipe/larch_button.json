@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:larch_planks"
+    }
+  },
+  "result": {
+    "id": "strata:larch_button",
+    "count": 1
+  }
+}

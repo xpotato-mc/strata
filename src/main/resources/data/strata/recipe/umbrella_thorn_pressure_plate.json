@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:umbrella_thorn_planks"
+    }
+  },
+  "result": {
+    "id": "strata:umbrella_thorn_pressure_plate",
+    "count": 1
+  }
+}

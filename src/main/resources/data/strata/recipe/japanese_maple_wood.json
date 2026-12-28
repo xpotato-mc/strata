@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WW",
+    "WW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:japanese_maple_log"
+    }
+  },
+  "result": {
+    "id": "strata:japanese_maple_wood",
+    "count": 3
+  }
+}

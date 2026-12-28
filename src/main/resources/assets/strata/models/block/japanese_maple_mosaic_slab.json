@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "strata:block/japanese_maple_mosaic",
+    "top": "strata:block/japanese_maple_mosaic",
+    "side": "strata:block/japanese_maple_mosaic"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "strata:block/mulberry_mosaic",
+    "top": "strata:block/mulberry_mosaic",
+    "side": "strata:block/mulberry_mosaic"
+  }
+}

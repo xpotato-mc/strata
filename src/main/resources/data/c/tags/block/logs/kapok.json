@@ -1,5 +1,8 @@
 {
   "values": [
-    "strata:kapok_log"
+    "strata:kapok_log",
+    "strata:stripped_kapok_log",
+    "strata:kapok_wood",
+    "strata:stripped_kapok_wood"
   ]
 }

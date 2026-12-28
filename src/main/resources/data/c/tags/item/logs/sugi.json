@@ -1,5 +1,8 @@
 {
   "values": [
-    "strata:sugi_log"
+    "strata:sugi_log",
+    "strata:stripped_sugi_log",
+    "strata:sugi_wood",
+    "strata:stripped_sugi_wood"
   ]
 }

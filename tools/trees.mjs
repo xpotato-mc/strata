@@ -55,7 +55,7 @@ export function forests({pixels,json,ns,a,d,base,hash}) {
      names.ja_jp["block.strata."+b]=ja+"の"+["原木","板材","葉","苗木"][i];
      names.en_us["block.strata."+b]=en+" "+["Log","Planks","Leaves","Sapling"][i];
    }
-   for(const type of ["block","item"])json("data/c/tags/"+type+"/logs/"+id,{values:[ns+log]});
+   for(const type of ["block","item"])json("data/c/tags/"+type+"/logs/"+id,{values:[ns+log,ns+"stripped_"+log,ns+id+"_wood",ns+"stripped_"+id+"_wood"]});
    json(d+"recipe/"+boards,{type:"minecraft:crafting_shapeless",ingredients:[{item:ns+log}],result:{id:ns+boards,count:4}});
    compost[ns+leaf]={chance:.3};compost[ns+sap]={chance:.3};
    const tree=JSON.parse(readFileSync(new URL(d+"worldgen/configured_feature/ubame_oak.json",base),"utf8").replaceAll("ubame_oak",id));

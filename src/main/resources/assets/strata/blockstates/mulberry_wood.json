@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/mulberry_wood"
+    },
+    "axis=x": {
+      "model": "strata:block/mulberry_wood",
+      "y": 90,
+      "x": 90
+    },
+    "axis=z": {
+      "model": "strata:block/mulberry_wood",
+      "x": 90
+    }
+  }
+}

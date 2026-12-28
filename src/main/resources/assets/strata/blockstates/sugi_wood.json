@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/sugi_wood"
+    },
+    "axis=x": {
+      "model": "strata:block/sugi_wood",
+      "y": 90,
+      "x": 90
+    },
+    "axis=z": {
+      "model": "strata:block/sugi_wood",
+      "x": 90
+    }
+  }
+}

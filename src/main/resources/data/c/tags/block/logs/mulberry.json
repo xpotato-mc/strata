@@ -1,5 +1,8 @@
 {
   "values": [
-    "strata:mulberry_log"
+    "strata:mulberry_log",
+    "strata:stripped_mulberry_log",
+    "strata:mulberry_wood",
+    "strata:stripped_mulberry_wood"
   ]
 }

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:japanese_maple_mosaic"
+    }
+  },
+  "result": {
+    "id": "strata:japanese_maple_mosaic_slab",
+    "count": 6
+  }
+}
