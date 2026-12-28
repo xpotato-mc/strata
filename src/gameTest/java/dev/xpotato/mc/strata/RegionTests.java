@@ -75,6 +75,7 @@ public final class RegionTests {
             w.setBlock(p.east(2),Blocks.STONE.defaultBlockState(),2);
             h.assertTrue(MineTimbers.drift(w,p,Direction.EAST) && w.getBlockState(p.east(2).above()).isAir()
                     && w.getBlockState(p.east(3)).is(Blocks.IRON_ORE),"ore face");
+            ProspectTests.check(h,p);
             for(var k:Wildlife.Species.values()) {
                 var mob=k.type.get().create(w);
                 h.assertTrue(mob!=null && mob.canBreatheUnderwater()==(k.marine() || k.shore()),"air "+k);

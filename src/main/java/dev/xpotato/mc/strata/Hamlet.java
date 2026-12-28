@@ -13,6 +13,10 @@ final class Hamlet extends Structure {
         if(layout>=9 && y>=80 && (fault>.18 || montane && y>=100)) return Quay.Plan.MINING;
         return y>=92?Quay.Plan.HIGHLAND:Quay.Plan.FARM;
     }
+    static Quay.Plan district(Quay.Plan base,int y,Geology zone,boolean rich) {
+        if(y>=68 && zone!=null && rich) return Quay.Plan.MINING;
+        return base;
+    }
     @Override public StructureType<?> type() { return Harbour.HAMLET.get(); }
     @Override public Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
         if(!(c.chunkGenerator() instanceof Continents g) || g.layout<7) return Optional.empty();
@@ -24,7 +28,9 @@ final class Hamlet extends Structure {
         var biome=g.getBiomeSource().getNoiseBiome(center.getX()>>2,y>>2,center.getZ()>>2,c.randomState().sampler());
         if(!c.validBiome().test(biome) || y+1!=g.getBaseHeight(center.getX(),center.getZ(),
                 Heightmap.Types.WORLD_SURFACE_WG,c.heightAccessor(),c.randomState())) return Optional.empty();
-        var plan=plan(g.layout,y,biome.is(Region.MONTANE),Landform.fault(point));
+        var base=plan(g.layout,y,biome.is(Region.MONTANE),Landform.fault(point));
+        var plan=g.layout<13?base:district(base,y,Geology.zone(point),
+                OreBelt.rich(c.seed(),c.chunkPos().x,c.chunkPos().z));
         var d=Direction.from2DDataValue(c.random().nextInt(4));
         for(int v=-19;v<=13;v+=8) for(int u=-10;u<=10;u+=10) {
             var p=center.relative(d,v).relative(d.getClockWise(),u);
