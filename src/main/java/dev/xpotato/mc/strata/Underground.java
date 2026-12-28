@@ -115,7 +115,7 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
         boolean mine=Landform.fault(pt)>.18 || ctx.random().nextInt(4)==0;
         Direction dir=Direction.from2DDataValue(ctx.random().nextInt(4));
         var start=new BlockPos(x,Math.min(floor-9,105),z).relative(dir.getOpposite(),4);
-        boolean tryHall=ctx.random().nextInt(3)==0;
+        boolean tryHall=g.layout>=8 && ctx.random().nextInt(3)==0;
         for(int n=0;n<56;n++) {
             var q=start.below(n);
             if(!w.getBlockState(q).isAir() || !host(w.getBlockState(q.below()))) continue;

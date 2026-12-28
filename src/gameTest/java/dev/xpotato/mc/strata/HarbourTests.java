@@ -18,6 +18,10 @@ final class HarbourTests {
         var reg=w.registryAccess();
         var ctx=StructurePieceSerializationContext.fromLevel(w);
         for(var d:Direction.Plane.HORIZONTAL) {
+            var big=new Quay(new BlockPos(-8,64,8),d,Quay.Plan.CAPITAL);
+            var restored=new Quay(ctx,big.createTag(ctx));
+            h.assertTrue(restored.plan==Quay.Plan.CAPITAL && restored.getBoundingBox().isInside(big.at(-32,8,-47))
+                    && restored.getBoundingBox().isInside(big.at(32,-18,24)),"saved capital");
             var q=new Quay(new BlockPos(-8,64,8),d);
             var copy=new Quay(ctx,q.createTag(ctx));
             for(int u:new int[]{-12,12}) for(int v:new int[]{-20,14}) {

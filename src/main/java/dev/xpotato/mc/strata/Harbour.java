@@ -7,6 +7,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.levelgen.structure.*;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.neoforged.bus.api.IEventBus;
@@ -70,6 +72,20 @@ final class Harbour extends Structure {
         return true;
     }
 
+    // Compare candidate cells without asking for neighbouring starts or loading chunks.
+    static boolean clearance(GenerationContext c,String set,int radius) {
+        var entry=c.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).get(ResourceLocation.parse("strata:"+set));
+        if(entry==null || !(entry.placement() instanceof RandomSpreadStructurePlacement spread)) return false;
+        int x=c.chunkPos().x,z=c.chunkPos().z,step=spread.spacing();
+        if(step<=radius) return false;
+        for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++) {
+            var other=spread.getPotentialStructureChunk(c.seed(),x+a*step,z+b*step);
+            if(set.equals("harbours") && other.equals(c.chunkPos())) continue;
+            if(Math.abs(other.x-x)<=radius && Math.abs(other.z-z)<=radius) return false;
+        }
+        return true;
+    }
+
     @Override public Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
         if(!(c.chunkGenerator() instanceof Continents gen) || !(gen.getBiomeSource() instanceof TropicalShelf)) return Optional.empty();
         int sea=gen.getSeaLevel()-1;
@@ -93,7 +109,8 @@ final class Harbour extends Structure {
                 if(gen.getBiomeSource().getNoiseBiome(p.getX()>>2,sea>>2,p.getZ()>>2,sampler).is(Region.DELTA)) delta=true;
             }
             var plan=gen.layout<7?Quay.Plan.LEGACY:city(survey)?
-                    (capital(survey)?Quay.Plan.CAPITAL:Quay.Plan.CITY):delta?Quay.Plan.TRADE:Quay.Plan.FISHING;
+                    (gen.layout>=8 && clearance(c,"harbours",5) && clearance(c,"hamlets",4)
+                            && capital(survey)?Quay.Plan.CAPITAL:Quay.Plan.CITY):delta?Quay.Plan.TRADE:Quay.Plan.FISHING;
             return Optional.of(new GenerationStub(center,b->b.addPiece(new Quay(center,dir,plan))));
         }
         return Optional.empty();
