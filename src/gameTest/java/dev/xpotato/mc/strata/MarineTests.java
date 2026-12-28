@@ -1,0 +1,66 @@
+package dev.xpotato.mc.strata;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder("strata")
+@PrefixGameTestTemplate(false)
+public final class MarineTests {
+    @GameTest(templateNamespace="strata",template="channel")
+    public static void marine(GameTestHelper h) {
+        var w=h.getLevel();
+        var reg=w.registryAccess();
+        var biomes=reg.registryOrThrow(Registries.BIOME);
+        var warm=biomes.getHolderOrThrow(Biomes.WARM_OCEAN);
+        var cold=biomes.getHolderOrThrow(Biomes.COLD_OCEAN);
+        var garden=reg.registryOrThrow(Registries.PLACED_FEATURE).get(ResourceLocation.parse("strata:reef_garden"));
+        h.assertTrue(garden!=null && warm.value().getGenerationSettings().hasFeature(garden)
+                && !cold.value().getGenerationSettings().hasFeature(garden),"reef biome");
+        var p=h.absolutePos(new BlockPos(9,34,3));
+        int sea=p.getY()+7;
+        w.setBlock(p.below(),Blocks.STONE.defaultBlockState(),2);
+        for(int i=0;i<7;i++) w.setBlock(p.above(i),Blocks.WATER.defaultBlockState(),2);
+        var list=warm.value().getMobSettings().getMobs(MobCategory.WATER_AMBIENT).unwrap();
+        h.assertTrue(list.stream().anyMatch(s->s.type==EntityType.TROPICAL_FISH),"retain tropical fish");
+        for(var k:MarineLife.Species.values()) {
+            var type=k.type.get();
+            h.assertTrue(list.stream().anyMatch(s->s.type==type),"spawn "+k);
+            h.assertTrue(cold.value().getMobSettings().getMobs(MobCategory.WATER_AMBIENT).unwrap()
+                    .stream().noneMatch(s->s.type==type),"cold "+k);
+            h.assertTrue(MarineLife.suitable(k,w,p,sea)==k.bottom && MarineLife.suitable(k,w,p.above(2),sea)!=k.bottom
+                    && !MarineLife.suitable(k,w,p,sea+30),"habitat "+k);
+            var animal=type.create(w);
+            h.assertTrue(animal!=null && animal.kind==k && animal.getHealth()>0 && SpawnEggItem.byId(type)==k.egg.get(),"entity "+k);
+            animal.setFromBucket(true);
+            var stack=animal.getBucketItemStack();
+            animal.saveToBucketTag(stack);
+            h.assertTrue(stack.is(k.bucket.get()),"bucket "+k);
+            var tag=new CompoundTag();
+            h.assertTrue(animal.save(tag),"save "+k);
+            var restored=EntityType.create(tag,w).orElseThrow();
+            h.assertTrue(restored instanceof MarineAnimal m && m.kind==k && m.fromBucket(),"reload "+k);
+            animal.discard();
+            restored.discard();
+        }
+        h.assertTrue(!ReefGarden.column(w,p,sea+15,0,2) && !ReefGarden.column(w,p,p.getY()+4,0,2),"depth");
+        w.setBlock(p.above(4),Blocks.STONE.defaultBlockState(),2);
+        h.assertTrue(!ReefGarden.column(w,p,sea,0,2) && w.getBlockState(p).is(Blocks.WATER),"obstruction");
+        w.setBlock(p.above(4),Blocks.WATER.defaultBlockState(),2);
+        h.assertTrue(ReefGarden.column(w,p,sea,0,2) && w.getBlockState(p).is(Blocks.BRAIN_CORAL_BLOCK)
+                && w.getBlockState(p.above(2)).is(Blocks.BRAIN_CORAL) && !w.getFluidState(p.above(2)).isEmpty(),"live coral");
+        for(int i=6;i>=-1;i--) w.setBlock(p.above(i),Blocks.AIR.defaultBlockState(),2);
+        com.mojang.logging.LogUtils.getLogger().info("STRATA_MARINE_OK species={}",MarineLife.Species.values().length);
+        h.succeed();
+    }
+}

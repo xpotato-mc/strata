@@ -38,6 +38,7 @@ jobs:
           grep -F STRATA_WOODS_OK tests.log
           grep -F STRATA_STANDS_OK tests.log
           grep -F STRATA_EDGES_OK tests.log
+          grep -F STRATA_MARINE_OK tests.log
           grep -F STRATA_FLOOR_OK tests.log
           grep -F STRATA_FLORA_OK tests.log
           grep -F STRATA_DROPS_OK tests.log
