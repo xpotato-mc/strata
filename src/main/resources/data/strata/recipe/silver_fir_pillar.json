@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W",
+    "W",
+    "W"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:silver_fir_log"
+    }
+  },
+  "result": {
+    "id": "strata:silver_fir_pillar",
+    "count": 3
+  }
+}

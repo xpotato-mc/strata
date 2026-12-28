@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C C",
+    "WWW",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:stripped_umbrella_thorn_log"
+    },
+    "C": {
+      "item": "minecraft:chain"
+    }
+  },
+  "result": {
+    "id": "strata:umbrella_thorn_hanging_sign",
+    "count": 6
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "strata:block/kaya_pillar",
+    "end": "strata:block/kaya_log_top"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/european_beech_beam"
+    },
+    "axis=x": {
+      "model": "strata:block/european_beech_beam",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "strata:block/european_beech_beam",
+      "x": 90
+    }
+  }
+}

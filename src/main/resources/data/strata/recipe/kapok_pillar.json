@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W",
+    "W",
+    "W"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:kapok_log"
+    }
+  },
+  "result": {
+    "id": "strata:kapok_pillar",
+    "count": 3
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "strata:block/mulberry_bookshelf",
+    "bottom": "strata:block/mulberry_planks",
+    "top": "strata:block/mulberry_planks"
+  }
+}

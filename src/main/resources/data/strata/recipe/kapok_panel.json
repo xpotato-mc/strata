@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W",
+    "W",
+    "W"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:kapok_planks"
+    }
+  },
+  "result": {
+    "id": "strata:kapok_panel",
+    "count": 3
+  }
+}

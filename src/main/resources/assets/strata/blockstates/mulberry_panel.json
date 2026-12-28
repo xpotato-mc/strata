@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/mulberry_panel"
+    },
+    "axis=x": {
+      "model": "strata:block/mulberry_panel",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "strata:block/mulberry_panel",
+      "x": 90
+    }
+  }
+}

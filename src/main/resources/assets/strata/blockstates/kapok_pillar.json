@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/kapok_pillar"
+    },
+    "axis=x": {
+      "model": "strata:block/kapok_pillar",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "strata:block/kapok_pillar",
+      "x": 90
+    }
+  }
+}

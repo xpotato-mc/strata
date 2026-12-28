@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/red_pine_pillar"
+    },
+    "axis=x": {
+      "model": "strata:block/red_pine_pillar",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "strata:block/red_pine_pillar",
+      "x": 90
+    }
+  }
+}

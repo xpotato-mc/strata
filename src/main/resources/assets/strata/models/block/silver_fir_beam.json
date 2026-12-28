@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "strata:block/silver_fir_beam",
+    "end": "strata:block/silver_fir_log_top"
+  }
+}

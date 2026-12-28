@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W",
+    "W",
+    "W"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:umbrella_thorn_log"
+    }
+  },
+  "result": {
+    "id": "strata:umbrella_thorn_pillar",
+    "count": 3
+  }
+}

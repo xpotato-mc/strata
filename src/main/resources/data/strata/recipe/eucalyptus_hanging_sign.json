@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C C",
+    "WWW",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:stripped_eucalyptus_log"
+    },
+    "C": {
+      "item": "minecraft:chain"
+    }
+  },
+  "result": {
+    "id": "strata:eucalyptus_hanging_sign",
+    "count": 6
+  }
+}

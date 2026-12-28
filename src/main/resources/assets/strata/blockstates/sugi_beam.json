@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/sugi_beam"
+    },
+    "axis=x": {
+      "model": "strata:block/sugi_beam",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "strata:block/sugi_beam",
+      "x": 90
+    }
+  }
+}

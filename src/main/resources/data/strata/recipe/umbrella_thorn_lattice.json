@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WSW",
+    "S S",
+    "WSW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:umbrella_thorn_planks"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "strata:umbrella_thorn_lattice",
+    "count": 4
+  }
+}

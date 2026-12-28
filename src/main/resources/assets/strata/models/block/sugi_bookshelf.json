@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "strata:block/sugi_bookshelf",
+    "bottom": "strata:block/sugi_planks",
+    "top": "strata:block/sugi_planks"
+  }
+}

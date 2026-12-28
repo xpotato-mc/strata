@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "strata:block/eucalyptus_panel",
+    "end": "strata:block/eucalyptus_planks"
+  }
+}

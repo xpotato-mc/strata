@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/kaya_panel"
+    },
+    "axis=x": {
+      "model": "strata:block/kaya_panel",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "strata:block/kaya_panel",
+      "x": 90
+    }
+  }
+}

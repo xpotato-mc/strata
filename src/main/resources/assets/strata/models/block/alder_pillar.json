@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "strata:block/alder_pillar",
+    "end": "strata:block/alder_log_top"
+  }
+}

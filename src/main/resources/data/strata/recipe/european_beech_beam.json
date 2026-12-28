@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:european_beech_log"
+    }
+  },
+  "result": {
+    "id": "strata:european_beech_beam",
+    "count": 3
+  }
+}

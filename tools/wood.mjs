@@ -1,3 +1,4 @@
+import {carpentry} from "./carpentry.mjs";
 import {geology} from "./geology.mjs";
 import {joinery} from "./joinery.mjs";
 import {fittings} from "./fittings.mjs";
@@ -42,9 +43,9 @@ function json(path,obj){
   if(check)assert.equal(readFileSync(file,"utf8"),content,path);
   else {mkdirSync(new URL(".",file),{recursive:true});writeFileSync(file,content);}
 }
-const pixels=(path,palette,draw)=>{
+const pixels=(path,palette,draw,width=16,height=16)=>{
   const colors=[0,...palette.split(" ").map(x=>parseInt(x+"ff",16))];
-  emit(path,Array.from({length:256},(_,i)=>colors[draw(i%16,i>>4)]));
+  emit(path,Array.from({length:width*height},(_,i)=>colors[draw(i%width,Math.floor(i/width))]),width,height);
 };
 const wood="392621 56392c 78503a 965e3c b37d50 d39c64 ebc483";
 const id="ubame_oak", log=id+"_log", leaf=id+"_leaves", plank=id+"_planks", sap=id+"_sapling";
@@ -109,6 +110,7 @@ const wild=flora({pixels,json,ns,a,d,m});
 const woods=forests({pixels,json,ns,a,d,base,hash});
 geology({json,pixels,a,d,names:woods.names,hash});
 const join=joinery({json,pixels,a,d,ns,names:woods.names,hash});
+carpentry({json,pixels,a,d,ns,names:woods.names,hash,axe:join.axe});
 marine({json,pixels,a,d,names:woods.names});
 fittings({json,a,d,names:woods.names});
 litter({json,pixels,a,d,ns,...woods});

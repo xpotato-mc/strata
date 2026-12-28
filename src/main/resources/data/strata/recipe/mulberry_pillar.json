@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W",
+    "W",
+    "W"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:mulberry_log"
+    }
+  },
+  "result": {
+    "id": "strata:mulberry_pillar",
+    "count": 3
+  }
+}

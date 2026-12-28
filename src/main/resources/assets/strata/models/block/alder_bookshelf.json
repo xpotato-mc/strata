@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "strata:block/alder_bookshelf",
+    "bottom": "strata:block/alder_planks",
+    "top": "strata:block/alder_planks"
+  }
+}

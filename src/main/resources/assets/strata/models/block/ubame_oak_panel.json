@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "strata:block/ubame_oak_panel",
+    "end": "strata:block/ubame_oak_planks"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "strata:block/kapok_bookshelf",
+    "bottom": "strata:block/kapok_planks",
+    "top": "strata:block/kapok_planks"
+  }
+}

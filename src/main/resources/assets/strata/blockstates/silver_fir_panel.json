@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/silver_fir_panel"
+    },
+    "axis=x": {
+      "model": "strata:block/silver_fir_panel",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "strata:block/silver_fir_panel",
+      "x": 90
+    }
+  }
+}

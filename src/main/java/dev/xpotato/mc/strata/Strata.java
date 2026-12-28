@@ -53,6 +53,9 @@ public final class Strata {
         Fittings.register(BLOCKS,ITEMS);
         RegionalTrees.register(bus,BLOCKS,ITEMS);
         Joinery.register(BLOCKS,ITEMS);
+        Carpentry.register(BLOCKS,ITEMS);
+        bus.addListener(Carpentry::signs);
+        bus.addListener(Carpentry::setup);
         bus.addListener(Joinery::setup);
         WildPlants.register(bus,BLOCKS,ITEMS);
         OakDrops.register(bus,mod);
@@ -80,6 +83,10 @@ public final class Strata {
                 e.accept(LOG.get()); e.accept(LEAVES.get()); e.accept(SAPLING.get());
             } else if(e.getTabKey()==CreativeModeTabs.BUILDING_BLOCKS) {
                 e.accept(PLANKS.get());
+                for(var f:Carpentry.families.values()) {
+                    e.accept(f.sign().get()); e.accept(f.hanging().get());
+                    for(var part:f.solids()) e.accept(part.get());
+                }
                 e.accept(SINTER.get());
                 for(var g:Geology.values()) e.accept(g.block.get());
                 for(var set:Joinery.sets.values()) for(var part:set.values()) e.accept(part.get());

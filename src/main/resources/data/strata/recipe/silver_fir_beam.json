@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:silver_fir_log"
+    }
+  },
+  "result": {
+    "id": "strata:silver_fir_beam",
+    "count": 3
+  }
+}

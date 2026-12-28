@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "strata:block/european_beech_beam",
+    "end": "strata:block/european_beech_log_top"
+  }
+}

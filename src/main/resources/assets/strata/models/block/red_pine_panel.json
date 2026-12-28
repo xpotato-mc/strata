@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "strata:block/red_pine_panel",
+    "end": "strata:block/red_pine_planks"
+  }
+}

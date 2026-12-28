@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "strata:block/japanese_maple_pillar",
+    "end": "strata:block/japanese_maple_log_top"
+  }
+}

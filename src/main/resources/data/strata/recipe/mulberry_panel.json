@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W",
+    "W",
+    "W"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:mulberry_planks"
+    }
+  },
+  "result": {
+    "id": "strata:mulberry_panel",
+    "count": 3
+  }
+}

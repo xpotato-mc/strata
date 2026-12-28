@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W",
+    "W",
+    "W"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:japanese_maple_log"
+    }
+  },
+  "result": {
+    "id": "strata:japanese_maple_pillar",
+    "count": 3
+  }
+}
