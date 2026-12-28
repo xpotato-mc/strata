@@ -42,7 +42,7 @@ final class RiverNavigation {
     private static final ModConfigSpec.BooleanValue SEA_LIFE=CONFIG.comment("Allow natural spawning of Strata marine animals.").define("spawnMarineLife",true);
     private static final ModConfigSpec.BooleanValue WATER_EDGES=CONFIG.comment("Decorate banks and extend spring runs in the Continents preset.").define("generateWaterEdges",true);
     static boolean waterEdges() { return WATER_EDGES.get(); }
-    private static final ModConfigSpec.BooleanValue GROUNDWATER=CONFIG.comment("Allow waterfall caves and deeper karst springs in new layout 18 chunks.").define("generateGroundwater",true);
+    private static final ModConfigSpec.BooleanValue GROUNDWATER=CONFIG.comment("Allow waterfall caves and deeper karst springs from layout 18. Also fill layout 19 caves with water. Volcanic pools require generateHotSprings.").define("generateGroundwater",true);
     static boolean groundwater() { return GROUNDWATER.get(); }
     private static final ModConfigSpec.BooleanValue CAVERNS=CONFIG.comment("Generate local karst, volcanic and contact cavities in new layout 19 chunks.").define("generateGeologicalCaves",true);
     static boolean caverns() { return CAVERNS.get(); }

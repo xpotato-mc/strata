@@ -148,7 +148,10 @@ final class Continents extends NoiseBasedChunkGenerator {
 
     @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel w,ChunkAccess chunk,StructureManager structures) {
         super.applyBiomeDecoration(w,chunk,structures);
-        if(layout>=19) cavern(chunk,w.getSeed(),RiverNavigation.caverns(),RiverNavigation.groundwater(),RiverNavigation.SPRINGS.get());
+        // A successful cavity owns this structure-free chunk's remaining geology pass.
+        // In particular, no later spring or waterfall gallery can breach its checked shell.
+        if(layout>=19 && cavern(chunk,w.getSeed(),RiverNavigation.caverns(),RiverNavigation.groundwater(),RiverNavigation.SPRINGS.get())!=null)
+            return;
         if(layout>=18) groundwater(chunk,w.getLevel().getChunkSource().randomState(),RiverNavigation.groundwater());
         if(layout>=14 && RiverNavigation.SPRINGS.get() && chunk.getAllReferences().isEmpty())
             Springs.surface(w,chunk.getPos());

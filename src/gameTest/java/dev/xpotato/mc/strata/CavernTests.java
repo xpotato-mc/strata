@@ -32,6 +32,11 @@ final class CavernTests {
             chunk.setBlockState(wall,Blocks.LAVA.defaultBlockState(),false);
             h.assertTrue(!c.carve(chunk),"lava at wall "+rock);
             chunk.setBlockState(wall,Blocks.STONE.defaultBlockState(),false);
+            var cap=c.at(5,rock==Geology.KARST?-5:rock==Geology.CONTACT?-4:-5,1);
+            var before=chunk.getBlockState(cap);
+            chunk.setBlockState(cap,Blocks.GRAVEL.defaultBlockState(),false);
+            h.assertTrue(!c.carve(chunk),"falling roof "+rock);
+            chunk.setBlockState(cap,before,false);
             h.assertTrue(c.carve(chunk),"cavity "+rock);
             if(!wet) {
                 h.assertTrue(chunk.getBlockState(c.at(-4,-10,0)).getFluidState().isEmpty(),"dry variant");
@@ -63,12 +68,17 @@ final class CavernTests {
             var chunk=TerrainProbe.run(h,g,state,a,b,Landform.Kind.BASE);
             h.assertTrue(old.cavern(chunk,42,true,true,true)==null && g.cavern(chunk,42,false,true,true)==null,"cave gates");
             var site=g.cavern(chunk,42,true,true,true);
-            if(site==null && rock==Geology.VOLCANIC) {
-                int y=chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG,a,b);
-                com.mojang.logging.LogUtils.getLogger().info("CAVERN_MISS y={} rock={}",y,chunk.getBlockState(new net.minecraft.core.BlockPos(a,y-5,b)));
-            }
             if(site!=null) {
                 found.add(site.rock());
+                for(int dx=-6;dx<=6;dx++) for(int dz=-5;dz<=5;dz++) for(int y=-16;y<=0;y++) {
+                    var p=site.at(dx,y,dz);
+                    if(!chunk.getBlockState(p).is(Blocks.CAVE_AIR)) continue;
+                    for(var d:Direction.values()) {
+                        var neighbor=chunk.getBlockState(p.relative(d));
+                        h.assertTrue(neighbor.getFluidState().isEmpty() || (d==Direction.DOWN && neighbor.is(Blocks.WATER)),
+                                "fluid on cavity wall "+p+" "+d);
+                    }
+                }
                 com.mojang.logging.LogUtils.getLogger().info("CAVERN_SITE {}",site);
             }
         }
