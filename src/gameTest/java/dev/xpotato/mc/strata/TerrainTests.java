@@ -99,7 +99,7 @@ public final class TerrainTests {
         HarbourTests.check(h,(Continents)generator,state);
         ShelfTests.check(h,(Continents)generator,state);
         GrottoTests.check(h);
-        CavernTests.check(h,(Continents)generator,state);
+        CavernTests.check(h,(Continents)generator,previousWater,state);
         CataractTests.check(h,(Continents)generator,previousRelief,previousGorge,state);
         TerrainProbe.contacts(h,state);
         TerrainProbe.outlets(h,state);

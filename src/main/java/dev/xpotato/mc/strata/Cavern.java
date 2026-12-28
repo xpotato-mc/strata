@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** Shallow cavities with one surface opening. All coordinates are local to the owning chunk. */
+/** Shallow cavities with one surface opening. Offsets from the centre stay inside the owning chunk. */
 record Cavern(Geology rock, BlockPos top, Direction axis, boolean wet) {
     static long sample(long seed,int x,int z) {
         long k=seed+341873128712L*x+132897987541L*z;
@@ -35,8 +35,12 @@ record Cavern(Geology rock, BlockPos top, Direction axis, boolean wet) {
             if(!host.is(rock.block.get())) continue;
             if(rock!=Geology.CONTACT && (sample(seed,pos.x,pos.z)&15)!=0) return null;
             var dir=Direction.from2DDataValue((int)(sample(seed,pos.x,pos.z)>>>8)&3);
-            var plan=new Cavern(rock,top,dir,groundwater && (rock==Geology.KARST || rock==Geology.VOLCANIC && thermal));
-            return plan.carve(chunk)?plan:null;
+            // On steep slopes try the other orientations before abandoning a skylight.
+            for(int i=0;i<4;i++,dir=dir.getClockWise()) {
+                var plan=new Cavern(rock,top,dir,groundwater && (rock==Geology.KARST || rock==Geology.VOLCANIC && thermal));
+                if(plan.carve(chunk)) return plan;
+            }
+            return null;
         }
         return null;
     }
@@ -107,21 +111,30 @@ record Cavern(Geology rock, BlockPos top, Direction axis, boolean wet) {
             if(!write && roof>0) {
                 int surface=chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,p.getX(),p.getZ());
                 if(Math.abs(surface-top.getY())>3) return false;
-                // Preserve Core's fault marker pair, even if an opening crosses it.
-                if(chunk.getBlockState(p.atY(surface-2)).is(Blocks.GRANITE)
-                        && chunk.getBlockState(p.atY(surface-3)).is(Blocks.ANDESITE)) return false;
             }
             for(int y=base;y<=roof;y++) {
                 var q=p.above(y);
                 if(!write) {
                     var b=chunk.getBlockState(q);
-                    if(roof>0 && y>=-3 && (b.isAir() || b.is(Blocks.GRASS_BLOCK) || b.is(Blocks.DIRT)
-                            || b.is(Blocks.SHORT_GRASS) || b.is(Blocks.FERN) || b.is(Blocks.SNOW))) continue;
-                    if(!Underground.host(b)) return false;
-                    if(wet && y<=-9) {
+                    if(y>base) {
+                        if(b.is(Blocks.GRANITE) && chunk.getBlockState(q.below()).is(Blocks.ANDESITE)
+                                || b.is(Blocks.ANDESITE) && chunk.getBlockState(q.above()).is(Blocks.GRANITE)) return false;
                         for(Direction d:Direction.Plane.HORIZONTAL)
-                            if(!chunk.getBlockState(q.relative(d)).blocksMotion()) return false;
+                            if(!chunk.getBlockState(q.relative(d)).getFluidState().isEmpty()) return false;
+                        if(wet && material(x,y,z,base,roof)==Blocks.WATER)
+                            for(Direction d:Direction.Plane.HORIZONTAL)
+                                if(!chunk.getBlockState(q.relative(d)).blocksMotion()) return false;
+                        if(y==roof) {
+                            var cap=chunk.getBlockState(q.above());
+                            if(!cap.getFluidState().isEmpty() || cap.getBlock() instanceof net.minecraft.world.level.block.FallingBlock
+                                    || roof<0 && !cap.blocksMotion()) return false;
+                        }
                     }
+                    if(roof>0 && y>=-3 && (b.isAir() || b.is(Blocks.GRASS_BLOCK) || b.is(Blocks.DIRT)
+                            || b.is(Blocks.SHORT_GRASS) || b.is(Blocks.FERN) || b.is(Blocks.SNOW) || b.is(Blocks.SNOW_BLOCK))) continue;
+                    if(!Underground.host(b)) return false;
+                } else if(y==base && wet && rock==Geology.VOLCANIC && x==-4 && z==0) {
+                    chunk.setBlockState(q,Strata.SINTER.get().defaultBlockState(),false);
                 } else if(y>base) {
                     Block block=material(x,y,z,base,roof);
                     BlockState next=block.defaultBlockState();

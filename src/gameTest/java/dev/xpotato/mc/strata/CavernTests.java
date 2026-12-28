@@ -11,14 +11,14 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.RandomState;
 
 final class CavernTests {
-    static void check(GameTestHelper h,Continents g,RandomState state) {
+    static void check(GameTestHelper h,Continents g,Continents old,RandomState state) {
         var pos=new ChunkPos(-3,4);
         var level=h.getLevel();
         var registry=level.registryAccess().registryOrThrow(Registries.BIOME);
-        for(var rock:Geology.values()) for(var axis:Direction.Plane.HORIZONTAL) {
+        for(var rock:Geology.values()) for(var axis:Direction.Plane.HORIZONTAL) for(boolean wet:new boolean[]{false,true}) {
             var chunk=new ProtoChunk(pos,UpgradeData.EMPTY,level,registry,null);
             chunk.setPersistedStatus(ChunkStatus.NOISE);
-            var c=new Cavern(rock,pos.getMiddleBlockPosition(99),axis,rock!=Geology.CONTACT);
+            var c=new Cavern(rock,pos.getMiddleBlockPosition(99),axis,wet && rock!=Geology.CONTACT);
             for(int x=-7;x<=7;x++) for(int z=-7;z<=7;z++) for(int y=-17;y<=0;y++)
                 chunk.setBlockState(c.at(x,y,z),rock.block.get().defaultBlockState(),false);
             var end=c.at(5,-9,rock==Geology.CONTACT?1:0);
@@ -28,7 +28,15 @@ final class CavernTests {
                         && chunk.getBlockState(c.at(-2,-8,0)).is(rock.block.get()),"protected "+rock);
             }
             chunk.setBlockState(end,Blocks.STONE.defaultBlockState(),false);
+            var wall=c.at(7,-8,rock==Geology.CONTACT?2:0);
+            chunk.setBlockState(wall,Blocks.LAVA.defaultBlockState(),false);
+            h.assertTrue(!c.carve(chunk),"lava at wall "+rock);
+            chunk.setBlockState(wall,Blocks.STONE.defaultBlockState(),false);
             h.assertTrue(c.carve(chunk),"cavity "+rock);
+            if(!wet) {
+                h.assertTrue(chunk.getBlockState(c.at(-4,-10,0)).getFluidState().isEmpty(),"dry variant");
+                continue;
+            }
             switch(rock) {
                 case KARST -> {
                     for(int x=-2;x<=5;x++) h.assertTrue(chunk.getBlockState(c.at(x,-10,0)).is(Blocks.WATER),"connected spring");
@@ -44,16 +52,21 @@ final class CavernTests {
         var found=java.util.EnumSet.noneOf(Geology.class);
         int[] tries=new int[3];
         var rng=new java.util.Random(19026);
-        for(int i=0;i<150000 && found.size()<3;i++) {
+        for(int i=0;i<350000 && found.size()<3;i++) {
             int x=rng.nextInt(-8192,8192),z=rng.nextInt(-8192,8192);
             if(!Cavern.selected(42,x,z)) continue;
             int a=x*16+8,b=z*16+8;
             var rock=Geology.zone(Landform.network(Landform.single(state.sampler(),a,b)));
-            if(rock==null || found.contains(rock) || tries[rock.ordinal()]>=12) continue;
+            if(rock==null || found.contains(rock) || tries[rock.ordinal()]>=24) continue;
             if(rock!=Geology.CONTACT && (Cavern.sample(42,x,z)&15)!=0) continue;
             tries[rock.ordinal()]++;
             var chunk=TerrainProbe.run(h,g,state,a,b,Landform.Kind.BASE);
-            var site=Cavern.generate(chunk,42,true,true);
+            h.assertTrue(old.cavern(chunk,42,true,true,true)==null && g.cavern(chunk,42,false,true,true)==null,"cave gates");
+            var site=g.cavern(chunk,42,true,true,true);
+            if(site==null && rock==Geology.VOLCANIC) {
+                int y=chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG,a,b);
+                com.mojang.logging.LogUtils.getLogger().info("CAVERN_MISS y={} rock={}",y,chunk.getBlockState(new net.minecraft.core.BlockPos(a,y-5,b)));
+            }
             if(site!=null) {
                 found.add(site.rock());
                 com.mojang.logging.LogUtils.getLogger().info("CAVERN_SITE {}",site);

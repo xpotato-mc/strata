@@ -142,10 +142,13 @@ final class Continents extends NoiseBasedChunkGenerator {
         return site!=null && Grotto.generate(chunk,site);
     }
 
+    Cavern cavern(ChunkAccess chunk,long seed,boolean enabled,boolean water,boolean heat) {
+        return layout>=19 && enabled?Cavern.generate(chunk,seed,water,heat):null;
+    }
+
     @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel w,ChunkAccess chunk,StructureManager structures) {
         super.applyBiomeDecoration(w,chunk,structures);
-        if(layout>=19 && RiverNavigation.caverns())
-            Cavern.generate(chunk,w.getSeed(),RiverNavigation.groundwater(),RiverNavigation.SPRINGS.get());
+        if(layout>=19) cavern(chunk,w.getSeed(),RiverNavigation.caverns(),RiverNavigation.groundwater(),RiverNavigation.SPRINGS.get());
         if(layout>=18) groundwater(chunk,w.getLevel().getChunkSource().randomState(),RiverNavigation.groundwater());
         if(layout>=14 && RiverNavigation.SPRINGS.get() && chunk.getAllReferences().isEmpty())
             Springs.surface(w,chunk.getPos());
