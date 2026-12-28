@@ -43,5 +43,10 @@ final class ProspectTests {
         h.assertTrue(Prospect.patch(w,top) && w.getBlockState(top).is(rock.getBlock())
                 && w.getBlockState(top.east()).is(rock.getBlock())
                 && w.getBlockState(top.below(9)).is(Blocks.IRON_ORE) && !Prospect.patch(w,top),"outcrop");
+        w.setBlock(top,stone,2);
+        w.setBlock(top.south().below(5),rock,2);
+        w.setBlock(top.south().below(9),iron,2);
+        w.setBlock(top.south().above(),Blocks.AIR.defaultBlockState(),2);
+        h.assertTrue(Prospect.patch(w,top) && w.getBlockState(top.south()).is(rock.getBlock()),"south outcrop");
     }
 }
