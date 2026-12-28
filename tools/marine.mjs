@@ -18,6 +18,7 @@ const species=[
  ["giant_isopod","ダイオウグソクムシ","Giant Isopod","887988 594b60 d4bcb6 171420 a98f90","abyssal_waters"]
 ];
 export function marine({json,pixels,a,d,names}) {
+ wildlife({json,pixels,a,d,names});
  shelf({json,pixels,a,d,names});
  json(d+"tags/worldgen/biome/coastal_waters",{values:["#strata:reef_waters","minecraft:lukewarm_ocean","minecraft:ocean"]});
  for(const [name,values] of Object.entries({
@@ -51,4 +52,23 @@ export function marine({json,pixels,a,d,names}) {
  json(d+"worldgen/configured_feature/reef_garden",{type:"strata:reef_garden",config:{}});
  json(d+"worldgen/placed_feature/reef_garden",{feature:"strata:reef_garden",placement:[{type:"minecraft:rarity_filter",chance:3}]});
  json(d+"neoforge/biome_modifier/reef_garden",{type:"neoforge:add_features",biomes:"#strata:reef_waters",features:"strata:reef_garden",step:"vegetal_decoration"});
+}
+
+function wildlife({json,pixels,a,d,names}) {
+ for(const [id,ja,en,colors,biomes] of [
+  ["fiddler_crab","シオマネキ","Fiddler Crab","b94228 f2ac56 ffe5a1 1d1516 763123",["salt_marsh","river_delta"]],
+  ["mudskipper","トビハゼ","Mudskipper","725b40 958456 65d3d5 141517 b48655",["salt_marsh","river_delta"]],
+  ["red_squirrel","リス","Red Squirrel","933610 cb6b35 f7dfbb 1b100a 6e2815",["autumn_woods"]],
+  ["sea_urchin","ウニ","Sea Urchin","251635 583264 885484 141021 673755",["kelp_forest"]],
+  ["vent_crab","ユノハナガニ","Vent Crab","ddd8d0 f3e9dc c17668 382325 aa7262",["vent_field"]]
+ ]) {
+   pixels("entity/"+id,colors,(x,y)=>1+((x>>2)+4*(y>>1))%5);
+   json(a+"models/item/"+id+"_spawn_egg",{parent:"minecraft:item/template_spawn_egg"});
+   names.ja_jp["entity.strata."+id]=ja;
+   names.en_us["entity.strata."+id]=en;
+   names.ja_jp["item.strata."+id+"_spawn_egg"]=ja+"のスポーンエッグ";
+   names.en_us["item.strata."+id+"_spawn_egg"]=en+" Spawn Egg";
+   json(d+"neoforge/biome_modifier/"+id,{type:"neoforge:add_spawns",biomes:biomes.map(x=>"strata:"+x),
+     spawners:[{type:"strata:"+id,weight:5,minCount:1,maxCount:2}]});
+ }
 }

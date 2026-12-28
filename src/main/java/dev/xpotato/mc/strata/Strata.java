@@ -46,6 +46,7 @@ public final class Strata {
     static final Supplier<Item> ACORN=ITEMS.registerSimpleItem("acorn");
     public Strata(IEventBus bus,ModContainer mod) {
         MarineLife.register(bus,ITEMS);
+        Wildlife.register(bus,ITEMS);
         RegionalTrees.register(bus,BLOCKS,ITEMS);
         WildPlants.register(bus,BLOCKS,ITEMS);
         OakDrops.register(bus,mod);
