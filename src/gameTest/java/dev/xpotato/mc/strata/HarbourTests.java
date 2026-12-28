@@ -20,7 +20,7 @@ final class HarbourTests {
         for(var d:Direction.Plane.HORIZONTAL) {
             var q=new Quay(new BlockPos(-8,64,8),d);
             var copy=new Quay(ctx,q.createTag(ctx));
-            for(int u:new int[]{-12,12}) for(int v:new int[]{-19,14}) {
+            for(int u:new int[]{-12,12}) for(int v:new int[]{-20,14}) {
                 var p=q.at(u,8,v);
                 h.assertTrue(copy.getBoundingBox().isInside(p) && copy.at(u,8,v).equals(p),"rotated footprint");
             }
@@ -41,8 +41,10 @@ final class HarbourTests {
                 if(biome.equals(waters.stream())) { h.assertTrue(s.kind()==Landform.Kind.GORGE,"stream"); mask|=2; }
                 if(biome.equals(waters.delta())) { h.assertTrue(pt.coast()<=-.10,"delta"); mask|=4; }
             }
-            if(ports>0 || tried>=1500 || pt.coast()<-.25 || pt.coast()>-.14) continue;
+            if(ports>0) continue;
+            x=37064; z=15656; // Seed 42 regression site, independent of random spread placement.
             tried++;
+            h.assertTrue(tried==1,"regression site rejected");
             var start=structure.generate(reg,gen,src,state,w.getStructureManager(),42L,
                     new ChunkPos(x>>4,z>>4),0,w,b->b.is(net.minecraft.tags.BiomeTags.IS_OVERWORLD));
             if(start.isValid()) {

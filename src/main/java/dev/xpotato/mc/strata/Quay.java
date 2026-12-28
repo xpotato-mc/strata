@@ -20,7 +20,7 @@ final class Quay extends StructurePiece {
     final Direction out;
     Quay(BlockPos p,Direction d) {
         super(Harbour.PIECE.get(),0,BoundingBox.fromCorners(
-                p.relative(d,-19).relative(d.getClockWise(),-12).below(18),
+                p.relative(d,-20).relative(d.getClockWise(),-12).below(18),
                 p.relative(d,14).relative(d.getClockWise(),12).above(9)));
         origin=p; out=d;
     }
@@ -95,9 +95,9 @@ final class Quay extends StructurePiece {
                 put(x-2,1,z,CRAFTING_TABLE);
                 return;
             }
-            var bed=BLUE_BED.defaultBlockState().setValue(BedBlock.FACING,out.getOpposite());
-            put(x-2,1,z-1,bed);
-            put(x-2,1,z-2,bed.setValue(BedBlock.PART,BedPart.HEAD));
+            var bed=BLUE_BED.defaultBlockState().setValue(BedBlock.FACING,out.getCounterClockWise());
+            put(x,1,z-2,bed);
+            put(x-1,1,z-2,bed.setValue(BedBlock.PART,BedPart.HEAD));
             var p=at(x,1,z);
             if(clip.isInside(p)) {
                 var villager=EntityType.VILLAGER.create(w.getLevel());
@@ -127,8 +127,8 @@ final class Quay extends StructurePiece {
                     }
                 }
             }
-            house(-6,-15,false);
-            house(6,-15,false);
+            house(-6,-16,false);
+            house(6,-16,false);
             house(-6,-7,false);
             house(6,-7,true);
             put(-3,1,-1,BELL);

@@ -24,7 +24,11 @@ final class ShelfTests {
             var b=src.getNoiseBiome(x,15,z,sampler);
             h.assertTrue(src.getNoiseBiome(x,0,z,sampler).equals(src.base.getNoiseBiome(x,0,z,sampler)),"deep biome");
             if(b.equals(original)) continue;
-            if(!b.equals(src.lagoon) && !b.equals(src.reef)) continue;
+            if(!b.equals(src.lagoon) && !b.equals(src.reef)) {
+                var iwater=src.inland.orElseThrow();
+                h.assertTrue(b.equals(iwater.delta()) || b.equals(iwater.stream()) || b.equals(iwater.lake()),"unexpected override");
+                continue;
+            }
             h.assertTrue(original.is(Biomes.WARM_OCEAN) && b.is(BiomeTags.IS_OCEAN)
                     && b.is(ReefGarden.REEF) && src.possibleBiomes().contains(b),"shelf membership");
             var pt=Landform.single(sampler,x*4,z*4);

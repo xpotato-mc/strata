@@ -48,7 +48,7 @@ final class Harbour extends Structure {
         for(var dir:Direction.Plane.HORIZONTAL) {
             var end=center.relative(dir,24);
             var ocean=gen.getBiomeSource().getNoiseBiome(end.getX()>>2,sea>>2,end.getZ()>>2,sampler);
-            if(!ocean.is(net.minecraft.tags.BiomeTags.IS_OCEAN) || ocean.is(ReefGarden.REEF)
+            if(!ocean.is(net.minecraft.tags.BiomeTags.IS_OCEAN) || ocean.equals(((TropicalShelf)gen.getBiomeSource()).reef)
                     || ocean.is(Waters.COLD.tag) && ocean.value().getBaseTemperature()<.15f) continue;
             if(!fits((u,v)->{
                 var p=center.relative(dir,v).relative(dir.getClockWise(),u);
