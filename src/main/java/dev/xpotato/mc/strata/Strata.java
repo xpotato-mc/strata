@@ -47,6 +47,7 @@ public final class Strata {
     public Strata(IEventBus bus,ModContainer mod) {
         MarineLife.register(bus,ITEMS);
         Wildlife.register(bus,ITEMS);
+        Geology.register(BLOCKS,ITEMS);
         Fittings.register(BLOCKS,ITEMS);
         RegionalTrees.register(bus,BLOCKS,ITEMS);
         Joinery.register(BLOCKS,ITEMS);
@@ -77,6 +78,7 @@ public final class Strata {
                 e.accept(LOG.get()); e.accept(LEAVES.get()); e.accept(SAPLING.get());
             } else if(e.getTabKey()==CreativeModeTabs.BUILDING_BLOCKS) {
                 e.accept(PLANKS.get());
+                for(var g:Geology.values()) e.accept(g.block.get());
                 for(var set:Joinery.sets.values()) for(var part:set.values()) e.accept(part.get());
                 for(var fitting:Fittings.values()) e.accept(fitting.block.get());
                 for(var wood:RegionalTrees.WOODS.values()) e.accept(wood.planks().get());

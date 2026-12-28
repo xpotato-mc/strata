@@ -15,7 +15,7 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
     Underground() { super(NoneFeatureConfiguration.CODEC); }
     static boolean host(BlockState b) {
         return b.is(Blocks.STONE) || b.is(Blocks.GRANITE) || b.is(Blocks.DIORITE) || b.is(Blocks.ANDESITE)
-                || b.is(Blocks.TUFF) || b.is(Blocks.DEEPSLATE) || b.is(Blocks.CALCITE);
+                || b.is(Blocks.TUFF) || b.is(Blocks.DEEPSLATE) || b.is(Blocks.CALCITE) || Geology.rock(b);
     }
     static boolean carve(WorldGenLevel w,BlockPos p,Direction dir,boolean mine) {
         // Start at an existing dry opening. Check the whole shell before the first write.
@@ -110,6 +110,20 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
                 .setValue(net.minecraft.world.level.block.LadderBlock.FACING,side.getOpposite()),2);
         return true;
     }
+    static void decorate(WorldGenLevel w,BlockPos p,Direction dir,boolean volcanic) {
+        var side=dir.getClockWise();
+        for(int sign:new int[]{-1,1}) for(int v=4;v<=8;v+=2) {
+            var foot=p.relative(dir,v).relative(side,3*sign);
+            if(volcanic) {
+                w.setBlock(foot.below(),Blocks.BLACKSTONE.defaultBlockState(),2);
+                for(int y=0;y<(v==6?2:1);y++) w.setBlock(foot.above(y),Blocks.BASALT.defaultBlockState(),2);
+            } else {
+                w.setBlock(foot.above(4),Blocks.DRIPSTONE_BLOCK.defaultBlockState(),2);
+                w.setBlock(foot.above(3),Blocks.POINTED_DRIPSTONE.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.PointedDripstoneBlock.TIP_DIRECTION,Direction.DOWN),2);
+            }
+        }
+    }
     static boolean chimney(WorldGenLevel w,BlockPos p) {
         if(!host(w.getBlockState(p.below())) && !w.getBlockState(p.below()).is(Blocks.GRAVEL)) return false;
         for(int i=0;i<5;i++) if(!w.getBlockState(p.above(i)).is(Blocks.WATER)) return false;
@@ -136,14 +150,21 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
         if(floor<68 || !ctx.random().nextBoolean()) return false;
         var pt=Landform.single(w.getLevel().getChunkSource().randomState().sampler(),x,z);
         boolean mine=Landform.fault(pt)>.18 || ctx.random().nextInt(4)==0;
+        var rock=w.getBlockState(new BlockPos(x,floor-6,z));
+        boolean karst=g.layout>=12 && rock.is(Geology.KARST.block.get());
+        boolean volcanic=g.layout>=12 && rock.is(Geology.VOLCANIC.block.get());
+        if(karst || volcanic) mine=false;
+        if(g.layout>=12 && rock.is(Geology.CONTACT.block.get())) mine=true;
         Direction dir=Direction.from2DDataValue(ctx.random().nextInt(4));
         var start=new BlockPos(x,Math.min(floor-9,105),z).relative(dir.getOpposite(),4);
-        boolean tryHall=g.layout>=8 && ctx.random().nextInt(3)==0;
+        boolean tryHall=karst || volcanic || g.layout>=8 && ctx.random().nextInt(3)==0;
         for(int n=0;n<56;n++) {
             var q=start.below(n);
             if(!w.getBlockState(q).isAir() || !host(w.getBlockState(q.below()))) continue;
             if(tryHall && hall(w,q.relative(dir),dir,mine)) {
-                if(g.layout>=11) annex(w,q.relative(dir),dir,mine);
+                var origin=q.relative(dir);
+                if(g.layout>=11) annex(w,origin,dir,mine);
+                if(karst || volcanic) decorate(w,origin,dir,volcanic);
                 return true;
             }
             tryHall=false;

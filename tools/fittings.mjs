@@ -1,3 +1,4 @@
+import {rocks} from "./geology.mjs";
 export function fittings({json,a,d,names}) {
  const wood="minecraft:block/spruce_planks", oak="minecraft:block/oak_planks";
  const parts=[];
@@ -42,5 +43,5 @@ export function fittings({json,a,d,names}) {
  bar(2,13,7,12,2,2,oak);
  for(let i=3;i<14;i+=3){bar(i,3,8,1,10,1,"minecraft:block/light_gray_wool");bar(2,i,7,12,1,1,"minecraft:block/gray_wool");}
  finish("net_rack","網干し台","Net Drying Rack","string",["PPP","PSP","PSP"]);
- json("data/minecraft/tags/block/mineable/pickaxe",{values:["strata:millstone"]});
+ json("data/minecraft/tags/block/mineable/pickaxe",{values:["strata:millstone",...rocks.map(([id])=>"strata:"+id)]});
 }

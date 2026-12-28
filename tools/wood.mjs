@@ -1,3 +1,4 @@
+import {geology} from "./geology.mjs";
 import {joinery} from "./joinery.mjs";
 import {fittings} from "./fittings.mjs";
 import {marine} from "./marine.mjs";
@@ -106,6 +107,7 @@ json(d+"loot_modifiers/oak_drops",{type:"strata:oak_drops",conditions:[{conditio
   ["oak_leaves","dark_oak_leaves"].map(b=>({condition:"neoforge:loot_table_id",loot_table_id:"minecraft:blocks/"+b}))}]});
 const wild=flora({pixels,json,ns,a,d,m});
 const woods=forests({pixels,json,ns,a,d,base,hash});
+geology({json,pixels,a,d,names:woods.names,hash});
 const join=joinery({json,pixels,a,d,ns,names:woods.names,hash});
 marine({json,pixels,a,d,names:woods.names});
 fittings({json,a,d,names:woods.names});

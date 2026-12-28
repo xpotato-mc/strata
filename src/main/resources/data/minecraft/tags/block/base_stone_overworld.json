@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "strata:bedded_limestone",
+    "strata:volcanic_breccia",
+    "strata:skarn"
+  ]
+}

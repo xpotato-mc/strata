@@ -107,6 +107,12 @@ public final class RegionTests {
                 h.assertTrue(Underground.annex(w,p,Direction.EAST,mine),"annex");
                 h.assertTrue(mine?w.getBlockState(base.south().below(5)).is(Blocks.LADDER)
                         :w.getBlockState(base.below()).is(Blocks.WATER),"landing or pool");
+                if(!mine) {
+                    Underground.decorate(w,p,Direction.EAST,false);
+                    h.assertTrue(w.getBlockState(p.east(4).south(3).above(3)).is(Blocks.POINTED_DRIPSTONE),"karst");
+                    Underground.decorate(w,p,Direction.EAST,true);
+                    h.assertTrue(w.getBlockState(p.east(6).north(3).above()).is(Blocks.BASALT),"volcanic");
+                }
                 h.assertTrue(w.getBlockState(p.east(5).above(4)).isAir() &&
                         w.getBlockState(p.east(6).south(4)).is(mine?Blocks.DARK_OAK_LOG:Blocks.CAVE_AIR),"vault");
                 for(var at:volume) w.setBlock(at,Blocks.STONE.defaultBlockState(),2);

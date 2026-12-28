@@ -108,6 +108,30 @@ final class TerrainProbe {
         var level=h.getLevel();
         var reg=level.registryAccess().registryOrThrow(Registries.BIOME);
         var sampler=state.sampler();
+        var sites=new java.util.Random(247);
+        var zones=java.util.EnumSet.allOf(Geology.class);
+        for(int n=0;n<80000 && !zones.isEmpty();n++) {
+            int x=sites.nextInt(-8192,8192)*16,z=sites.nextInt(-8192,8192)*16;
+            var point=Landform.network(Landform.Point.sample(sampler,x,z));
+            var zone=Geology.zone(point);
+            if(!zones.remove(zone)) continue;
+            var grid=new Landform(sampler,x,z,12);
+            var chunk=new ProtoChunk(new ChunkPos(x>>4,z>>4),UpgradeData.EMPTY,level,reg,null);
+            chunk.setPersistedStatus(ChunkStatus.NOISE);
+            var shapes=new Landform.Shape[256];
+            java.util.Arrays.fill(shapes,new Landform.Shape(Landform.Kind.BASE,112,112));
+            var p=new BlockPos(x,112,z);
+            for(int i=0;i<=17;i++) chunk.setBlockState(p.below(i),Blocks.STONE.defaultBlockState(),false);
+            chunk.setBlockState(p.below(8),Blocks.GOLD_ORE.defaultBlockState(),false);
+            Geology.apply(chunk,shapes,grid,x,z);
+            h.assertTrue(chunk.getBlockState(p.below(5)).is(zone.block.get())
+                    && chunk.getBlockState(p).is(zone.block.get())
+                    && chunk.getBlockState(p.below(8)).is(Blocks.GOLD_ORE)
+                    && chunk.getBlockState(p.below(5)).is(net.minecraft.tags.BlockTags.STONE_ORE_REPLACEABLES),"geology "+zone);
+            if(zone==Geology.CONTACT) h.assertTrue(chunk.getBlockState(p.below(7)).is(Geology.KARST.block.get())
+                    && chunk.getBlockState(p.below(15)).is(Blocks.GRANITE),"intrusion");
+        }
+        h.assertTrue(zones.isEmpty(),"missing geology "+zones);
         var random=new java.util.Random(731);
         var missing=java.util.EnumSet.of(Belts.Kind.OCEAN,Belts.Kind.FAULT);
         for(int k=0;k<100000 && !missing.isEmpty();k++) {

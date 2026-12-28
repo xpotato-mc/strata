@@ -21,11 +21,16 @@ assets = "assets/strata/"
 prefix = "data/strata/"
 langs = [data(assets+"lang/"+lang) for lang in ("en_us","ja_jp")]
 source = data(prefix+"worldgen/world_preset/continents")["dimensions"]["minecraft:overworld"]["generator"]
-assert source["layout"] == 11
+assert source["layout"] == 12
 for key in source["biome_source"]["regions"].values():
     name = key.split(":")[1]
     assert len(data(prefix+"worldgen/biome/"+name)["features"]) == 11
     assert all(lang["biome.strata."+name] for lang in langs)
+for rock in ("skarn","bedded_limestone","volcanic_breccia"):
+    texture("block/"+rock)
+    assert "strata:"+rock in data("data/minecraft/tags/block/stone_ore_replaceables")["values"]
+    assert data(prefix+"loot_table/blocks/"+rock)["pools"][0]["entries"][0]["name"]=="strata:"+rock
+    assert all(lang["block.strata."+rock] for lang in langs)
 for site in ("village_taiga","trail_ruins","mineshaft"):
     tag=data("data/minecraft/tags/worldgen/biome/has_structure/"+site)
     assert tag == {"replace":False,"values":["strata:montane_forest"]}
