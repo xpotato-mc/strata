@@ -48,7 +48,7 @@ final class Carpentry {
     static void setup(net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) {
         e.enqueueWork(()->{
             for(var f:families.values()) for(var b:f.solids)
-                ((FireBlock)Blocks.FIRE).setFlammable(b.get(),5,20);
+                ((FireBlock)Blocks.FIRE).setFlammable(b.get(),b==f.solids.getFirst()?30:5,20);
         });
     }
 }

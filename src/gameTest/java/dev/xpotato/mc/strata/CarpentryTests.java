@@ -22,7 +22,7 @@ final class CarpentryTests {
                 boolean wall=supplier==f.wall() || supplier==f.wallHanging();
                 var base=(supplier==f.wallHanging()||supplier==f.hanging()?f.hanging():f.sign()).get();
                 h.assertTrue(base.asItem()==b.asItem() && base.getLootTable().equals(b.getLootTable()),"wall drop "+b);
-                h.assertTrue(state.is(BlockTags.ALL_SIGNS),"sign tags "+b);
+                h.assertTrue(state.is(BlockTags.ALL_SIGNS) && state.is(BlockTags.MINEABLE_WITH_AXE),"sign tags "+b);
                 world.setBlock(p,state,2);
                 var entity=world.getBlockEntity(p);
                 h.assertTrue(entity instanceof SignBlockEntity && entity.getType().isValid(state),"sign type "+b);
