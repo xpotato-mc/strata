@@ -18,6 +18,8 @@ final class HarbourTests {
         var reg=w.registryAccess();
         var ctx=StructurePieceSerializationContext.fromLevel(w);
         for(var d:Direction.Plane.HORIZONTAL) {
+            var farm=new Quay(new BlockPos(-8,64,8),d,Quay.Plan.FARM,true);
+            h.assertTrue(new Quay(ctx,farm.createTag(ctx)).improved,"persist upgraded yard");
             var big=new Quay(new BlockPos(-8,64,8),d,Quay.Plan.CAPITAL);
             var restored=new Quay(ctx,big.createTag(ctx));
             h.assertTrue(restored.plan==Quay.Plan.CAPITAL && restored.getBoundingBox().isInside(big.at(-32,8,-47))

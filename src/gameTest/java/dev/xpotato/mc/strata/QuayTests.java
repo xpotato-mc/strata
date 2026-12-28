@@ -20,7 +20,7 @@ public final class QuayTests {
         var w=h.getLevel();
         var center=new ChunkPos(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(w.getMaxBuildHeight()-30);
         // Keep the distant residential rows within two chunks of the test ticket.
-        for(var plan:Quay.Plan.values()) verify(h,new Quay(plan==Quay.Plan.CAPITAL?center.west(16):center,Direction.WEST,plan));
+        for(var plan:Quay.Plan.values()) verify(h,new Quay(plan==Quay.Plan.CAPITAL?center.west(16):center,Direction.WEST,plan,true));
         h.succeed();
     }
     private static void verify(GameTestHelper h,Quay q) {
@@ -52,6 +52,9 @@ public final class QuayTests {
                     && w.isEmptyBlock(q.at(0,1,v)) && w.isEmptyBlock(q.at(0,2,v)),"street "+v);
             if(q.plan==Quay.Plan.FARM) h.assertTrue(w.getBlockState(q.at(6,6,9)).is(Fittings.WIND_SAIL.block.get()),"wind sails");
             if(q.plan==Quay.Plan.HIGHLAND) h.assertTrue(w.getBlockState(q.at(6,1,7)).is(Fittings.MILL_WHEEL.block.get()),"wheel");
+            if(q.plan==Quay.Plan.FARM) h.assertTrue(w.getBlockState(q.at(3,1,4)).is(Blocks.WATER),"well");
+            if(q.plan==Quay.Plan.HIGHLAND) h.assertTrue(w.getBlockState(q.at(6,1,5)).is(Blocks.SPRUCE_SLAB)
+                    && w.getBlockState(q.at(6,0,5)).is(Blocks.WATER),"mill bridge");
             if(q.plan==Quay.Plan.MINING) {
                 h.assertTrue(w.getBlockState(q.at(6,7,7)).is(Blocks.SPRUCE_PLANKS),"headframe roof");
                 h.assertTrue(w.getBlockState(q.at(-6,1,6)).is(Blocks.RAIL),"mine tram");

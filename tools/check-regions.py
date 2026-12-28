@@ -37,6 +37,25 @@ for animal in ("fiddler_crab","mudskipper","red_squirrel","sika_deer","japanese_
 for name in ("reed","sea_aster","glasswort","sea_lavender"):
     texture("block/"+name)
     assert data(assets+"models/block/"+name)["textures"]["cross"] == "strata:block/"+name
+families = [key[len("block.strata."):-len("_sapling")] for key in langs[0]
+            if key.startswith("block.strata.") and key.endswith("_sapling")]
+assert len(families)==14
+for tree in families:
+    for part in ("stairs","slab","fence","fence_gate","door","trapdoor","stripped"):
+        name="stripped_"+tree+"_log" if part=="stripped" else tree+"_"+part
+        assert all(lang["block.strata."+name] for lang in langs)
+        assert data(assets+"models/item/"+name)
+        assert data(prefix+"loot_table/blocks/"+name)["pools"][0]["entries"][0]["name"]=="strata:"+name
+        state=data(assets+"blockstates/"+name)
+        models=state["variants"].values() if "variants" in state else [v["apply"] for v in state["multipart"]]
+        for model in models:
+            assert data(assets+"models/"+model["model"].split(":")[1])
+        recipe=data(prefix+"recipe/"+name+("_planks" if part=="stripped" else ""))
+        assert recipe["result"]["id"]=="strata:"+(tree+"_planks" if part=="stripped" else name)
+    for suffix in ("door_top","door_bottom","trapdoor"):
+        texture("block/"+tree+"_"+suffix)
+    texture("item/"+tree+"_door")
+    texture("block/stripped_"+tree+"_log")
 for name in ("millstone","wooden_gear","wind_sail","mill_wheel","net_rack"):
     recipe = data(prefix+"recipe/"+name)
     assert recipe["result"]["id"] == "strata:"+name

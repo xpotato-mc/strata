@@ -21,22 +21,26 @@ final class Quay extends StructurePiece {
         int front() { return this==CAPITAL?24:this==CITY?20:14; }
     }
     final Plan plan;
+    final boolean improved;
     final BlockPos origin;
     final Direction out;
     Quay(BlockPos p,Direction d) { this(p,d,Plan.FISHING); }
-    Quay(BlockPos p,Direction d,Plan plan) {
+    Quay(BlockPos p,Direction d,Plan plan) { this(p,d,plan,false); }
+    Quay(BlockPos p,Direction d,Plan plan,boolean improved) {
         super(Harbour.PIECE.get(),0,BoundingBox.fromCorners(
                 p.relative(d,plan==Plan.CAPITAL?-47:-20).relative(d.getClockWise(),-plan.width()).below(18),
                 p.relative(d,plan.front()).relative(d.getClockWise(),plan.width()).above(plan.width()>12?15:9)));
-        origin=p; out=d; this.plan=plan;
+        origin=p; out=d; this.plan=plan; this.improved=improved;
     }
     Quay(StructurePieceSerializationContext ctx,CompoundTag n) {
         super(Harbour.PIECE.get(),n);
+        improved=n.getBoolean("Improved");
         plan=n.contains("Plan")?Plan.valueOf(n.getString("Plan")):Plan.LEGACY;
         origin=BlockPos.of(n.getLong("QuayOrigin"));
         out=Direction.from2DDataValue(n.getInt("Seaward"));
     }
     @Override protected void addAdditionalSaveData(StructurePieceSerializationContext ctx,CompoundTag n) {
+        n.putBoolean("Improved",improved);
         n.putString("Plan",plan.name());
         n.putLong("QuayOrigin",origin.asLong());
         n.putInt("Seaward",out.get2DDataValue());
@@ -158,10 +162,20 @@ final class Quay extends StructurePiece {
                 case LEGACY -> { }
             }
         }
+        void well() {
+            for(int u=2;u<=4;u++) for(int v=3;v<=5;v++) {
+                put(u,0,v,STONE_BRICKS);
+                put(u,1,v,u==3 && v==4?WATER:COBBLESTONE);
+                if(u!=3 && v!=4) for(int y=2;y<=3;y++) put(u,y,v,SPRUCE_FENCE);
+                put(u,4,v,SPRUCE_SLAB);
+            }
+            put(3,4,4,SPRUCE_PLANKS);
+            put(3,3,4,LANTERN.defaultBlockState().setValue(LanternBlock.HANGING,true));
+        }
         void mineYard() {
             for(int u=-10;u<=10;u++) for(int v=1;v<=12;v++) {
                 footing(u,v,COBBLESTONE);
-                deck(u,v,Math.abs(u)<=1?DIRT_PATH:ANDESITE);
+                deck(u,v,Math.abs(u)<=1?(improved?POLISHED_GRANITE:DIRT_PATH):ANDESITE);
             }
             for(int v=2;v<=11;v++) {
                 put(-6,1,v,RAIL.defaultBlockState().setValue(RailBlock.SHAPE,
@@ -184,7 +198,7 @@ final class Quay extends StructurePiece {
             boolean farm=plan==Plan.FARM;
             for(int u=-10;u<=10;u++) for(int v=1;v<=12;v++) {
                 footing(u,v,COBBLESTONE);
-                deck(u,v,Math.abs(u)<=1?DIRT_PATH:GRASS_BLOCK);
+                deck(u,v,Math.abs(u)<=1?(improved && !farm?POLISHED_ANDESITE:DIRT_PATH):GRASS_BLOCK);
                 if(u<-2 && u>-10 && v>1 && v<12) {
                     if(farm) {
                         if(u==-6) put(u,0,v,WATER);
@@ -201,6 +215,7 @@ final class Quay extends StructurePiece {
             put(6,1,2,Fittings.MILLSTONE.face(out));
             put(6,2,-3,Fittings.WOODEN_GEAR.face(out));
             if(farm) {
+                if(improved) well();
                 for(int y=1;y<=7;y++) put(6,y,7,STRIPPED_OAK_LOG);
                 for(int i=-2;i<=2;i++) {
                     put(6+i,6,8,SPRUCE_PLANKS);
@@ -213,6 +228,11 @@ final class Quay extends StructurePiece {
                 put(6,6,9,Fittings.WIND_SAIL.face(out));
             } else {
                 for(int v=4;v<=10;v++) put(6,0,v,WATER);
+                if(improved) {
+                    for(int u=4;u<=8;u++) put(u,1,5,SPRUCE_SLAB);
+                    put(6,1,5,SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE,SlabType.TOP));
+                    for(int u=-10;u<=10;u++) put(u,0,12,STONE_BRICKS);
+                }
                 for(int v=6;v<=8;v++) put(7,1,v,SPRUCE_PLANKS);
                 put(6,1,7,Fittings.MILL_WHEEL.face(out.getCounterClockWise()));
                 put(8,1,7,Fittings.WOODEN_GEAR.face(out.getClockWise()));

@@ -87,6 +87,29 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
         }
         return true;
     }
+    // A failed extension leaves the verified dry hall as it was.
+    static boolean annex(WorldGenLevel w,BlockPos p,Direction dir,boolean mine) {
+        var side=dir.getClockWise();
+        var center=p.relative(dir,7);
+        int bottom=mine?-6:-2;
+        for(int u=-2;u<=2;u++) for(int v=-2;v<=2;v++) {
+            var col=center.relative(dir,v).relative(side,u);
+            if(!ForestFloor.sameChunk(p,col)) return false;
+            for(int y=bottom;y<=-2;y++) if(!host(w.getBlockState(col.above(y)))) return false;
+            if(!host(w.getBlockState(col.below()))) return false;
+        }
+        if(!mine) {
+            for(int u=-1;u<=1;u++) for(int v=-1;v<=1;v++)
+                w.setBlock(center.relative(dir,v).relative(side,u).below(),Blocks.WATER.defaultBlockState(),2);
+            return true;
+        }
+        // Bottom landing and a ladder along the side, clear of the rail.
+        for(int u=-1;u<=1;u++) for(int v=-1;v<=1;v++) for(int y=-5;y<=-3;y++)
+            w.setBlock(center.relative(dir,v).relative(side,u).above(y),Blocks.CAVE_AIR.defaultBlockState(),2);
+        for(int y=-5;y<=-1;y++) w.setBlock(center.relative(side).above(y),Blocks.LADDER.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LadderBlock.FACING,side.getOpposite()),2);
+        return true;
+    }
     static boolean chimney(WorldGenLevel w,BlockPos p) {
         if(!host(w.getBlockState(p.below())) && !w.getBlockState(p.below()).is(Blocks.GRAVEL)) return false;
         for(int i=0;i<5;i++) if(!w.getBlockState(p.above(i)).is(Blocks.WATER)) return false;
@@ -119,7 +142,10 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
         for(int n=0;n<56;n++) {
             var q=start.below(n);
             if(!w.getBlockState(q).isAir() || !host(w.getBlockState(q.below()))) continue;
-            if(tryHall && hall(w,q.relative(dir),dir,mine)) return true;
+            if(tryHall && hall(w,q.relative(dir),dir,mine)) {
+                if(g.layout>=11) annex(w,q.relative(dir),dir,mine);
+                return true;
+            }
             tryHall=false;
             if(carve(w,q.relative(dir),dir,mine)) return true;
         }

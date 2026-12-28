@@ -34,6 +34,6 @@ final class Hamlet extends Structure {
                 return Optional.empty();
         }
         var origin=center.atY(y);
-        return Optional.of(new GenerationStub(origin,b->b.addPiece(new Quay(origin,d,plan))));
+        return Optional.of(new GenerationStub(origin,b->b.addPiece(new Quay(origin,d,plan,g.layout>=11))));
     }
 }

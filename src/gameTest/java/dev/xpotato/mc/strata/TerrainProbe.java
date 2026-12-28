@@ -128,6 +128,8 @@ final class TerrainProbe {
             var top=new BlockPos(x,chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z)+1,z);
             h.assertTrue(chunk.getBlockState(top.below(3)).is(kind==Belts.Kind.OCEAN?Blocks.TUFF:Blocks.GRANITE)
                     && chunk.getBlockState(top.below(4)).is(Blocks.ANDESITE),"rock contact "+kind);
+            // Start the new pass on unaltered host rock, just as a fresh chunk does.
+            for(int n:new int[]{3,4}) chunk.setBlockState(top.below(n),Blocks.STONE.defaultBlockState(),false);
             var protectedRock=top.below(6);
             chunk.setBlockState(protectedRock,Blocks.IRON_ORE.defaultBlockState(),false);
             Belts.apply(chunk,shapes,grid,x,z,true);
