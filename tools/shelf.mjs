@@ -8,6 +8,8 @@ export function shelf({json,pixels,a,d,names}) {
  json("data/minecraft/tags/worldgen/biome/is_overworld",{values:[...biomes,...fresh,...coastal,"strata:salt_marsh","strata:autumn_woods"]});
  json(d+"tags/worldgen/biome/reef_waters",{values:["minecraft:warm_ocean",...biomes]});
  json("data/minecraft/tags/worldgen/biome/is_forest",{values:["strata:autumn_woods"]});
+ for(const tag of ["ocean_ruin_cold","shipwreck"]) json("data/minecraft/tags/worldgen/biome/has_structure/"+tag,{values:coastal});
+ json("data/minecraft/tags/worldgen/biome/has_structure/shipwreck_beached",{values:["strata:salt_marsh"]});
  const block="strata:coral_sand",model="strata:block/coral_sand";
  for(const tag of ["block/sand","item/sand","block/mineable/shovel"])
    json("data/minecraft/tags/"+tag,{values:tag.endsWith("shovel")?["strata:riverbed",block]:[block]});

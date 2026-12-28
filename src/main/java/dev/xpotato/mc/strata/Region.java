@@ -8,7 +8,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.*;
-import net.minecraft.world.level.levelgen.DensityFunction;
 import static dev.xpotato.mc.strata.Landform.*;
 
 record Region(Holder<Biome> woods,Holder<Biome> marsh,Holder<Biome> kelp,Holder<Biome> vent) {
@@ -24,27 +23,47 @@ record Region(Holder<Biome> woods,Holder<Biome> marsh,Holder<Biome> kelp,Holder<
             DELTA=key("river_delta"), VENT=key("vent_field"), KELP=key("kelp_forest");
     Stream<Holder<Biome>> all() { return Stream.of(woods,marsh,kelp,vent); }
 
+    // Aligned quart columns recur through vertical sections. Retain no world or registry references.
+    private record Column(int x,int z,double coast,boolean vent,boolean marsh,boolean forest) {}
+    private static final class Grid {
+        java.lang.ref.WeakReference<Climate.Sampler> last=new java.lang.ref.WeakReference<>(null);
+        final Column[] cells=new Column[64];
+        Column at(Climate.Sampler sampler,int x,int z) {
+            if(last.get()!=sampler) {
+                java.util.Arrays.fill(cells,null);
+                last=new java.lang.ref.WeakReference<>(sampler);
+            }
+            int slot=(x&7)+8*(z&7);
+            var value=cells[slot];
+            if(value!=null && value.x==x && value.z==z) return value;
+            var p=network(Point.sample(sampler,x*4,z*4));
+            boolean ridge=p.coast()<-.56 && oceanRidge(p)>.38;
+            boolean tidal=p.coast()<-.105 && p.coast()>-.23 && p.erosion()>.28;
+            boolean forest=p.coast()>.04 && p.erosion()<.25;
+            boolean river=(tidal || forest) && Math.abs(p.valley())<.20 && shape(p,62,62,true).channel();
+            return cells[slot]=new Column(x,z,p.coast(),ridge,tidal && !river,forest && !river);
+        }
+    }
+    private static final ThreadLocal<Grid> GRID=ThreadLocal.withInitial(Grid::new);
+
     Holder<Biome> choose(Holder<Biome> base,int x,int y,int z,Climate.Sampler sampler) {
-        if(y>36 || y< -12) return null;
-        var ctx=new DensityFunction.SinglePointContext(x*4,64,z*4);
+        if(y>38 || y< -12) return null;
         if(y<=5) {
             if(!base.is(Biomes.DEEP_OCEAN) && !base.is(Biomes.DEEP_COLD_OCEAN)
                     && !base.is(Biomes.DEEP_LUKEWARM_OCEAN)) return null;
-            var pt=Point.sample(sampler,x*4,z*4);
-            return pt.coast()<-.56 && oceanRidge(pt)>.38?vent:null;
+            return GRID.get().at(sampler,x,z).vent?vent:null;
         }
-        if(y<10 || base.is(Biomes.WARM_OCEAN)) return null;
+        if(y<10) return null;
         if(base.is(Biomes.COLD_OCEAN) && y<=16) {
-            double c=sampler.continentalness().compute(ctx);
+            double c=GRID.get().at(sampler,x,z).coast;
             return c<-.225 && c>-.36?kelp:null;
         }
+        if(y<14) return null;
         boolean forest=base.is(Biomes.FOREST) || base.is(Biomes.BIRCH_FOREST);
-        if(!forest && !(y>=14 && y<=16 && (base.is(Biomes.BEACH) || base.is(Biomes.PLAINS)
-                || base.is(Biomes.RIVER) || base.is(Biomes.SWAMP) || base.is(Biomes.OCEAN)))) return null;
-        var p=network(Point.sample(sampler,x*4,z*4));
-        if(shape(p,62,62,true).channel()) return null;
-        if(y>=14 && y<=16 && p.coast()<-.105 && p.coast()>-.23 && p.erosion()>.28) return marsh;
-        return forest && y>=15 && p.coast()>.04 && p.erosion()<.25?woods:null;
+        if(!forest && !(y<=16 && (base.is(Biomes.BEACH) || base.is(Biomes.RIVER) || base.is(Biomes.OCEAN)))) return null;
+        var column=GRID.get().at(sampler,x,z);
+        if(y<=16 && column.marsh) return marsh;
+        return forest && y>=15 && column.forest?woods:null;
     }
 
     // Layout 7. Cut the submerged ends of valleys and preserve the river routing surface.

@@ -41,6 +41,7 @@ public final class RegionTests {
                 h.assertTrue(mine?w.getBlockState(p.east(2)).is(Blocks.RAIL):w.getBlockState(p.below()).is(Blocks.CALCITE),"lining");
             }
             for(int i=0;i<=4;i++) w.setBlock(p.above(i),Blocks.WATER.defaultBlockState(),2);
+            w.setBlock(p.below(),Blocks.GRAVEL.defaultBlockState(),2);
             h.assertTrue(Underground.chimney(w,p) && w.getBlockState(p.above(4)).is(Blocks.WATER),"vent");
             var s=new Landform.Shape(Landform.Kind.SEA,40,62);
             var ria=Region.inlet(new Landform.Point(-.32,0,0),s,62);

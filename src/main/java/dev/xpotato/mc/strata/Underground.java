@@ -51,7 +51,7 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
         return true;
     }
     static boolean chimney(WorldGenLevel w,BlockPos p) {
-        if(!host(w.getBlockState(p.below()))) return false;
+        if(!host(w.getBlockState(p.below())) && !w.getBlockState(p.below()).is(Blocks.GRAVEL)) return false;
         for(int i=0;i<5;i++) if(!w.getBlockState(p.above(i)).is(Blocks.WATER)) return false;
         for(int i=0;i<3;i++) w.setBlock(p.above(i),Blocks.BASALT.defaultBlockState(),2);
         w.setBlock(p.above(3),Blocks.BLACKSTONE.defaultBlockState(),2);

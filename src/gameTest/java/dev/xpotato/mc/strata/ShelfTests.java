@@ -18,6 +18,7 @@ final class ShelfTests {
         h.assertTrue(sand.is(BlockTags.SAND) && sand.is(BlockTags.MINEABLE_WITH_SHOVEL)
                 && Strata.BED.get().defaultBlockState().is(BlockTags.MINEABLE_WITH_SHOVEL),"sand and riverbed tags");
         var regions=src.regions.orElseThrow();
+        h.assertTrue(regions.woods().is(RegionalTrees.HABITAT) && regions.woods().is(WildPlants.HABITAT),"forest generation tags");
         var remaining=new java.util.HashSet<>(regions.all().toList());
         var sites=new java.util.Random(7753);
         for(int n=0;n<60000 && !remaining.isEmpty();n++) {
