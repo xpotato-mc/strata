@@ -1,8 +1,10 @@
 export function shelf({json,pixels,a,d,names}) {
+ const fresh=["strata:upland_lake","strata:mountain_stream","strata:river_delta"];
+ json("data/minecraft/tags/worldgen/biome/is_river",{values:fresh.slice(1)});
  const biomes=["strata:lagoon","strata:coral_reef"];
  json("data/minecraft/tags/worldgen/biome/is_ocean",{values:biomes});
  json("data/minecraft/tags/worldgen/biome/has_structure/ocean_ruin_warm",{values:biomes});
- json("data/minecraft/tags/worldgen/biome/is_overworld",{values:biomes});
+ json("data/minecraft/tags/worldgen/biome/is_overworld",{values:[...biomes,...fresh]});
  json(d+"tags/worldgen/biome/reef_waters",{values:["minecraft:warm_ocean",...biomes]});
  const block="strata:coral_sand",model="strata:block/coral_sand";
  for(const tag of ["block/sand","item/sand","block/mineable/shovel"])
@@ -31,6 +33,27 @@ export function shelf({json,pixels,a,d,names}) {
        ids(reef?"warm_ocean_vegetation seagrass_warm sea_pickle":"seagrass_warm sea_pickle"),ids("freeze_top_layer")],
      spawners:{water_ambient:[mob("tropical_fish",25,3,6),mob("pufferfish",8,1,2)],
        water_creature:[mob("squid",6,1,3),mob("dolphin",2,1,2)],
+       underground_water_creature:[mob("glow_squid",10,4,6)],ambient:[mob("bat",10,8,8)],
+       monster:[mob("spider",100,4,4),mob("zombie",95,4,4),mob("zombie_villager",5,1,1),
+         mob("skeleton",100,4,4),mob("creeper",100,4,4),mob("slime",100,4,4),
+         mob("enderman",10,1,4),mob("witch",5,1,1),mob("drowned",5,1,1)]},spawn_costs:{}
+   });
+ }
+ for(const [id,ja,en,water,fog,temp] of [
+   ["upland_lake","山間湖","Upland Lake",0x38699a,0x163b58,.45],
+   ["mountain_stream","渓流","Mountain Stream",0x4999aa,0x1e595c,.35],
+   ["river_delta","河口三角州","River Delta",0x628a79,0x345545,.75]
+ ]) {
+   names.ja_jp["biome.strata."+id]=ja;
+   names.en_us["biome.strata."+id]=en;
+   json(d+"worldgen/biome/"+id,{
+     has_precipitation:true,temperature:temp,downfall:.8,
+     effects:{sky_color:0x80aeed,fog_color:0xc0d8ff,water_color:water,water_fog_color:fog},
+     carvers:{air:ids("cave cave_extra_underground canyon")},
+     features:[[],ids("lake_lava_underground lake_lava_surface"),ids("amethyst_geode"),
+       ids("monster_room monster_room_deep"),[],[],ores,[],ids("spring_water spring_lava"),
+       ids("seagrass_river"),ids("freeze_top_layer")],
+     spawners:{water_ambient:[mob("salmon",5,1,4)],water_creature:[mob("squid",2,1,2)],
        underground_water_creature:[mob("glow_squid",10,4,6)],ambient:[mob("bat",10,8,8)],
        monster:[mob("spider",100,4,4),mob("zombie",95,4,4),mob("zombie_villager",5,1,1),
          mob("skeleton",100,4,4),mob("creeper",100,4,4),mob("slime",100,4,4),

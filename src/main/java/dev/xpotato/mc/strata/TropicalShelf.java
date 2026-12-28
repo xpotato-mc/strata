@@ -2,6 +2,7 @@ package dev.xpotato.mc.strata;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -15,10 +16,18 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** Preserve the nested biome source, including its underground biome choices. */
 final class TropicalShelf extends BiomeSource {
+    record Inland(Holder<Biome> stream,Holder<Biome> lake,Holder<Biome> delta) {
+        static final com.mojang.serialization.Codec<Inland> CODEC=RecordCodecBuilder.create(b->b.group(
+                Biome.CODEC.fieldOf("stream").forGetter(Inland::stream),
+                Biome.CODEC.fieldOf("lake").forGetter(Inland::lake),
+                Biome.CODEC.fieldOf("delta").forGetter(Inland::delta)
+        ).apply(b,Inland::new));
+    }
     private static final MapCodec<TropicalShelf> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("base").forGetter(s->s.base),
             Biome.CODEC.fieldOf("lagoon").forGetter(s->s.lagoon),
-            Biome.CODEC.fieldOf("reef").forGetter(s->s.reef)
+            Biome.CODEC.fieldOf("reef").forGetter(s->s.reef),
+            Inland.CODEC.optionalFieldOf("inland").forGetter(s->s.inland)
     ).apply(b,TropicalShelf::new));
     static void register(IEventBus bus) {
         var types=DeferredRegister.create(Registries.BIOME_SOURCE,"strata");
@@ -27,18 +36,37 @@ final class TropicalShelf extends BiomeSource {
     }
     final BiomeSource base;
     final Holder<Biome> lagoon,reef;
-    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef) {
+    final Optional<Inland> inland;
+    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland) {
+        this.inland=inland;
         this.base=base;
         this.lagoon=lagoon;
         this.reef=reef;
     }
     @Override protected MapCodec<? extends BiomeSource> codec() { return FORMAT; }
     @Override protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return Stream.concat(base.possibleBiomes().stream(),Stream.of(lagoon,reef));
+        return Stream.concat(Stream.concat(base.possibleBiomes().stream(),Stream.of(lagoon,reef)),
+                inland.stream().flatMap(i->Stream.of(i.lake,i.stream,i.delta)));
     }
     @Override public Holder<Biome> getNoiseBiome(int x,int y,int z,Climate.Sampler sampler) {
         var original=base.getNoiseBiome(x,y,z,sampler);
-        if(y<10 || !original.is(Biomes.WARM_OCEAN)) return original;
+        if(y<10) return original;
+        if(!original.is(Biomes.WARM_OCEAN)) {
+            if(inland.isEmpty() || y<13 || y>26 || original.value().getBaseTemperature()<.15f
+                    || original.is(Biomes.LUSH_CAVES) || original.is(Biomes.DRIPSTONE_CAVES) || original.is(Biomes.DEEP_DARK))
+                return original;
+            var ctx=new DensityFunction.SinglePointContext(x*4,64,z*4);
+            double valley=sampler.weirdness().compute(ctx);
+            if(Math.abs(valley)>.30) return original;
+            var pt=Landform.network(new Landform.Point(sampler.continentalness().compute(ctx),
+                    sampler.erosion().compute(ctx),valley));
+            var shape=Landform.shape(pt,62,62,true);
+            if(!shape.channel() || y*4<shape.floor()-4 || y*4>shape.water()+4) return original;
+            var i=inland.get();
+            if(shape.kind()==Landform.Kind.LAKE) return i.lake;
+            if(pt.coast()<=-.10) return i.delta;
+            return shape.kind()==Landform.Kind.GORGE?i.stream:original;
+        }
         // Same four-block lattice and coastal coordinate as Landform.Point.
         double offshore=-sampler.continentalness().compute(new DensityFunction.SinglePointContext(x*4,64,z*4));
         if(offshore<=.22 || offshore>.30) return original;

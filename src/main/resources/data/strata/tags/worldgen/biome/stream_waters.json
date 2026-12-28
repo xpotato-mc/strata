@@ -1,5 +1,7 @@
 {
   "values": [
+    "strata:mountain_stream",
+    "strata:river_delta",
     "minecraft:river",
     "minecraft:frozen_river"
   ]

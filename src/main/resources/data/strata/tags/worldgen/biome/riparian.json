@@ -2,6 +2,9 @@
   "values": [
     "minecraft:river",
     "minecraft:frozen_river",
-    "minecraft:swamp"
+    "minecraft:swamp",
+    "strata:mountain_stream",
+    "strata:river_delta",
+    "strata:upland_lake"
   ]
 }
