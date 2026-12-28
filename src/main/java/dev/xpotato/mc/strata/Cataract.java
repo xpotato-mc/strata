@@ -37,7 +37,7 @@ record Cataract(int x,int z,int dx,int dz,int level,int height,int radius) {
     private static Cataract locate(Climate.Sampler sampler,int x,int z) {
         var p=network(Point.sample(sampler,x,z));
         if(p.coast()<.16 || p.erosion()>.16) return null;
-        var river=shape(p,75,62,true,true);
+        var river=new Landform(sampler,x&~15,z&~15,16).column(x&15,z&15,75,62);
         if(!river.channel() || river.water()-river.floor()<2) return null;
         double best=.042;
         Cataract site=null;
@@ -74,8 +74,7 @@ record Cataract(int x,int z,int dx,int dz,int level,int height,int radius) {
                 int u=a+(i&15),v=b+(i>>4);
                 int along=along(u,v),s=across(u,v);
                 if(along<0 || along>=136 || Math.abs(s)>radius+26) continue;
-                var p=grid.at(i&15,i>>4);
-                if(Math.abs(p.valley())<.103 && !accepts(along,s,shape(p,75,62,true,true))) return false;
+                if(!accepts(along,s,grid.column(i&15,i>>4,75,62))) return false;
             }
         }
         return true;
@@ -107,7 +106,7 @@ record Cataract(int x,int z,int dx,int dz,int level,int height,int radius) {
             int depth=upper?3:3+(int)Math.round(6*ramp(16,44,t)*ramp(0,9,-distance));
             return new Shape(Kind.GORGE,stage-depth,stage,!upper && depth>=5?Erosion.Form.POOL:Erosion.Form.NONE);
         }
-        if(distance>=26 || (original.channel() && !upper)) return original;
+        if(distance>=26) return original;
         double blend=ramp(26,4,distance)*ramp(0,10,t);
         int rim=stage+2+(int)Math.round(5*ramp(1,12,distance));
         int floor=(int)Math.round(original.floor()+(rim-original.floor())*blend);

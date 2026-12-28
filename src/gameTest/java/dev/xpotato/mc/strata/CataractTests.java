@@ -9,19 +9,19 @@ final class CataractTests {
         var sampler=state.sampler();
         int sites=0,edges=0;
         var gorge=Region.key("mist_gorge");
-        var crossing=new Shape(Kind.RIVER,71,74);
-        var test=new Cataract(0,0,1,0,74,32,24);
-        for(int i=-48;i<=48;i++) {
-            h.assertTrue(test.apply(80,i,crossing).equals(crossing),"crossing tributary");
-            h.assertTrue(test.apply(84+i,0,crossing).equals(crossing),"parallel river");
-        }
-        for(int side:new int[]{-23,-5,5,23}) {
-            h.assertTrue(test.accepts(38,side,crossing),"level confluence");
+        // Place the known layout-16 rapid in each flank of a proposed pool and across its head.
+        int rx=44687,rz=-70340;
+        var rapid=old.profile(state,rx,rz,75,network(single(sampler,rx,rz)));
+        h.assertTrue(rapid.channel() && rapid.water()==83,"layout 16 rapid");
+        for(int side:new int[]{-18,18}) for(int t:new int[]{38,80}) {
             for(int delta:new int[]{-2,2}) {
-                var rapid=new Shape(Kind.RIVER,71+delta,74+delta);
-                h.assertTrue(!test.accepts(38,side,rapid),"side rapid");
-                h.assertTrue(!test.accepts(80,side,rapid),"headwater crossing");
+                var trial=new Cataract(rx-t,rz-side,1,0,rapid.water()+delta,32,24);
+                h.assertTrue(!trial.accepts(trial.along(rx,rz),trial.across(rx,rz),rapid)
+                        && !trial.clear(sampler),"rapid intersects proposed basin");
+                h.assertTrue(trial.apply(rx,rz,rapid).equals(rapid),"preserve channel");
             }
+            var aligned=new Cataract(rx-t,rz-side,1,0,rapid.water(),32,24);
+            h.assertTrue(aligned.accepts(t,side,rapid)==(t==38),"allow equal stage only below lip");
         }
         h.assertTrue(old.layout==16 && old.getBiomeSource().possibleBiomes().stream().noneMatch(b->b.is(gorge)),"old biome set");
         for(int a=-256;a<256;a++) for(int b=-256;b<256;b++) {
@@ -31,7 +31,7 @@ final class CataractTests {
             int x=site.x(),z=site.z(),dx=site.dx(),dz=site.dz();
             var p=network(single(sampler,x,z));
             var mouth=old.profile(state,x,z,75,p);
-            h.assertTrue(mouth.channel() && g.profile(state,x,z,75,p).equals(mouth),"river mouth");
+            h.assertTrue(mouth.channel() && mouth.water()==site.level() && g.profile(state,x,z,75,p).equals(mouth),"river mouth");
             for(int t=1;t<80;t++) {
                 int u=x+dx*t,v=z+dz*t;
                 var s=g.profile(state,u,v,75,network(single(sampler,u,v)));
