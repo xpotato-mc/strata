@@ -63,7 +63,7 @@ final class TerrainProbe {
     }
 
     // Generate real noise and surface passes in memory without requesting world chunks.
-    static void run(GameTestHelper h,Continents generator,RandomState state,int x,int z,Landform.Kind kind) {
+    static ProtoChunk run(GameTestHelper h,Continents generator,RandomState state,int x,int z,Landform.Kind kind) {
         var level=h.getLevel();
         var reg=level.registryAccess().registryOrThrow(Registries.BIOME);
         var chunk=new ProtoChunk(new ChunkPos(x>>4,z>>4),UpgradeData.EMPTY,level,reg,null);
@@ -101,6 +101,7 @@ final class TerrainProbe {
             h.assertTrue(top==expected.water() && floor==expected.floor(),"water profile "+kind+" "+floor+" "+top+" "+expected+" block "+chunk.getBlockState(new BlockPos(x,expected.floor(),z)));
             h.assertTrue(!chunk.getBlockState(new BlockPos(x,top,z)).getFluidState().isEmpty(),"missing water");
         }
+        return chunk;
     }
 
     static void contacts(GameTestHelper h, RandomState state) {

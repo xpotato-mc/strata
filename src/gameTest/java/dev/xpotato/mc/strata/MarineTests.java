@@ -68,6 +68,13 @@ public final class MarineTests {
         w.setBlock(p.above(4),Blocks.WATER.defaultBlockState(),2);
         h.assertTrue(ReefGarden.column(w,p,sea,0,2) && w.getBlockState(p).is(Blocks.BRAIN_CORAL_BLOCK)
                 && w.getBlockState(p.above(2)).is(Blocks.BRAIN_CORAL) && !w.getFluidState(p.above(2)).isEmpty(),"live coral");
+        w.setBlock(p.below(),Strata.CORAL_SAND.get().defaultBlockState(),2);
+        h.assertTrue(!ReefGarden.crest(w,p,sea,1,0),"preserve living coral");
+        for(int i=0;i<7;i++) w.setBlock(p.above(i),Blocks.WATER.defaultBlockState(),2);
+        h.assertTrue(!ReefGarden.crest(w,p,sea,0,0) && ReefGarden.crest(w,p,sea,1,0)
+                && w.getBlockState(p.above(5)).is(Blocks.BRAIN_CORAL_BLOCK)
+                && w.getBlockState(p.above(6)).is(Blocks.WATER)
+                && w.getBlockState(p).is(Blocks.CALCITE),"submerged shoal with one block clearance");
         for(int i=6;i>=-1;i--) w.setBlock(p.above(i),Blocks.AIR.defaultBlockState(),2);
         com.mojang.logging.LogUtils.getLogger().info("STRATA_MARINE_OK species={}",MarineLife.Species.values().length);
         h.succeed();

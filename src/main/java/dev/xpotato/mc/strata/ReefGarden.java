@@ -16,6 +16,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 final class ReefGarden extends Feature<NoneFeatureConfiguration> {
     static final TagKey<Biome> REEF=TagKey.create(Registries.BIOME,ResourceLocation.parse("strata:reef_waters"));
+    private static final net.minecraft.resources.ResourceKey<Biome> RIM=net.minecraft.resources.ResourceKey.create(
+            Registries.BIOME,ResourceLocation.parse("strata:coral_reef"));
     private static final Block[] BASE={Blocks.BRAIN_CORAL_BLOCK,Blocks.TUBE_CORAL_BLOCK,Blocks.HORN_CORAL_BLOCK,
             Blocks.BUBBLE_CORAL_BLOCK,Blocks.FIRE_CORAL_BLOCK};
     private static final Block[] TOP={Blocks.BRAIN_CORAL,Blocks.TUBE_CORAL,Blocks.HORN_CORAL,
@@ -35,6 +37,20 @@ final class ReefGarden extends Feature<NoneFeatureConfiguration> {
         w.setBlock(p.above(height),TOP[color].defaultBlockState(),2);
         return true;
     }
+    // A solid reef crest. The remaining water limits draft, without any navigation checks at runtime.
+    static boolean crest(WorldGenLevel w,BlockPos p,int sea,int clearance,int color) {
+        int depth=sea-p.getY(),rise=depth-clearance;
+        if(clearance<1 || rise<2 || depth>18 || !w.getBlockState(p.below()).is(Strata.CORAL_SAND.get())) return false;
+        if(!w.ensureCanWrite(p) || !w.ensureCanWrite(p.above(rise-1))) return false;
+        var cursor=p.mutable();
+        for(int i=0;i<depth;i++) {
+            var state=w.getBlockState(cursor.setY(p.getY()+i));
+            if(!state.is(Blocks.WATER) || !state.getFluidState().isSource()) return false;
+        }
+        for(int i=0;i<rise;i++) w.setBlock(cursor.setY(p.getY()+i),
+                (i==rise-1?BASE[color]:Blocks.CALCITE).defaultBlockState(),2);
+        return true;
+    }
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         var w=ctx.level();
         if(!RiverNavigation.reefs() || w.getLevel().dimension()!=Level.OVERWORLD) return false;
@@ -42,7 +58,20 @@ final class ReefGarden extends Feature<NoneFeatureConfiguration> {
         int a=(ctx.origin().getX()&~15)+4+r.nextInt(8), b=(ctx.origin().getZ()&~15)+4+r.nextInt(8);
         int sea=ctx.chunkGenerator().getSeaLevel(),color=r.nextInt(5);
         boolean changed=false;
-        int attempts=w.getBiome(new BlockPos(a,sea-3,b)).is(net.minecraft.world.level.biome.Biomes.WARM_OCEAN)?12:24;
+        var center=w.getBiome(new BlockPos(a,sea-3,b));
+        int attempts=center.is(net.minecraft.world.level.biome.Biomes.WARM_OCEAN)?12:24;
+        if(center.is(RIM)) {
+            boolean alongX=r.nextBoolean();
+            for(int i=-4;i<=4;i++) for(int j=-2;j<=2;j++) {
+                int distance=i*i+4*j*j;
+                if(distance>16+r.nextInt(5)) continue;
+                int x=a+(alongX?i:j),z=b+(alongX?j:i);
+                int y=w.getHeight(Heightmap.Types.OCEAN_FLOOR,x,z);
+                if(y<sea-18 || y>sea-3) continue;
+                var p=new BlockPos(x,y,z);
+                if(w.getBiome(p).is(RIM)) changed|=crest(w,p,sea,1+distance/3+r.nextInt(2),color);
+            }
+        }
         for(int i=0;i<attempts;i++) {
             int dx=r.nextInt(7)-3,dz=r.nextInt(7)-3;
             int y=w.getHeight(Heightmap.Types.OCEAN_FLOOR,a+dx,b+dz);

@@ -29,7 +29,10 @@ public final class TerrainTests {
         JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,generator).getOrThrow();
         h.assertTrue(ChunkGenerator.CODEC.parse(ops,json).getOrThrow() instanceof Continents,"reload");
         json.getAsJsonObject().addProperty("layout",5);
+        var nested=json.getAsJsonObject().getAsJsonObject("biome_source").get("base");
+        json.getAsJsonObject().add("biome_source",nested);
         var coast=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
+        h.assertTrue(!(coast.getBiomeSource() instanceof TropicalShelf),"saved vanilla source");
         h.assertTrue(coast.layout==5,"preserve coast layout");
         json.getAsJsonObject().addProperty("layout",4);
         var inland=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
@@ -43,6 +46,7 @@ public final class TerrainTests {
         var state=RandomState.create(((Continents)generator).generatorSettings().value(),reg.registryOrThrow(Registries.NOISE).asLookup(),42);
         var original=RandomState.create(reg.asGetterLookup(),NoiseGeneratorSettings.LARGE_BIOMES,42);
         h.assertTrue(Landform.single(state.sampler(),8100,512).coast()!=Landform.single(original.sampler(),8100,512).coast(),"continental scale");
+        ShelfTests.check(h,(Continents)generator,state);
         TerrainProbe.contacts(h,state);
         TerrainProbe.outlets(h,state);
         TerrainProbe.routing(h,state);
