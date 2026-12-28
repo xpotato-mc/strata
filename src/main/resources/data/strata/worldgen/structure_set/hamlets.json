@@ -1,0 +1,7 @@
+{
+  "structures":[{"structure":"strata:hamlet","weight":1}],
+  "placement":{
+    "type":"minecraft:random_spread","spacing":18,"separation":9,"salt":17512023,
+    "exclusion_zone":{"other_set":"minecraft:villages","chunk_count":5}
+  }
+}

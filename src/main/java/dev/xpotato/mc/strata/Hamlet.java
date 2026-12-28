@@ -1,0 +1,31 @@
+package dev.xpotato.mc.strata;
+
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.*;
+
+final class Hamlet extends Structure {
+    static final com.mojang.serialization.MapCodec<Hamlet> FORMAT=simpleCodec(Hamlet::new);
+    Hamlet(StructureSettings settings) { super(settings); }
+    @Override public StructureType<?> type() { return Harbour.HAMLET.get(); }
+    @Override public Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
+        if(!(c.chunkGenerator() instanceof Continents g) || g.layout<7) return Optional.empty();
+        var center=c.chunkPos().getMiddleBlockPosition(0);
+        double coast=Landform.single(c.randomState().sampler(),center.getX(),center.getZ()).coast();
+        if(coast<.015) return Optional.empty();
+        int y=g.getBaseHeight(center.getX(),center.getZ(),Heightmap.Types.OCEAN_FLOOR_WG,c.heightAccessor(),c.randomState())-1;
+        if(y<g.getSeaLevel()+2 || y>150) return Optional.empty();
+        var plan=y>=92?Quay.Plan.HIGHLAND:Quay.Plan.FARM;
+        var d=Direction.from2DDataValue(c.random().nextInt(4));
+        for(int v=-19;v<=13;v+=8) for(int u=-10;u<=10;u+=5) {
+            var p=center.relative(d,v).relative(d.getClockWise(),u);
+            int bed=g.getBaseHeight(p.getX(),p.getZ(),Heightmap.Types.OCEAN_FLOOR_WG,c.heightAccessor(),c.randomState());
+            if(Math.abs(bed-1-y)>3 || bed!=g.getBaseHeight(p.getX(),p.getZ(),Heightmap.Types.WORLD_SURFACE_WG,c.heightAccessor(),c.randomState()))
+                return Optional.empty();
+        }
+        var origin=center.atY(y);
+        return Optional.of(new GenerationStub(origin,b->b.addPiece(new Quay(origin,d,plan))));
+    }
+}

@@ -16,20 +16,25 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import static net.minecraft.world.level.block.Blocks.*;
 
 final class Quay extends StructurePiece {
+    enum Plan { LEGACY, FISHING, TRADE, CITY, FARM, HIGHLAND }
+    final Plan plan;
     final BlockPos origin;
     final Direction out;
-    Quay(BlockPos p,Direction d) {
+    Quay(BlockPos p,Direction d) { this(p,d,Plan.FISHING); }
+    Quay(BlockPos p,Direction d,Plan plan) {
         super(Harbour.PIECE.get(),0,BoundingBox.fromCorners(
-                p.relative(d,-20).relative(d.getClockWise(),-12).below(18),
-                p.relative(d,14).relative(d.getClockWise(),12).above(9)));
-        origin=p; out=d;
+                p.relative(d,-20).relative(d.getClockWise(),plan==Plan.CITY?-23:-12).below(18),
+                p.relative(d,plan==Plan.CITY?20:14).relative(d.getClockWise(),plan==Plan.CITY?23:12).above(plan==Plan.CITY?15:9)));
+        origin=p; out=d; this.plan=plan;
     }
     Quay(StructurePieceSerializationContext ctx,CompoundTag n) {
         super(Harbour.PIECE.get(),n);
+        plan=n.contains("Plan")?Plan.valueOf(n.getString("Plan")):Plan.LEGACY;
         origin=BlockPos.of(n.getLong("QuayOrigin"));
         out=Direction.from2DDataValue(n.getInt("Seaward"));
     }
     @Override protected void addAdditionalSaveData(StructurePieceSerializationContext ctx,CompoundTag n) {
+        n.putString("Plan",plan.name());
         n.putLong("QuayOrigin",origin.asLong());
         n.putInt("Seaward",out.get2DDataValue());
     }
@@ -115,7 +120,7 @@ final class Quay extends StructurePiece {
                 footing(u,v,COBBLESTONE);
                 deck(u,v,STONE_BRICKS);
             }
-            for(int v=1;v<=14;v++) {
+            if(plan!=Plan.FARM && plan!=Plan.HIGHLAND) for(int v=1;v<=14;v++) {
                 int width=v>=12?5:1;
                 for(int u=-width;u<=width;u++) {
                     deck(u,v,SPRUCE_PLANKS);
@@ -133,6 +138,80 @@ final class Quay extends StructurePiece {
             house(6,-7,true);
             put(-3,1,-1,BELL);
             put(3,1,-1,BARREL);
+            switch(plan) {
+                case FARM, HIGHLAND -> yard();
+                case FISHING, TRADE, CITY -> {
+                    put(-6,1,-2,Fittings.NET_RACK.face(out));
+                    put(-7,1,-2,Fittings.NET_RACK.face(out));
+                    if(plan!=Plan.FISHING) market();
+                    if(plan==Plan.CITY) district();
+                }
+                case LEGACY -> { }
+            }
+        }
+        void yard() {
+            boolean farm=plan==Plan.FARM;
+            for(int u=-10;u<=10;u++) for(int v=1;v<=12;v++) {
+                footing(u,v,COBBLESTONE);
+                deck(u,v,Math.abs(u)<=1?DIRT_PATH:GRASS_BLOCK);
+                if(u<-2 && u>-10 && v>1 && v<12) {
+                    if(farm) {
+                        if(u==-6) put(u,0,v,WATER);
+                        else {
+                            put(u,0,v,FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE,7));
+                            put(u,1,v,WHEAT.defaultBlockState().setValue(CropBlock.AGE,3));
+                        }
+                    } else if(v%3==0) {
+                        put(u,1,v,SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS,out.getClockWise().getAxis()));
+                    }
+                }
+            }
+            put(-4,1,1,farm?COMPOSTER:STONECUTTER);
+            put(6,1,2,Fittings.MILLSTONE.face(out));
+            put(6,2,-3,Fittings.WOODEN_GEAR.face(out));
+            if(farm) {
+                for(int y=1;y<=7;y++) put(6,y,7,STRIPPED_OAK_LOG);
+                for(int i=-2;i<=2;i++) {
+                    put(6+i,6,8,SPRUCE_PLANKS);
+                    put(6,6+i,8,SPRUCE_PLANKS);
+                }
+                for(int i=1;i<=2;i++) {
+                    put(7,6+i,8,WHITE_WOOL); put(5,6-i,8,WHITE_WOOL);
+                    put(6+i,5,8,WHITE_WOOL); put(6-i,7,8,WHITE_WOOL);
+                }
+                put(6,6,9,Fittings.WIND_SAIL.face(out));
+            } else {
+                for(int v=4;v<=10;v++) put(6,0,v,WATER);
+                for(int v=6;v<=8;v++) put(7,1,v,SPRUCE_PLANKS);
+                put(6,1,7,Fittings.MILL_WHEEL.face(out.getCounterClockWise()));
+                put(8,1,7,Fittings.WOODEN_GEAR.face(out.getClockWise()));
+            }
+        }
+        void market() {
+            for(int u=5;u<=10;u++) {
+                for(int v=-2;v<=0;v++) put(u,4,v,(u%2==0?RED_WOOL:WHITE_WOOL));
+                if(u==5 || u==10) for(int y=1;y<=3;y++) put(u,y,-1,SPRUCE_FENCE);
+                else put(u,1,-1,u==6?BARREL:SPRUCE_SLAB);
+            }
+        }
+        void district() {
+            for(int sign:new int[]{-1,1}) {
+                for(int u=12;u<=22;u++) for(int v=-12;v<=0;v++) {
+                    if(v<-3 && v>-12) continue;
+                    footing(sign*u,v,STONE_BRICKS);
+                    deck(sign*u,v,STONE_BRICKS);
+                }
+                house(sign*17,-16,false);
+                house(sign*17,-7,true);
+                for(int v=1;v<=20;v++) for(int u=15;u<=17;u++) {
+                    deck(sign*u,v,SPRUCE_PLANKS);
+                    if(v%4==0 && u!=16) footing(sign*u,v,SPRUCE_LOG);
+                }
+            }
+            for(int y=1;y<=11;y++) for(int u=-1;u<=1;u++) for(int v=-2;v<=0;v++)
+                put(-21+u,y,v,y==10?GLASS:y%5==0?RED_TERRACOTTA:WHITE_TERRACOTTA);
+            put(-21,10,-1,LANTERN);
+            put(-21,12,-1,RED_TERRACOTTA);
         }
     }
 }

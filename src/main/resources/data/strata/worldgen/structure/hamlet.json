@@ -1,0 +1,7 @@
+{
+  "type":"strata:hamlet",
+  "biomes":["minecraft:plains","minecraft:sunflower_plains","minecraft:meadow","minecraft:forest","minecraft:taiga","strata:autumn_woods"],
+  "step":"surface_structures",
+  "spawn_overrides":{},
+  "terrain_adaptation":"none"
+}

@@ -17,6 +17,7 @@ final class Harbour extends Structure {
     private static final DeferredRegister<StructureType<?>> TYPES=DeferredRegister.create(Registries.STRUCTURE_TYPE,"strata");
     private static final DeferredRegister<StructurePieceType> PIECES=DeferredRegister.create(Registries.STRUCTURE_PIECE,"strata");
     private static final Supplier<StructureType<Harbour>> TYPE=TYPES.register("harbour",()->()->FORMAT);
+    static final Supplier<StructureType<Hamlet>> HAMLET=TYPES.register("hamlet",()->()->Hamlet.FORMAT);
     static final Supplier<StructurePieceType> PIECE=PIECES.register("quay",()->Quay::new);
     static void register(IEventBus bus) { TYPES.register(bus); PIECES.register(bus); }
     Harbour(StructureSettings settings) { super(settings); }
@@ -38,6 +39,18 @@ final class Harbour extends Structure {
         return true;
     }
 
+    static boolean city(Survey s) {
+        for(int u:new int[]{-21,-14,14,21}) {
+            for(int v:new int[]{-17,-9,-3}) {
+                int h=s.bed(u,v);
+                if(h<0 || h>4) return false;
+            }
+            if(s.bed(u,12)>-3 || s.bed(u,24)>-5) return false;
+        }
+        for(int u=-20;u<=20;u+=5) if(s.bed(u,32)>-5 || s.bed(u,42)>-5) return false;
+        return true;
+    }
+
     @Override public Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
         if(!(c.chunkGenerator() instanceof Continents gen) || !(gen.getBiomeSource() instanceof TropicalShelf)) return Optional.empty();
         int sea=gen.getSeaLevel()-1;
@@ -50,11 +63,18 @@ final class Harbour extends Structure {
             var ocean=gen.getBiomeSource().getNoiseBiome(end.getX()>>2,sea>>2,end.getZ()>>2,sampler);
             if(!ocean.is(net.minecraft.tags.BiomeTags.IS_OCEAN) || ocean.equals(((TropicalShelf)gen.getBiomeSource()).reef)
                     || ocean.is(Waters.COLD.tag) && ocean.value().getBaseTemperature()<.15f) continue;
-            if(!fits((u,v)->{
+            Survey survey=(u,v)->{
                 var p=center.relative(dir,v).relative(dir.getClockWise(),u);
                 return gen.getBaseHeight(p.getX(),p.getZ(),Heightmap.Types.OCEAN_FLOOR_WG,c.heightAccessor(),c.randomState())-1-sea;
-            })) continue;
-            return Optional.of(new GenerationStub(center,b->b.addPiece(new Quay(center,dir))));
+            };
+            if(!fits(survey)) continue;
+            boolean delta=false;
+            for(int u=-32;u<=32;u+=8) {
+                var p=center.relative(dir.getClockWise(),u);
+                if(gen.getBiomeSource().getNoiseBiome(p.getX()>>2,sea>>2,p.getZ()>>2,sampler).is(Region.DELTA)) delta=true;
+            }
+            var plan=gen.layout<7?Quay.Plan.LEGACY:city(survey)?Quay.Plan.CITY:delta?Quay.Plan.TRADE:Quay.Plan.FISHING;
+            return Optional.of(new GenerationStub(center,b->b.addPiece(new Quay(center,dir,plan))));
         }
         return Optional.empty();
     }
