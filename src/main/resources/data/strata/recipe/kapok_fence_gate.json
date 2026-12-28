@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SWS",
+    "SWS"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:kapok_planks"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "strata:kapok_fence_gate",
+    "count": 1
+  }
+}

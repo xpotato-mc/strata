@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "strata:stripped_kapok_log"
+    }
+  ],
+  "result": {
+    "id": "strata:kapok_planks",
+    "count": 4
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WSW",
+    "WSW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:european_beech_planks"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "strata:european_beech_fence",
+    "count": 3
+  }
+}

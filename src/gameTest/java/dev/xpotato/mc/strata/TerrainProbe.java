@@ -122,12 +122,18 @@ final class TerrainProbe {
             var shapes=new Landform.Shape[256];
             java.util.Arrays.fill(shapes,new Landform.Shape(Landform.Kind.BASE,75,75));
             shapes[0]=shape;
-            for(int y=shape.floor()-5;y<=shape.water();y++)
+            for(int y=Math.max(level.getMinBuildHeight(),shape.floor()-16);y<=shape.water();y++)
                 chunk.setBlockState(new BlockPos(x,y,z),(y<=shape.floor()?Blocks.STONE:Blocks.WATER).defaultBlockState(),false);
             Belts.apply(chunk,shapes,grid,x,z);
             var top=new BlockPos(x,chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z)+1,z);
             h.assertTrue(chunk.getBlockState(top.below(3)).is(kind==Belts.Kind.OCEAN?Blocks.TUFF:Blocks.GRANITE)
                     && chunk.getBlockState(top.below(4)).is(Blocks.ANDESITE),"rock contact "+kind);
+            var protectedRock=top.below(6);
+            chunk.setBlockState(protectedRock,Blocks.IRON_ORE.defaultBlockState(),false);
+            Belts.apply(chunk,shapes,grid,x,z,true);
+            h.assertTrue(chunk.getBlockState(protectedRock).is(Blocks.IRON_ORE)
+                    && chunk.getBlockState(top.below(5)).is(kind==Belts.Kind.OCEAN?Blocks.TUFF:Blocks.ANDESITE)
+                    && chunk.getBlockState(top.below(4)).is(Blocks.ANDESITE),"layered contact");
             chunk.setBlockState(top.below(3),Blocks.DIAMOND_ORE.defaultBlockState(),false);
             Belts.apply(chunk,shapes,grid,x,z);
             h.assertTrue(chunk.getBlockState(top.below(3)).is(Blocks.DIAMOND_ORE),"preserve ore");

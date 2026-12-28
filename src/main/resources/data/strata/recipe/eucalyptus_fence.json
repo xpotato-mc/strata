@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WSW",
+    "WSW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:eucalyptus_planks"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "strata:eucalyptus_fence",
+    "count": 3
+  }
+}

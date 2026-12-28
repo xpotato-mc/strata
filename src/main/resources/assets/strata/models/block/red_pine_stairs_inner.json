@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "strata:block/red_pine_planks",
+    "top": "strata:block/red_pine_planks",
+    "side": "strata:block/red_pine_planks"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "strata:stripped_sugi_log"
+    }
+  ],
+  "result": {
+    "id": "strata:sugi_planks",
+    "count": 4
+  }
+}

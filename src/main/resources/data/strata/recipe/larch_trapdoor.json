@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:larch_planks"
+    }
+  },
+  "result": {
+    "id": "strata:larch_trapdoor",
+    "count": 2
+  }
+}

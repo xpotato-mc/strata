@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "strata:block/kaya_planks",
+    "top": "strata:block/kaya_planks",
+    "side": "strata:block/kaya_planks"
+  }
+}

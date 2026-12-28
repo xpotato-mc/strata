@@ -1,3 +1,4 @@
+import {joinery} from "./joinery.mjs";
 import {fittings} from "./fittings.mjs";
 import {marine} from "./marine.mjs";
 import {stands,litter} from "./stands.mjs";
@@ -105,6 +106,7 @@ json(d+"loot_modifiers/oak_drops",{type:"strata:oak_drops",conditions:[{conditio
   ["oak_leaves","dark_oak_leaves"].map(b=>({condition:"neoforge:loot_table_id",loot_table_id:"minecraft:blocks/"+b}))}]});
 const wild=flora({pixels,json,ns,a,d,m});
 const woods=forests({pixels,json,ns,a,d,base,hash});
+const join=joinery({json,pixels,a,d,ns,names:woods.names,hash});
 marine({json,pixels,a,d,names:woods.names});
 fittings({json,a,d,names:woods.names});
 litter({json,pixels,a,d,ns,...woods});
@@ -119,7 +121,7 @@ const all=[id,...trees.map(t=>t[0])];
 stands({base,json,d,all,ns});
 for(const [tag,suffix] of [["logs_that_burn","_log"],["planks","_planks"],["leaves","_leaves"],["saplings","_sapling"],["mineable/axe","_log"],["mineable/hoe","_leaves"]]){
   for(const type of tag.includes("/")?["block"]:["block","item"])
-    json("data/minecraft/tags/"+type+"/"+tag,{values:[...(tag==="mineable/axe"?["strata:net_rack","strata:wooden_gear","strata:mill_wheel","strata:wind_sail"]:[]),...all.flatMap(t=>tag==="mineable/axe"?[ns+t+suffix,ns+t+"_planks"]:[ns+t+suffix])]});
+    json("data/minecraft/tags/"+type+"/"+tag,{values:[...(tag==="mineable/axe"?join.axe:tag==="logs_that_burn"?join.logs:[]),...(tag==="mineable/axe"?["strata:net_rack","strata:wooden_gear","strata:mill_wheel","strata:wind_sail"]:[]),...all.flatMap(t=>tag==="mineable/axe"?[ns+t+suffix,ns+t+"_planks"]:[ns+t+suffix])]});
 }
 for(const type of ["block","item"])json("data/c/tags/"+type+"/logs/ubame_oak",{values:[ns+log]});
 json(d+"recipe/"+plank,{type:"minecraft:crafting_shapeless",ingredients:[{item:ns+log}],result:{id:ns+plank,count:4}});

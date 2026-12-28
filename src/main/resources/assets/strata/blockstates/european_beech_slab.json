@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "strata:block/european_beech_slab"
+    },
+    "type=top": {
+      "model": "strata:block/european_beech_slab_top"
+    },
+    "type=double": {
+      "model": "strata:block/european_beech_planks"
+    }
+  }
+}

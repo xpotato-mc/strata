@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WW",
+    "WW",
+    "WW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:ginkgo_planks"
+    }
+  },
+  "result": {
+    "id": "strata:ginkgo_door",
+    "count": 3
+  }
+}

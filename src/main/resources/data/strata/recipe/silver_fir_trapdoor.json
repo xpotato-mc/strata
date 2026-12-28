@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:silver_fir_planks"
+    }
+  },
+  "result": {
+    "id": "strata:silver_fir_trapdoor",
+    "count": 2
+  }
+}

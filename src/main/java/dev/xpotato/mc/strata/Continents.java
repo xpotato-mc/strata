@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,10).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,11).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -138,7 +138,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         if(layout<9 || chunk.getAllReferences().isEmpty()) return;
         boolean drifts=layout>=10 && RiverNavigation.PROSPECTS.get();
         if(drifts || RiverNavigation.mineTimbers()) MineTimbers.decorate(w,chunk,structures,drifts);
-        if(layout>=10 && RiverNavigation.LOCAL_WOOD.get()) VillageWood.decorate(w,chunk,structures);
+        if(layout>=10 && RiverNavigation.LOCAL_WOOD.get()) VillageWood.decorate(w,chunk,structures,layout>=11);
     }
 
     @Override public void buildSurface(ChunkAccess chunk,WorldGenerationContext context,RandomState state,
@@ -167,7 +167,7 @@ final class Continents extends NoiseBasedChunkGenerator {
             });
         }
         super.buildSurface(chunk,context,state,structures,biomes,registry,blender);
-        if(layout>=2) Belts.apply(chunk,shapes,grid,x0,z0);
+        if(layout>=2) Belts.apply(chunk,shapes,grid,x0,z0,layout>=11);
         if(getBiomeSource() instanceof TropicalShelf shelf) shelf.sand(chunk,shapes,x0,z0,getSeaLevel()-1);
         if((finish || shore) && layout>=4) Erosion.surface(chunk,shapes,x0,z0);
         if(finish) Channels.finish(chunk,grid,shapes,x0,z0,getSeaLevel()-1);

@@ -15,6 +15,9 @@ final class Belts {
         return Kind.NONE;
     }
     static void apply(ChunkAccess chunk,Landform.Shape[] shapes,Landform grid,int x0,int z0) {
+        apply(chunk,shapes,grid,x0,z0,false);
+    }
+    static void apply(ChunkAccess chunk,Landform.Shape[] shapes,Landform grid,int x0,int z0,boolean layered) {
         var pos=new BlockPos.MutableBlockPos();
         for(int i=0;i<256;i++) {
             var s=shapes[i];
@@ -29,6 +32,15 @@ final class Belts {
                     || !(b.is(Blocks.STONE) || b.is(Blocks.DEEPSLATE))) continue;
             chunk.setBlockState(pos,(band==Kind.OCEAN?Blocks.TUFF:Blocks.GRANITE).defaultBlockState(),false);
             chunk.setBlockState(pos.below(),Blocks.ANDESITE.defaultBlockState(),false);
+            if(!layered) continue;
+            // Core reads the two contact blocks above. Only thicken the stone below them.
+            int depth=band==Kind.OCEAN?7:15;
+            for(int dy=4;dy<=depth && s.floor()-dy>chunk.getMinBuildHeight()+4;dy++) {
+                pos.setY(s.floor()-dy);
+                if(!chunk.getBlockState(pos).is(Blocks.STONE)) continue;
+                var rock=band==Kind.OCEAN?Blocks.TUFF:dy<=7?Blocks.ANDESITE:Blocks.GRANITE;
+                chunk.setBlockState(pos,rock.defaultBlockState(),false);
+            }
         }
     }
 }

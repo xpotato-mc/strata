@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "strata:block/ginkgo_slab"
+    },
+    "type=top": {
+      "model": "strata:block/ginkgo_slab_top"
+    },
+    "type=double": {
+      "model": "strata:block/ginkgo_planks"
+    }
+  }
+}

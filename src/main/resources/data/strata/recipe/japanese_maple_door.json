@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WW",
+    "WW",
+    "WW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:japanese_maple_planks"
+    }
+  },
+  "result": {
+    "id": "strata:japanese_maple_door",
+    "count": 3
+  }
+}

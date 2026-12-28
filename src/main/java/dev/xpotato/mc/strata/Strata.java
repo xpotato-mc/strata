@@ -49,6 +49,7 @@ public final class Strata {
         Wildlife.register(bus,ITEMS);
         Fittings.register(BLOCKS,ITEMS);
         RegionalTrees.register(bus,BLOCKS,ITEMS);
+        Joinery.register(BLOCKS,ITEMS);
         WildPlants.register(bus,BLOCKS,ITEMS);
         OakDrops.register(bus,mod);
         RiverFeature.register(bus);
@@ -75,6 +76,7 @@ public final class Strata {
                 e.accept(LOG.get()); e.accept(LEAVES.get()); e.accept(SAPLING.get());
             } else if(e.getTabKey()==CreativeModeTabs.BUILDING_BLOCKS) {
                 e.accept(PLANKS.get());
+                for(var set:Joinery.sets.values()) for(var part:set.values()) e.accept(part.get());
                 for(var fitting:Fittings.values()) e.accept(fitting.block.get());
                 for(var wood:RegionalTrees.WOODS.values()) e.accept(wood.planks().get());
             }

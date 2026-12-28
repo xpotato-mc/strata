@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WW",
+    "WW",
+    "WW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:kaya_planks"
+    }
+  },
+  "result": {
+    "id": "strata:kaya_door",
+    "count": 3
+  }
+}

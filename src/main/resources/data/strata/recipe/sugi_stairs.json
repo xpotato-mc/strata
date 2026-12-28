@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W  ",
+    "WW ",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:sugi_planks"
+    }
+  },
+  "result": {
+    "id": "strata:sugi_stairs",
+    "count": 4
+  }
+}

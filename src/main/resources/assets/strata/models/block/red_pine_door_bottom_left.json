@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_bottom_left",
+  "textures": {
+    "bottom": "strata:block/red_pine_door_bottom",
+    "top": "strata:block/red_pine_door_top"
+  }
+}

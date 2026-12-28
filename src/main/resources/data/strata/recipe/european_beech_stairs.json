@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W  ",
+    "WW ",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:european_beech_planks"
+    }
+  },
+  "result": {
+    "id": "strata:european_beech_stairs",
+    "count": 4
+  }
+}

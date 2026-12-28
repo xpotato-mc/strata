@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W  ",
+    "WW ",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:eucalyptus_planks"
+    }
+  },
+  "result": {
+    "id": "strata:eucalyptus_stairs",
+    "count": 4
+  }
+}

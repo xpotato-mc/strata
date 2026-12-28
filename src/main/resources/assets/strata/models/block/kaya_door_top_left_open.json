@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_top_left_open",
+  "textures": {
+    "bottom": "strata:block/kaya_door_bottom",
+    "top": "strata:block/kaya_door_top"
+  }
+}

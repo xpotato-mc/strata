@@ -21,9 +21,20 @@ public final class RegionTests {
         try {
             h.assertTrue(Hamlet.plan(9,103,true,0)==Quay.Plan.MINING && Hamlet.plan(9,84,false,.3)==Quay.Plan.MINING
                     && Hamlet.plan(8,103,true,.3)==Quay.Plan.HIGHLAND && Hamlet.plan(9,76,true,.5)==Quay.Plan.FARM,"mining sites");
+            h.assertTrue(Joinery.sets.size()==14,"building families");
+            for(var set:Joinery.sets.values()) {
+                h.assertTrue(set.size()==7,"building shapes");
+                for(var e:set.entrySet()) h.assertTrue(VillageWood.shape(e.getValue().get())==e.getKey()
+                        && e.getValue().get().asItem()!=net.minecraft.world.item.Items.AIR,"building item "+e.getKey());
+            }
+            var stairs=Blocks.OAK_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING,Direction.WEST);
+            var replacement=Joinery.sets.get("sugi").get(Joinery.Shape.STAIRS).get().withPropertiesOf(stairs);
+            h.assertTrue(replacement.getValue(net.minecraft.world.level.block.StairBlock.FACING)==Direction.WEST,"stair direction");
             var local=RegionalTrees.WOODS.get(RegionalTrees.Tree.SUGI);
             var axis=net.minecraft.world.level.block.RotatedPillarBlock.AXIS;
             w.setBlock(p,Blocks.OAK_LOG.defaultBlockState().setValue(axis,Direction.Axis.X),2);
+            var peeled=Joinery.strip(local.log().get().defaultBlockState().setValue(axis,Direction.Axis.Z));
+            h.assertTrue(peeled.is(Joinery.sets.get("sugi").get(Joinery.Shape.STRIPPED).get()) && peeled.getValue(axis)==Direction.Axis.Z,"strip");
             VillageWood.replace(w,p,Blocks.OAK_LOG,local);
             h.assertTrue(w.getBlockState(p).is(local.log().get()) && w.getBlockState(p).getValue(axis)==Direction.Axis.X,"local log axis");
             w.setBlock(p,Blocks.OAK_PLANKS.defaultBlockState(),2);

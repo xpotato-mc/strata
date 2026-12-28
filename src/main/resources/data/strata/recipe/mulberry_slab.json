@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:mulberry_planks"
+    }
+  },
+  "result": {
+    "id": "strata:mulberry_slab",
+    "count": 6
+  }
+}

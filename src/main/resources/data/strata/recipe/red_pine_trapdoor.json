@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:red_pine_planks"
+    }
+  },
+  "result": {
+    "id": "strata:red_pine_trapdoor",
+    "count": 2
+  }
+}

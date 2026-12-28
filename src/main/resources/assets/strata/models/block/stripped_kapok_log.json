@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "strata:block/stripped_kapok_log",
+    "end": "strata:block/kapok_log_top"
+  }
+}

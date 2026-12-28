@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "strata:block/stripped_red_pine_log"
+    },
+    "axis=x": {
+      "model": "strata:block/stripped_red_pine_log",
+      "y": 90,
+      "x": 90
+    },
+    "axis=z": {
+      "model": "strata:block/stripped_red_pine_log",
+      "x": 90
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "strata:block/sugi_planks",
+    "top": "strata:block/sugi_planks",
+    "side": "strata:block/sugi_planks"
+  }
+}

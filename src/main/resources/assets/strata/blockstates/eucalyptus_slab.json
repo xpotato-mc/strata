@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "strata:block/eucalyptus_slab"
+    },
+    "type=top": {
+      "model": "strata:block/eucalyptus_slab_top"
+    },
+    "type=double": {
+      "model": "strata:block/eucalyptus_planks"
+    }
+  }
+}

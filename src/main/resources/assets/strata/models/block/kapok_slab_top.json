@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "strata:block/kapok_planks",
+    "top": "strata:block/kapok_planks",
+    "side": "strata:block/kapok_planks"
+  }
+}

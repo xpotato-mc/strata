@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_top_left_open",
+  "textures": {
+    "bottom": "strata:block/larch_door_bottom",
+    "top": "strata:block/larch_door_top"
+  }
+}

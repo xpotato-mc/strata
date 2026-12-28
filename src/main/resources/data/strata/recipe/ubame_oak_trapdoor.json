@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "strata:ubame_oak_planks"
+    }
+  },
+  "result": {
+    "id": "strata:ubame_oak_trapdoor",
+    "count": 2
+  }
+}

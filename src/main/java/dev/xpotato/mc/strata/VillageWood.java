@@ -16,6 +16,23 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import static dev.xpotato.mc.strata.RegionalTrees.Tree;
 
 final class VillageWood {
+    private static final Block[] DETAILS={
+        Blocks.OAK_STAIRS,Blocks.SPRUCE_STAIRS,Blocks.ACACIA_STAIRS,
+        Blocks.OAK_SLAB,Blocks.SPRUCE_SLAB,Blocks.ACACIA_SLAB,
+        Blocks.OAK_FENCE,Blocks.SPRUCE_FENCE,Blocks.ACACIA_FENCE,
+        Blocks.OAK_FENCE_GATE,Blocks.SPRUCE_FENCE_GATE,Blocks.ACACIA_FENCE_GATE,
+        Blocks.OAK_DOOR,Blocks.SPRUCE_DOOR,Blocks.ACACIA_DOOR,
+        Blocks.OAK_TRAPDOOR,Blocks.SPRUCE_TRAPDOOR,Blocks.ACACIA_TRAPDOOR,
+        Blocks.STRIPPED_OAK_LOG,Blocks.STRIPPED_SPRUCE_LOG,Blocks.STRIPPED_ACACIA_LOG,Blocks.COBBLESTONE};
+    static Joinery.Shape shape(Block b) {
+        if(b instanceof StairBlock) return Joinery.Shape.STAIRS;
+        if(b instanceof SlabBlock) return Joinery.Shape.SLAB;
+        if(b instanceof FenceBlock) return Joinery.Shape.FENCE;
+        if(b instanceof FenceGateBlock) return Joinery.Shape.FENCE_GATE;
+        if(b instanceof DoorBlock) return Joinery.Shape.DOOR;
+        if(b instanceof TrapDoorBlock) return Joinery.Shape.TRAPDOOR;
+        return Joinery.Shape.STRIPPED;
+    }
     static Tree species(Holder<Biome> biome) {
         if(biome.is(Region.MONTANE)) return Tree.SILVER_FIR;
         if(biome.is(Region.WOODS)) return Tree.EUROPEAN_BEECH;
@@ -34,7 +51,7 @@ final class VillageWood {
         var tag=piece.createTag(ctx).getCompound("pool_element");
         return ResourceLocation.tryParse(tag.getString("location"));
     }
-    static void decorate(WorldGenLevel w,ChunkAccess chunk,StructureManager manager) {
+    static void decorate(WorldGenLevel w,ChunkAccess chunk,StructureManager manager,boolean extended) {
         var registry=w.registryAccess().registryOrThrow(Registries.STRUCTURE);
         var pos=chunk.getPos();
         for(var structure:chunk.getAllReferences().keySet()) {
@@ -56,6 +73,27 @@ final class VillageWood {
                     if(model==null) continue;
                     var settings=new StructurePlaceSettings().setRotation(piece.getRotation()).setBoundingBox(piece.getBoundingBox());
                     var palette=RegionalTrees.WOODS.get(wood);
+                    if(extended) {
+                        var parts=Joinery.sets.get(wood.id);
+                        var stone=center.getY()>=100?Blocks.POLISHED_GRANITE:wood==Tree.LARCH?Blocks.POLISHED_ANDESITE:Blocks.COBBLESTONE;
+                        for(Block original:DETAILS) {
+                            if(original==Blocks.COBBLESTONE && stone==original) continue;
+                            for(var info:model.filterBlocks(piece.getPosition(),settings,original)) {
+                                var p=info.pos();
+                                if((p.getX()>>4)!=pos.x || (p.getZ()>>4)!=pos.z) continue;
+                                var old=w.getBlockState(p);
+                                if(!old.is(original)) continue;
+                                var target=original==Blocks.COBBLESTONE?stone:parts.get(shape(original)).get();
+                                if(original instanceof DoorBlock) {
+                                    if(old.getValue(DoorBlock.HALF)!=net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) continue;
+                                    var upper=w.getBlockState(p.above());
+                                    if(!upper.is(original) || upper.getValue(DoorBlock.HALF)!=net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER) continue;
+                                    w.setBlock(p.above(),target.withPropertiesOf(upper),18);
+                                }
+                                w.setBlock(p,target.withPropertiesOf(old),18);
+                            }
+                        }
+                    }
                     for(Block b:new Block[]{Blocks.OAK_LOG,Blocks.SPRUCE_LOG,Blocks.ACACIA_LOG,
                             Blocks.OAK_PLANKS,Blocks.SPRUCE_PLANKS,Blocks.ACACIA_PLANKS}) {
                         for(var info:model.filterBlocks(piece.getPosition(),settings,b)) {
