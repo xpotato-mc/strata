@@ -51,6 +51,7 @@ public final class Strata {
         OakDrops.register(bus,mod);
         RiverFeature.register(bus);
         Continents.register(bus);
+        Harbour.register(bus);
         TropicalShelf.register(bus);
         ITEMS.registerSimpleBlockItem("coral_sand",CORAL_SAND);
         RiverNavigation.register(mod);
