@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,9).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,10).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -125,9 +125,20 @@ final class Continents extends NoiseBasedChunkGenerator {
         return s;
     }
 
+    @Override public void createStructures(net.minecraft.core.RegistryAccess registries,
+            net.minecraft.world.level.chunk.ChunkGeneratorStructureState state,StructureManager manager,
+            ChunkAccess chunk,net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates) {
+        super.createStructures(registries,state,manager,chunk,templates);
+        if(layout>=10 && RiverNavigation.MARINE_SITES.get())
+            MarineSites.filter(this,registries,state.randomState(),chunk);
+    }
+
     @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel w,ChunkAccess chunk,StructureManager structures) {
         super.applyBiomeDecoration(w,chunk,structures);
-        if(layout>=9 && RiverNavigation.mineTimbers()) MineTimbers.decorate(w,chunk,structures);
+        if(layout<9 || chunk.getAllReferences().isEmpty()) return;
+        boolean drifts=layout>=10 && RiverNavigation.PROSPECTS.get();
+        if(drifts || RiverNavigation.mineTimbers()) MineTimbers.decorate(w,chunk,structures,drifts);
+        if(layout>=10 && RiverNavigation.LOCAL_WOOD.get()) VillageWood.decorate(w,chunk,structures);
     }
 
     @Override public void buildSurface(ChunkAccess chunk,WorldGenerationContext context,RandomState state,

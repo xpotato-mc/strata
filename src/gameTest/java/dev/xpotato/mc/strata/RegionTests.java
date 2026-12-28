@@ -33,6 +33,25 @@ public final class RegionTests {
             h.assertTrue(MineTimbers.mark(w,box,x0,z0) && w.getBlockState(beam).is(Blocks.STRIPPED_DARK_OAK_LOG)
                     && w.getBlockState(p.east(2)).is(Blocks.IRON_ORE),"ore marker");
             h.assertTrue(!MineTimbers.mark(w,box,x0,z0),"already marked");
+            h.assertTrue(MarineSites.fits(MarineSites.Kind.BEACH,-2,-4,3)
+                    && !MarineSites.fits(MarineSites.Kind.BEACH,-2,-4,0)
+                    && MarineSites.fits(MarineSites.Kind.WRECK,40,38,42)
+                    && !MarineSites.fits(MarineSites.Kind.WRECK,40,20,42)
+                    && !MarineSites.fits(MarineSites.Kind.WARM,40,38,42)
+                    && MarineSites.fits(MarineSites.Kind.COLD,40,38,42)
+                    && MarineSites.kind(net.minecraft.resources.ResourceLocation.parse("other:shipwreck"))==null,"marine sites");
+            for(var at:volume) w.setBlock(at,Blocks.STONE.defaultBlockState(),2);
+            for(int y=0;y<=1;y++) {
+                w.setBlock(p.above(y),Blocks.CAVE_AIR.defaultBlockState(),2);
+                w.setBlock(p.east(3).above(y),Blocks.IRON_ORE.defaultBlockState(),2);
+            }
+            for(var block:java.util.List.of(Blocks.WATER,Blocks.IRON_ORE,Blocks.OAK_PLANKS)) {
+                w.setBlock(p.east(2),block.defaultBlockState(),2);
+                h.assertTrue(!MineTimbers.drift(w,p,Direction.EAST) && w.getBlockState(p.east()).is(Blocks.STONE),"intact drift");
+            }
+            w.setBlock(p.east(2),Blocks.STONE.defaultBlockState(),2);
+            h.assertTrue(MineTimbers.drift(w,p,Direction.EAST) && w.getBlockState(p.east(2).above()).isAir()
+                    && w.getBlockState(p.east(3)).is(Blocks.IRON_ORE),"ore face");
             for(var k:Wildlife.Species.values()) {
                 var mob=k.type.get().create(w);
                 h.assertTrue(mob!=null && mob.canBreatheUnderwater()==(k.marine() || k.shore()),"air "+k);

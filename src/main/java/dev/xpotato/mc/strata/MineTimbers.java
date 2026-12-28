@@ -17,7 +17,7 @@ final class MineTimbers {
     private static final TagKey<Block> ORES=TagKey.create(Registries.BLOCK,ResourceLocation.parse("c:ores"));
     private static final ResourceLocation MINE=ResourceLocation.parse("minecraft:mineshaft");
 
-    static void decorate(WorldGenLevel w,ChunkAccess chunk,StructureManager manager) {
+    static void decorate(WorldGenLevel w,ChunkAccess chunk,StructureManager manager,boolean drifts) {
         if(chunk.getAllReferences().isEmpty()) return;
         var mine=w.registryAccess().registryOrThrow(Registries.STRUCTURE).get(MINE);
         if(mine==null || chunk.getReferencesForStructure(mine).isEmpty()) return;
@@ -25,12 +25,32 @@ final class MineTimbers {
         for(var start:manager.startsForStructure(pos,s->s==mine)) for(var piece:start.getPieces()) {
             var box=piece.getBoundingBox();
             if(box.getYSpan()!=3 || Math.min(box.getXSpan(),box.getZSpan())!=3) continue;
-            if(mark(w,box,pos.getMinBlockX(),pos.getMinBlockZ())) return;
+            if(inspect(w,box,pos.getMinBlockX(),pos.getMinBlockZ(),drifts,RiverNavigation.mineTimbers())) return;
         }
     }
 
     // Only mark an intact three-plank crossbeam. The search and write stay inside this chunk.
+    // Leave the ore face intact. A dry two-block throat leads to a pair of tagged ores.
+    static boolean drift(WorldGenLevel w,BlockPos door,Direction dir) {
+        var face=door.relative(dir,3);
+        if(!ForestFloor.sameChunk(door,face.relative(dir.getClockWise()))
+                || !ForestFloor.sameChunk(door,face.relative(dir.getCounterClockWise()))) return false;
+        if(!w.getBlockState(door).isAir() || !w.getBlockState(door.above()).isAir()
+                || !w.getBlockState(face).is(ORES) || !w.getBlockState(face.above()).is(ORES)) return false;
+        for(int step=1;step<=2;step++) {
+            var p=door.relative(dir,step);
+            for(int y=-1;y<=2;y++) if(!Underground.host(w.getBlockState(p.above(y)))) return false;
+            for(int side:new int[]{-1,1}) for(int y=0;y<=1;y++)
+                if(!Underground.host(w.getBlockState(p.relative(dir.getClockWise(),side).above(y)))) return false;
+        }
+        for(int step=1;step<=2;step++) for(int y=0;y<=1;y++)
+            w.setBlock(door.relative(dir,step).above(y),Blocks.CAVE_AIR.defaultBlockState(),2);
+        return true;
+    }
     static boolean mark(WorldGenLevel w,BoundingBox box,int x0,int z0) {
+        return inspect(w,box,x0,z0,false,true);
+    }
+    private static boolean inspect(WorldGenLevel w,BoundingBox box,int x0,int z0,boolean drifts,boolean markers) {
         boolean alongZ=box.getXSpan()==3;
         Direction across=alongZ?Direction.EAST:Direction.SOUTH;
         int mid=alongZ?box.minX()+1:box.minZ()+1;
@@ -47,6 +67,18 @@ final class MineTimbers {
             if(!w.getBlockState(left).is(Blocks.OAK_PLANKS) || !w.getBlockState(right).is(Blocks.OAK_PLANKS)
                     || !w.getBlockState(left.below()).is(Blocks.OAK_FENCE)
                     || !w.getBlockState(right.below()).is(Blocks.OAK_FENCE)) continue;
+            if(drifts && i>first && i<last) {
+                for(int side:new int[]{-1,1}) {
+                    var direction=side<0?across.getOpposite():across;
+                    var doorway=beam.below(2).relative(direction,1).relative(across.getClockWise());
+                    if(drift(w,doorway,direction)) {
+                        if(markers) w.setBlock(beam,Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState()
+                                .setValue(RotatedPillarBlock.AXIS,across.getAxis()),2);
+                        return true;
+                    }
+                }
+            }
+            if(!markers) continue;
             for(int side=-1;side<=1;side+=2) for(int r=2;r<=3;r++) for(int h=0;h<=2;h++) {
                 if(!w.getBlockState(beam.relative(across,side*r).below(h)).is(ORES)) continue;
                 return w.setBlock(beam,Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState()

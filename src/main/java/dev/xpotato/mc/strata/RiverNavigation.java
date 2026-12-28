@@ -51,6 +51,9 @@ final class RiverNavigation {
     private static final ModConfigSpec.BooleanValue OUTCROPS=CONFIG.define("generateOutcrops",true);
     private static final ModConfigSpec.BooleanValue TIMBERS=CONFIG.comment(
             "Mark an ore-bearing support beam in vanilla mineshafts in new Continents chunks. Match this setting when comparing worlds by seed.").define("markMineTimbers",true);
+    static final ModConfigSpec.BooleanValue LOCAL_WOOD=CONFIG.define("regionalVillageWood",true);
+    static final ModConfigSpec.BooleanValue PROSPECTS=CONFIG.define("generateProspectDrifts",true);
+    static final ModConfigSpec.BooleanValue MARINE_SITES=CONFIG.define("filterMarineSites",true);
     static boolean mineTimbers() { return TIMBERS.get(); }
     static boolean outcrops() { return OUTCROPS.get(); }
 

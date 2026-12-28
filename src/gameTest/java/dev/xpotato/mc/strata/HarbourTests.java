@@ -29,6 +29,23 @@ final class HarbourTests {
                 h.assertTrue(copy.getBoundingBox().isInside(p) && copy.at(u,8,v).equals(p),"rotated footprint");
             }
         }
+        var plains=reg.registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.parse("minecraft:village_plains"));
+        boolean house=false;
+        for(int i=0;i<8 && !house;i++) {
+            var generated=plains.generate(reg,gen,gen.getBiomeSource(),state,w.getStructureManager(),42L,
+                    new ChunkPos(i*41,i*37),0,w,b->true);
+            if(!generated.isValid()) continue;
+            for(var part:generated.getPieces()) {
+                if(part instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pool
+                        && VillageWood.house(VillageWood.template(ctx,pool))) {
+                    house=true;
+                    break;
+                }
+            }
+        }
+        h.assertTrue(house && !VillageWood.house(ResourceLocation.parse("other:village/plains/houses/home"))
+                && !VillageWood.house(ResourceLocation.parse("minecraft:village/plains/streets/road")),"vanilla houses");
+        com.mojang.logging.LogUtils.getLogger().info("STRATA_LOCAL_HOUSE_OK");
         var hamlet=reg.registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.parse("strata:hamlet"));
         boolean found=false;
         for(int i=0;i<512 && !found;i++) {
