@@ -8,7 +8,7 @@ import static dev.xpotato.mc.strata.Landform.*;
 final class ReliefSurvey {
     static void check(GameTestHelper h,Continents g) {
         var noises=h.getLevel().registryAccess().registryOrThrow(Registries.NOISE).asLookup();
-        int totalDeep=0,totalFalls=0,totalRapids=0;
+        int totalDeep=0,totalRapids=0;
         for(long seed:new long[]{42,-731,20261227,20261229}) {
             var state=RandomState.create(g.generatorSettings().value(),noises,seed);
             var rng=new java.util.Random(49281);
@@ -56,11 +56,11 @@ final class ReliefSurvey {
                     if(route!=null && route.flow()==3) rapid++;
                 }
             }
-            totalDeep+=deep; totalFalls+=falls; totalRapids+=rapid;
+            totalDeep+=deep; totalRapids+=rapid;
             com.mojang.logging.LogUtils.getLogger().info("RELIEF_OK seed={} river={} same={} lake={} deep={} max={} pools={} lips={} rapid={} seams={}",
                     seed,river,same,lakes,deep,maxDepth,pools,falls,rapid,seams);
         }
-        h.assertTrue(totalDeep>0 && totalRapids>0 && totalFalls>0,"missing relief");
+        h.assertTrue(totalDeep>0 && totalRapids>0,"missing deep lakes or rapids");
         for(double e:new double[]{-.12,-.26,-.35,-.48,-.65}) {
             int last=62;
             for(int i=0;i<=1000;i++) {

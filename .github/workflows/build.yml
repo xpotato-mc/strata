@@ -49,6 +49,8 @@ jobs:
           grep -F STRATA_CARPENTRY_OK tests.log
           grep -F STRATA_MASONRY_OK tests.log
           test "$(grep -c "STRATA_DRAINAGE seed=" tests.log)" -eq 4
+          test "$(grep -c "RELIEF_OK seed=" tests.log)" -eq 4
+          test "$(grep -c "CASCADE_SITE seed=" tests.log)" -eq 3
           grep -F STRATA_SHELF_OK tests.log
           grep -F STRATA_TIDE_OK tests.log
           grep -F STRATA_FLOOR_OK tests.log
@@ -91,7 +93,7 @@ jobs:
           jar tf build/libs/strata-neoforge-*.jar > entries.txt
           grep -Fx META-INF/accesstransformer.cfg entries.txt
           grep -Fx data/strata/worldgen/world_preset/continents.json entries.txt
-          if grep -E 'dev/xpotato/atlas/|viewer.html|TerrainProbe|TerrainTests|TerrainSurvey|FloraTests|RegionalTreeTests|FieldCamera|ChannelReach' entries.txt; then exit 1; fi
+          if grep -E 'dev/xpotato/atlas/|viewer.html|TerrainProbe|TerrainTests|ReliefSurvey|CascadeSites|TerrainSurvey|FloraTests|RegionalTreeTests|FieldCamera|ChannelReach' entries.txt; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: strata-atlas
