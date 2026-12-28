@@ -22,7 +22,14 @@ final class ShelfTests {
             int x=rng.nextInt(-65536,65536),z=rng.nextInt(-65536,65536);
             var original=src.base.getNoiseBiome(x,15,z,sampler);
             var b=src.getNoiseBiome(x,15,z,sampler);
-            h.assertTrue(src.getNoiseBiome(x,0,z,sampler).equals(src.base.getNoiseBiome(x,0,z,sampler)),"deep biome");
+            var deep=src.getNoiseBiome(x,0,z,sampler);
+            var below=src.base.getNoiseBiome(x,0,z,sampler);
+            if(!deep.equals(below)) {
+                var point=Landform.single(sampler,x*4,z*4);
+                h.assertTrue(deep.is(Region.VENT) && below.is(BiomeTags.IS_DEEP_OCEAN) && point.coast()<-.56
+                        && Landform.oceanRidge(point)>.38,"deep ocean ridge only");
+            }
+            h.assertTrue(src.getNoiseBiome(x,-13,z,sampler).equals(src.base.getNoiseBiome(x,-13,z,sampler)),"bedrock biome");
             if(b.equals(original) || src.regions.orElseThrow().all().anyMatch(b::equals)) continue;
             if(!b.equals(src.lagoon) && !b.equals(src.reef)) {
                 var iwater=src.inland.orElseThrow();

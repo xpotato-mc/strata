@@ -130,3 +130,6 @@ for (const [name,list] of Object.entries({
 json(d+"worldgen/configured_feature/surface_rocks",{type:"strata:surface_rocks",config:{}});
 json(d+"worldgen/placed_feature/surface_rocks",{feature:"strata:surface_rocks",placement:[{type:"minecraft:rarity_filter",chance:3}]});
 json(d+"neoforge/biome_modifier/surface_rocks",{type:"neoforge:add_features",biomes:"#strata:rocky_ground",features:"strata:surface_rocks",step:"local_modifications"});
+json(d+"worldgen/configured_feature/outcrops",{type:"strata:outcrops",config:{}});
+json(d+"worldgen/placed_feature/outcrops",{feature:"strata:outcrops",placement:[{type:"minecraft:rarity_filter",chance:4}]});
+json(d+"neoforge/biome_modifier/outcrops",{type:"neoforge:add_features",biomes:"#minecraft:is_overworld",features:"strata:outcrops",step:"underground_decoration"});

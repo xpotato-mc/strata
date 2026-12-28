@@ -96,6 +96,7 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
         }
         var features=DeferredRegister.create(Registries.FEATURE,"strata");
         features.register("wild_plants",WildPlants::new);
+        features.register("outcrops",Underground::new);
         features.register(bus);
     }
     private WildPlants() { super(NoneFeatureConfiguration.CODEC); }

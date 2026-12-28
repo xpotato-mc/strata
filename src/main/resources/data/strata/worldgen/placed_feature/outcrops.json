@@ -1,0 +1,9 @@
+{
+  "feature": "strata:outcrops",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 4
+    }
+  ]
+}

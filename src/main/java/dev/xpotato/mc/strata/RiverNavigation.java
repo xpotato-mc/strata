@@ -48,6 +48,8 @@ final class RiverNavigation {
     static boolean freshwater() { return FRESH.get(); }
     private static final ModConfigSpec.BooleanValue WOODS=CONFIG.define("spawnWoodlandLife",true);
     static boolean woodlandLife() { return WOODS.get(); }
+    private static final ModConfigSpec.BooleanValue OUTCROPS=CONFIG.define("generateOutcrops",true);
+    static boolean outcrops() { return OUTCROPS.get(); }
 
     static void register(ModContainer mod) {
         mod.registerConfig(ModConfig.Type.SERVER,CONFIG.build(),"strata-server.toml");
