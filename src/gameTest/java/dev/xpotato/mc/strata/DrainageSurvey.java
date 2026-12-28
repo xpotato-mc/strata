@@ -6,6 +6,20 @@ import net.minecraft.world.level.levelgen.RandomState;
 
 // Profile-only survey. Fixed ground excludes base noise, structures and scheduled water updates.
 final class DrainageSurvey {
+    private static void checkReturn(GameTestHelper h,Continents g,RandomState state,int x,int z,Channels.Route forward) {
+        var grid=new Landform(state.sampler(),x&~15,z&~15,g.layout);
+        var local=new Landform.Shape[256];
+        int u=x&15,v=z&15;
+        local[u+16*v]=grid.column(u,v,75,62);
+        for(var d:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            int a=u+d.getStepX(),b=v+d.getStepZ();
+            if(a>=0 && a<16 && b>=0 && b<16) local[a+16*b]=grid.column(a,b,75,62);
+        }
+        var back=Channels.route(grid,local,u,v,62);
+        // At a waterfall the recorded direction may describe the incoming face, not a departure.
+        h.assertTrue(back==null || back.flow()==4 || back.downstream()!=forward.downstream().getOpposite(),
+                "reciprocal seam "+x+" "+z);
+    }
     static void check(GameTestHelper h,Continents g) {
         var noises=h.getLevel().registryAccess().registryOrThrow(Registries.NOISE).asLookup();
         for(long seed:new long[]{42,-731,20261227,20261229}) {
@@ -61,6 +75,7 @@ final class DrainageSurvey {
                     if(nx>=0 && nx<16 && nz>=0 && nz<16) continue;
                     borders++;
                     int xx=a+nx,zz=b+nz;
+                    checkReturn(h,g,state,xx,zz,route);
                     var pt=Landform.network(Landform.single(state.sampler(),xx,zz));
                     var next=g.profile(state,xx,zz,75,pt);
                     h.assertTrue(next.channel() && next.water()<=here.water()

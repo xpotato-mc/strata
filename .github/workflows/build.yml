@@ -47,6 +47,7 @@ jobs:
           grep -F STRATA_QUAY_OK tests.log
           grep -F STRATA_REGIONS_OK tests.log
           grep -F STRATA_CARPENTRY_OK tests.log
+          grep -F STRATA_MASONRY_OK tests.log
           test "$(grep -c "STRATA_DRAINAGE seed=" tests.log)" -eq 4
           grep -F STRATA_SHELF_OK tests.log
           grep -F STRATA_TIDE_OK tests.log

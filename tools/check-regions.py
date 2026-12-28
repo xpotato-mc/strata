@@ -114,6 +114,37 @@ for tree in families:
         else:
             texture("block/"+name)
             assert len(state["variants"])==(1 if part=="bookshelf" else 3)
+# Keep tag coverage, recipes and render states in sync with the four registered stone families.
+for raw in ("bedded_limestone","volcanic_breccia","skarn","spring_sinter"):
+    polished="polished_"+raw
+    shapes={polished:1,raw+"_bricks":1,"chiseled_"+raw:1,raw+"_pillar":3}
+    for stem in (raw,polished,raw+"_brick"):
+        shapes.update({stem+"_stairs":40,stem+"_slab":3,stem+"_wall":9})
+    for name,size in shapes.items():
+        item="strata:"+name
+        assert all(lang["block.strata."+name] for lang in langs)
+        assert item in data("data/minecraft/tags/block/mineable/pickaxe")["values"]
+        for tag in ("base_stone_overworld","stone_ore_replaceables"):
+            assert item not in data("data/minecraft/tags/block/"+tag)["values"]
+        state=data(assets+"blockstates/"+name)
+        models=list(state["variants"].values()) if "variants" in state else [v["apply"] for v in state["multipart"]]
+        assert len(models)==size
+        models.append({"model":data(assets+"models/item/"+name)["parent"]})
+        for model in models:
+            m=data(assets+"models/"+model["model"].split(":")[1])
+            for tex in m["textures"].values():
+                texture(tex.split(":")[1])
+        craft=data(prefix+"recipe/"+name)
+        cut=data(prefix+"recipe/"+name+"_from_stonecutting")
+        assert craft["result"]["id"]==item
+        assert cut["ingredient"]=={"item":"strata:"+raw}
+        assert cut["result"]=={"id":item,"count":2 if name.endswith("_slab") else 1}
+        loot=data(prefix+"loot_table/blocks/"+name)["pools"][0]["entries"][0]
+        assert loot["name"]==item
+        if name.endswith("_slab"):
+            assert loot["functions"][0]["count"]==2
+        if size<=3 and not name.endswith("_slab"):
+            texture("block/"+name)
 if jar:
     jar.close()
-print("Strata region and carpentry resources OK")
+print("Strata region, carpentry and masonry resources OK")
