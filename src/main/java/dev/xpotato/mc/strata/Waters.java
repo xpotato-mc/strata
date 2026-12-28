@@ -51,9 +51,9 @@ enum Waters {
         int sea=w.getSeaLevel(),depth=sea-p.getY();
 
         if(w.getChunkSource().getGenerator() instanceof Continents gen && depth>=-40 && depth<=9) {
-            var sampler=w.getChunkSource().randomState().sampler();
-            var pt=Landform.single(sampler,p.getX(),p.getZ());
-            var shape=Landform.shape(gen.layout>=2?Landform.network(pt):pt,sea-1,sea-1,gen.layout>=2);
+            int x=p.getX(),z=p.getZ();
+            int floor=w.getHeight(Heightmap.Types.OCEAN_FLOOR,x,z)-1;
+            var shape=gen.waterProfile(w.getChunkSource().randomState(),x,z,floor);
             var channel=channel(shape,p.getY());
             if(channel!=null) return channel;
         }

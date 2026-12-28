@@ -17,6 +17,11 @@ final class ErosionTests {
         h.assertTrue(s.form()==Erosion.Form.POOL && old.floor()==75 && s.floor()==73
                 && old.water()==77 && s.water()==77,"natural pool depth");
         h.assertTrue(gen.profile(state,x,z,75,pt).equals(s),"pool profile");
+        var pool=gen.waterProfile(state,x,z,s.floor());
+        h.assertTrue(pool.equals(s) && Waters.channel(pool,74)==Waters.STREAM
+                && Waters.channel(pool,73)==null && Waters.channel(pool,78)==null,"raised pool habitat");
+        h.assertTrue(gen.waterProfile(state,x,z,s.floor())==pool,"reuse water column");
+        h.assertTrue(gen.waterProfile(state,x,z,75)!=pool,"refresh on bed change");
         TerrainProbe.run(h,gen,state,x,z,Kind.GORGE);
         com.mojang.logging.LogUtils.getLogger().info("STRATA_POOL_OK x={} z={} before={} after={} top={}",
                 x,z,old.floor(),s.floor(),s.water());

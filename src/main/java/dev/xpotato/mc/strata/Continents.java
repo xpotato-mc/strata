@@ -56,6 +56,17 @@ final class Continents extends NoiseBasedChunkGenerator {
                 :Landform.shape(p,ground,sea,layout>=2);
         return layout>=5?Coasts.profile(p,s,sea,x,z,layout>=6):s;
     }
+    // Repeated pack/placement checks share only immutable terrain, never block or biome state.
+    private record Sample(RandomState state,int x,int z,int floor,Landform.Shape shape) {}
+    private volatile Sample lastWater;
+    Landform.Shape waterProfile(RandomState state,int x,int z,int floor) {
+        var previous=lastWater;
+        if(previous!=null && previous.state==state && previous.x==x && previous.z==z && previous.floor==floor)
+            return previous.shape;
+        var result=profile(state,x,z,floor,point(state,x,z));
+        lastWater=new Sample(state,x,z,floor,result);
+        return result;
+    }
     @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {
         int original=super.getBaseHeight(x,z,type,world,state);
         var point=point(state,x,z);
