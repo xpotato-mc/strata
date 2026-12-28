@@ -95,7 +95,7 @@ public final class TerrainTests {
         if(!"0".equals(System.getenv("STRATA_DRAINAGE"))) {
             DrainageSurvey.check(h,previousFlow);
             ReliefSurvey.check(h,(Continents)generator);
-            CascadeSites.check(h,(Continents)generator,state);
+            CascadeSites.check(h,(Continents)generator);
         }
         ErosionTests.check(h,inland,previous,state);
         CoastTests.check(h,coast,inland,state);

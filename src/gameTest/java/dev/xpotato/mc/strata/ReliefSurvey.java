@@ -33,9 +33,8 @@ final class ReliefSurvey {
                         var pt=network(single(state.sampler(),a+x,b+z));
                         h.assertTrue(g.profile(state,a+x,b+z,75,pt).equals(s),"profile seam");
                         int dx=x==0?-1:x==15?1:0,dz=z==0?-1:z==15?1:0;
-                        h.assertTrue(grid.localNeighbour(x+dx,z+dz,62).equals(
-                            g.profile(state,a+x+dx,b+z+dz,75,network(single(state.sampler(),a+x+dx,b+z+dz))))
-                            || !grid.localNeighbour(x+dx,z+dz,62).channel(),"outer seam");
+                        if(dx!=0) seam(h,g,state,grid,a,b,x+dx,z);
+                        if(dz!=0) seam(h,g,state,grid,a,b,x,z+dz);
                         seams++;
                     }
                     if(s.kind()==Kind.LAKE) {
@@ -61,6 +60,21 @@ final class ReliefSurvey {
             com.mojang.logging.LogUtils.getLogger().info("RELIEF_OK seed={} river={} same={} lake={} deep={} max={} pools={} lips={} rapid={} seams={}",
                     seed,river,same,lakes,deep,maxDepth,pools,falls,rapid,seams);
         }
-        h.assertTrue(totalDeep>0,"no deeper lake");
+        h.assertTrue(totalDeep>0 && totalRapids>0 && totalFalls>0,"missing relief");
+        for(double e:new double[]{-.12,-.26,-.35,-.48,-.65}) {
+            int last=62;
+            for(int i=0;i<=1000;i++) {
+                var p=new Point(i/1000.0,e,0);
+                int level=shape(p,75,62,true,true).water();
+                h.assertTrue(level>=last && level-last<=5,"stacked step "+p);
+                if(i>=375 && i<=385) h.assertTrue(level==shape(p,75,62,true).water(),"legacy sill");
+                last=level;
+            }
+        }
+    }
+    private static void seam(GameTestHelper h,Continents g,RandomState state,Landform grid,int a,int b,int x,int z) {
+        var actual=grid.localNeighbour(x,z,62);
+        var expected=g.profile(state,a+x,b+z,75,network(single(state.sampler(),a+x,b+z)));
+        h.assertTrue(actual.channel()==expected.channel() && (!actual.channel() || actual.equals(expected)),"outer seam");
     }
 }

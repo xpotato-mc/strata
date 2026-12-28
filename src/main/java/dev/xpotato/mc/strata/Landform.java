@@ -170,7 +170,7 @@ final class Landform {
         double rise=34*ramp(.01,.82,c);
         // Terrace a continuous height field. Keep the legacy sill in its own transition band.
         // No dependence on lateral distance: both banks and every tributary use the same stage.
-        if(relief && e<-.08 && rise>=1) {
+        if(relief && e<-.08 && rise>=1 && (rise<12 || rise>=16)) {
             double strength=ramp(.08,.32,-e);
             double ledge=rise>=4?ramp(.29,.47,-e):0;
             double steps=2*Math.round(rise/2);

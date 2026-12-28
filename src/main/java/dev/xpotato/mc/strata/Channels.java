@@ -92,7 +92,8 @@ final class Channels {
                 chunk.setBlockState(pos,Blocks.STONE.defaultBlockState(),false);
             var route=route(grid,shapes,x,z,sea);
             if(route==null || !chunk.getBlockState(pos.set(a,s.water(),b)).is(Blocks.WATER)) continue;
-            if(route.spill())
+            if(route.spill() || (grid.relief && route.flow()==3 && s.water()-adjacent(grid,shapes,
+                    x+route.downstream().getStepX(),z+route.downstream().getStepZ(),sea).water()==2))
                 chunk.markPosForPostprocessing(pos.immutable());
             if(!beds || s.kind()==Landform.Kind.LAKE) continue;
             if(!chunk.getBlockState(pos.set(a,s.floor()+1,b)).is(Blocks.WATER)) continue;
