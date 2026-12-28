@@ -89,6 +89,7 @@ public final class TerrainTests {
         TerrainProbe.contacts(h,state);
         TerrainProbe.outlets(h,state);
         TerrainProbe.routing(h,state);
+        DrainageSurvey.check(h,(Continents)generator);
         ErosionTests.check(h,inland,previous,state);
         CoastTests.check(h,coast,inland,state);
         CoastTests.check(h,dunes,inland,state);

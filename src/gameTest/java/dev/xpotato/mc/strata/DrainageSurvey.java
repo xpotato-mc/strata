@@ -1,0 +1,47 @@
+package dev.xpotato.mc.strata;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.levelgen.RandomState;
+
+// Profile-only survey. Fixed ground excludes base noise, structures and scheduled water updates.
+final class DrainageSurvey {
+    static void check(GameTestHelper h,Continents g) {
+        var noises=h.getLevel().registryAccess().registryOrThrow(Registries.NOISE).asLookup();
+        for(long seed:new long[]{42,-731,20261227,20261229}) {
+            var state=RandomState.create(g.generatorSettings().value(),noises,seed);
+            var rng=new java.util.Random(49281);
+            int channels=0,still=0,lakes=0,pools=0,falls=0,borders=0,rapids=0;
+            var columns=new Landform.Shape[256];
+            for(int n=0;n<1024;n++) {
+                int a=rng.nextInt(-4096,4096)*16,b=rng.nextInt(-4096,4096)*16;
+                var grid=new Landform(state.sampler(),a,b,g.layout);
+                for(int i=0;i<256;i++) columns[i]=grid.column(i&15,i>>4,75,62);
+                for(int i=0;i<256;i++) {
+                    var here=columns[i];
+                    if(!here.channel()) continue;
+                    if(here.kind()==Landform.Kind.LAKE) { lakes++; continue; }
+                    channels++;
+                    if(here.form()==Erosion.Form.POOL) pools++;
+                    int x=i&15,z=i>>4;
+                    var route=Channels.route(grid,columns,x,z,62);
+                    if(route==null) { still++; continue; }
+                    if(route.flow()==4) { falls++; continue; }
+                    if(route.flow()==3) rapids++;
+                    int nx=x+route.downstream().getStepX(),nz=z+route.downstream().getStepZ();
+                    if(nx>=0 && nx<16 && nz>=0 && nz<16) continue;
+                    borders++;
+                    int xx=a+nx,zz=b+nz;
+                    var pt=Landform.network(Landform.single(state.sampler(),xx,zz));
+                    var next=g.profile(state,xx,zz,75,pt);
+                    h.assertTrue(next.channel() && next.water()<=here.water()
+                        && (next.water()<here.water() || pt.coast()<grid.at(x,z).coast()),"seam "+seed+" "+xx+" "+zz);
+                }
+            }
+            h.assertTrue(channels>0 && borders>0,"no drainage samples");
+            com.mojang.logging.LogUtils.getLogger().info(
+                "STRATA_DRAINAGE seed={} river={} noRoute={} lake={} pool={} fall={} rapid={} seam={}",
+                seed,channels,still,lakes,pools,falls,rapids,borders);
+        }
+    }
+}

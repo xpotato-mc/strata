@@ -88,4 +88,26 @@ if jar:
         assert "dev/xpotato/mc/strata/"+cls+".class" in jar.namelist()
     assert not any(n.endswith("Tests.class") for n in jar.namelist())
     jar.close()
-print("Strata region resources OK")
+
+for tree in families:
+    for part in ("bookshelf","lattice","beam","pillar","panel","sign","hanging_sign"):
+        name=tree+"_"+part
+        key="strata:"+name
+        assert data(prefix+"recipe/"+name)["result"]["id"]==key
+        assert data(prefix+"loot_table/blocks/"+name)["pools"]
+        assert all(lang["block.strata."+name] for lang in langs)
+        assert data(assets+"models/item/"+name)
+        state=data(assets+"blockstates/"+name)
+        if part.endswith("sign"):
+            texture("item/"+name)
+            path=("hanging/" if part=="hanging_sign" else "")+tree
+            assert unpack(">II",read(assets+"textures/entity/signs/"+path+".png")[16:24])==(64,32)
+            assert data(assets+"blockstates/"+tree+"_wall_"+part)==state
+            assert key in data("data/minecraft/tags/item/"+part+"s")["values"]
+        elif part=="lattice":
+            assert len(state["multipart"])==5
+            assert data(assets+"models/block/"+name+"_arm")["elements"]
+        else:
+            texture("block/"+name)
+            assert len(state["variants"])==(1 if part=="bookshelf" else 3)
+print("Strata region and carpentry resources OK")

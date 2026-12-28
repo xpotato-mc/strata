@@ -18,9 +18,9 @@ final class Carpentry {
     private static BlockBehaviour.Properties copy(Block b) { return BlockBehaviour.Properties.ofFullCopy(b); }
     static void register(DeferredRegister.Blocks blocks,DeferredRegister.Items items) {
         for(String tree:Joinery.sets.keySet()) {
-            var wood=WoodType.register(new WoodType("strata:"+tree,BlockSetType.OAK));
+            var wood=new WoodType("strata:"+tree,BlockSetType.OAK);
             String prefix=tree+"_";
-            Supplier<Block> sign=blocks.register(prefix+"sign",()->new StandingSignBlock(wood,copy(Blocks.OAK_SIGN)));
+            Supplier<Block> sign=blocks.register(prefix+"sign",()->new StandingSignBlock(WoodType.register(wood),copy(Blocks.OAK_SIGN)));
             Supplier<Block> wall=blocks.register(prefix+"wall_sign",()->new WallSignBlock(wood,copy(Blocks.OAK_WALL_SIGN).lootFrom(sign)));
             Supplier<Block> hanging=blocks.register(prefix+"hanging_sign",()->new CeilingHangingSignBlock(wood,copy(Blocks.OAK_HANGING_SIGN)));
             Supplier<Block> wallHanging=blocks.register(prefix+"wall_hanging_sign",()->new WallHangingSignBlock(wood,copy(Blocks.OAK_WALL_HANGING_SIGN).lootFrom(hanging)));
