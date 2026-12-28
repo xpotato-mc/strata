@@ -4,7 +4,7 @@
   "spawners": [
     {
       "type": "strata:cleaner_shrimp",
-      "weight": 5,
+      "weight": 2,
       "minCount": 1,
       "maxCount": 3
     }

@@ -33,6 +33,7 @@ public final class MarineTests {
         for(int i=0;i<7;i++) w.setBlock(p.above(i),Blocks.WATER.defaultBlockState(),2);
         var list=warm.value().getMobSettings().getMobs(MobCategory.WATER_AMBIENT).unwrap();
         h.assertTrue(list.stream().anyMatch(s->s.type==EntityType.TROPICAL_FISH),"retain tropical fish");
+        int weight=0;
         for(var k:MarineLife.Species.values()) {
             var type=k.type.get();
             h.assertTrue(list.stream().anyMatch(s->s.type==type),"spawn "+k);
@@ -40,12 +41,19 @@ public final class MarineTests {
                     .stream().noneMatch(s->s.type==type),"cold "+k);
             h.assertTrue(MarineLife.suitable(k,w,p,sea)==k.bottom && MarineLife.suitable(k,w,p.above(2),sea)!=k.bottom
                     && !MarineLife.suitable(k,w,p,sea+30),"habitat "+k);
+            weight+=list.stream().filter(s->s.type==type).mapToInt(s->s.getWeight().asInt()).sum();
+            var at=k.bottom?p:p.above(2);
+            h.assertTrue(net.minecraft.world.entity.SpawnPlacements.isSpawnPositionOk(type,w,at),"water placement "+k);
             var animal=type.create(w);
             h.assertTrue(animal!=null && animal.kind==k && animal.getHealth()>0 && SpawnEggItem.byId(type)==k.egg.get(),"entity "+k);
             animal.setFromBucket(true);
             var stack=animal.getBucketItemStack();
             animal.saveToBucketTag(stack);
             h.assertTrue(stack.is(k.bucket.get()),"bucket "+k);
+            ((net.minecraft.world.item.MobBucketItem)stack.getItem()).checkExtraContent(null,w,stack,at);
+            var released=w.getEntitiesOfClass(MarineAnimal.class,new net.minecraft.world.phys.AABB(at).inflate(1));
+            h.assertTrue(released.size()==1 && released.getFirst().kind==k && released.getFirst().fromBucket(),"release "+k);
+            released.getFirst().discard();
             var tag=new CompoundTag();
             h.assertTrue(animal.save(tag),"save "+k);
             var restored=EntityType.create(tag,w).orElseThrow();
@@ -53,6 +61,7 @@ public final class MarineTests {
             animal.discard();
             restored.discard();
         }
+        h.assertTrue(weight==16,"warm ocean spawn budget "+weight);
         h.assertTrue(!ReefGarden.column(w,p,sea+15,0,2) && !ReefGarden.column(w,p,p.getY()+4,0,2),"depth");
         w.setBlock(p.above(4),Blocks.STONE.defaultBlockState(),2);
         h.assertTrue(!ReefGarden.column(w,p,sea,0,2) && w.getBlockState(p).is(Blocks.WATER),"obstruction");

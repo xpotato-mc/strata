@@ -1,11 +1,11 @@
 const species=[
- ["clownfish","カクレクマノミ","Ocellaris Clownfish","ed7022 2a211d fff9da 161923 fa952a","reef_waters",7,2,4],
- ["blue_tang","ナンヨウハギ","Blue Tang","2660db 162549 2048a3 101721 f9db3c","reef_waters",6,2,4],
- ["bigfin_reef_squid","アオリイカ","Bigfin Reef Squid","ad735b 89574c fbe2b3 152c34 f7cd88","coastal_waters",3,1,2],
- ["common_octopus","マダコ","Common Octopus","a94636 79342b ffd298 241829 ffb780","coastal_waters",3,1,1],
- ["blue_doris","アオウミウシ","Blue Sea Slug","264dc9 f7d435 f18b23 161c3f ddf5fe","coastal_waters",4,1,2],
- ["shore_crab","イソガニ","Asian Shore Crab","61433c b35437 f99a51 17141c b57746","coastal_waters",5,1,3],
- ["cleaner_shrimp","スカンクシュリンプ","Skunk Cleaner Shrimp","e23424 f19a54 fffde7 241827 e15c2f","reef_waters",5,1,3]
+ ["clownfish","カクレクマノミ","Ocellaris Clownfish","ed7022 2a211d fff9da 161923 fa952a","reef_waters",4,2,4],
+ ["blue_tang","ナンヨウハギ","Blue Tang","2660db 162549 2048a3 101721 f9db3c","reef_waters",3,2,4],
+ ["bigfin_reef_squid","アオリイカ","Bigfin Reef Squid","ad735b 89574c fbe2b3 152c34 f7cd88","coastal_waters",2,1,2],
+ ["common_octopus","マダコ","Common Octopus","a94636 79342b ffd298 241829 ffb780","coastal_waters",1,1,1],
+ ["blue_doris","アオウミウシ","Blue Sea Slug","264dc9 f7d435 f18b23 161c3f ddf5fe","coastal_waters",2,1,2],
+ ["shore_crab","イソガニ","Asian Shore Crab","61433c b35437 f99a51 17141c b57746","coastal_waters",2,1,3],
+ ["cleaner_shrimp","スカンクシュリンプ","Skunk Cleaner Shrimp","e23424 f19a54 fffde7 241827 e15c2f","reef_waters",2,1,3]
 ];
 export function marine({json,pixels,a,d,names}) {
  json(d+"tags/worldgen/biome/reef_waters",{values:["minecraft:warm_ocean"]});
