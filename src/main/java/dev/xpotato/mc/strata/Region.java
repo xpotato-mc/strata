@@ -49,7 +49,24 @@ record Region(Holder<Biome> woods,Holder<Biome> marsh,Holder<Biome> kelp,Holder<
 
     // Layout 7. Cut the submerged ends of valleys and preserve the river routing surface.
     static Shape inlet(Point p,Shape s,int sea) {
-        if(s.kind()!=Kind.SEA || p.coast()<-.49 || p.coast()>=-.22) return s;
+        if(p.coast()<-.49 || p.coast()>=-.085) return s;
+        // An independent contour keeps the flooded fingers away from the routed river axis.
+        if((s.kind()==Kind.BASE || s.kind()==Kind.SHORE || s.kind()==Kind.SEA)
+                && s.form()!=Erosion.Form.FLAT && p.coast()>-.36 && p.erosion()<.25) {
+            double distance=Math.abs(Math.abs(p.valley())-.49);
+            double fork=.145*ramp(-.26,-.11,p.coast());
+            double sides=Math.max(ramp(.067,.015,distance),ramp(.048,.012,Math.abs(distance-fork)));
+            double glacier=ramp(.22,.54,-p.erosion());
+            double reach=ramp(-.36,-.265,p.coast())*ramp(-.085,-.155,p.coast());
+            double blend=reach*((1-glacier)*sides+glacier*ramp(.072,.043,distance));
+            int target=sea-8-(int)Math.round(21*glacier);
+            int bed=s.floor()-(int)Math.round(Math.max(0,s.floor()-target)*blend);
+            if(bed<s.floor()) {
+                if(bed<sea) return new Shape(Kind.SEA,bed,sea,Erosion.Form.SHELF);
+                return new Shape(Kind.SHORE,bed,bed,Erosion.Form.CLIFF);
+            }
+        }
+        if(s.kind()!=Kind.SEA || p.coast()>=-.22) return s;
         double offshore=-p.coast(), weight=ramp(.22,.26,offshore)*ramp(.49,.39,offshore);
         double ice=ramp(.24,.58,-p.erosion());
         double arm=Math.abs(p.valley());

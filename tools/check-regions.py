@@ -1,0 +1,53 @@
+"""Validate data paths for optional regions and passive village blocks."""
+from pathlib import Path
+import json
+from struct import unpack
+import sys
+from zipfile import ZipFile
+
+base = Path(__file__).resolve().parents[1] / "src/main/resources"
+jar = ZipFile(sys.argv[1]) if len(sys.argv) > 1 else None
+
+def read(path):
+    return jar.read(path) if jar else (base/path).read_bytes()
+
+def data(path):
+    return json.loads(read(path+".json"))
+
+def texture(path):
+    assert unpack(">II",read("assets/strata/textures/"+path+".png")[16:24]) == (16,16)
+
+assets = "assets/strata/"
+prefix = "data/strata/"
+langs = [data(assets+"lang/"+lang) for lang in ("en_us","ja_jp")]
+source = data(prefix+"worldgen/world_preset/continents")["dimensions"]["minecraft:overworld"]["generator"]
+assert source["layout"] == 7
+for key in source["biome_source"]["regions"].values():
+    name = key.split(":")[1]
+    assert len(data(prefix+"worldgen/biome/"+name)["features"]) == 11
+    assert all(lang["biome.strata."+name] for lang in langs)
+for animal in ("fiddler_crab","mudskipper","red_squirrel","sea_urchin","vent_crab"):
+    texture("entity/"+animal)
+    assert data(prefix+"neoforge/biome_modifier/"+animal)["spawners"][0]["type"] == "strata:"+animal
+    assert data(assets+"models/item/"+animal+"_spawn_egg")
+    assert all(lang["entity.strata."+animal] and lang["item.strata."+animal+"_spawn_egg"] for lang in langs)
+for name in ("reed","sea_aster","glasswort","sea_lavender"):
+    texture("block/"+name)
+    assert data(assets+"models/block/"+name)["textures"]["cross"] == "strata:block/"+name
+for name in ("millstone","wooden_gear","wind_sail","mill_wheel","net_rack"):
+    recipe = data(prefix+"recipe/"+name)
+    assert recipe["result"]["id"] == "strata:"+name
+    assert all(list(x.values())[0].startswith("minecraft:") for x in recipe["key"].values())
+    assert all(lang["block.strata."+name] for lang in langs)
+    assert len(data(assets+"blockstates/"+name)["variants"]) == 4
+    model = data(assets+"models/block/"+name)
+    for part in model["elements"]:
+        assert all(0<=x<y<=16 for x,y in zip(part["from"],part["to"]))
+        assert all(f["texture"][1:] in model["textures"] for f in part["faces"].values())
+    assert data(prefix+"loot_table/blocks/"+name)["pools"][0]["entries"][0]["name"] == "strata:"+name
+if jar:
+    for cls in ("Region","Wildlife","WildlifeRenderer","Fittings","Hamlet","Underground"):
+        assert "dev/xpotato/mc/strata/"+cls+".class" in jar.namelist()
+    assert not any(n.endswith("Tests.class") for n in jar.namelist())
+    jar.close()
+print("Strata region resources OK")

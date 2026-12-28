@@ -17,6 +17,21 @@ final class ShelfTests {
         var sand=Strata.CORAL_SAND.get().defaultBlockState();
         h.assertTrue(sand.is(BlockTags.SAND) && sand.is(BlockTags.MINEABLE_WITH_SHOVEL)
                 && Strata.BED.get().defaultBlockState().is(BlockTags.MINEABLE_WITH_SHOVEL),"sand and riverbed tags");
+        var regions=src.regions.orElseThrow();
+        var remaining=new java.util.HashSet<>(regions.all().toList());
+        var sites=new java.util.Random(7753);
+        for(int n=0;n<60000 && !remaining.isEmpty();n++) {
+            int x=sites.nextInt(-65536,65536),z=sites.nextInt(-65536,65536);
+            for(int y:new int[]{0,15,19}) {
+                var b=src.getNoiseBiome(x,y,z,sampler);
+                if(remaining.remove(b)) {
+                    h.assertTrue(src.possibleBiomes().contains(b),"registered region");
+                    com.mojang.logging.LogUtils.getLogger().info("STRATA_REGION_SITE {} x={} y={} z={}",
+                            b.unwrapKey().orElseThrow().location(),x*4,y*4,z*4);
+                }
+            }
+        }
+        h.assertTrue(remaining.isEmpty(),"missing regions "+remaining);
         int lagoon=0,reef=0,changed=0;
         for(int i=0;i<65536 && (lagoon==0 || reef==0);i++) {
             int x=rng.nextInt(-65536,65536),z=rng.nextInt(-65536,65536);

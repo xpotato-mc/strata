@@ -46,6 +46,11 @@ public final class RegionTests {
             var ria=Region.inlet(new Landform.Point(-.32,0,0),s,62);
             var fjord=Region.inlet(new Landform.Point(-.32,-.8,0),s,62);
             h.assertTrue(fjord.floor()<ria.floor() && ria.floor()<40 && fjord.water()==62,"inlets");
+            var hill=new Landform.Shape(Landform.Kind.BASE,76,76);
+            var bay=Region.inlet(new Landform.Point(-.17,0,.49),hill,62);
+            var valley=Region.inlet(new Landform.Point(-.17,-.6,.49),hill,62);
+            h.assertTrue(bay.wet() && valley.floor()<bay.floor() && valley.water()==62,"flooded coastline");
+            h.assertTrue(Region.inlet(new Landform.Point(-.17,-.6,.8),hill,62).equals(hill),"headland");
             h.assertTrue(Harbour.city((u,v)->v<0?2:-8) && !Harbour.city((u,v)->v<0?2:-3),"port basin");
         } finally {
             for(var at:volume) w.setBlock(at,Blocks.AIR.defaultBlockState(),2);
