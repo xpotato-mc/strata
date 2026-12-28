@@ -16,7 +16,7 @@ public final class RegionTests {
     public static void regions(GameTestHelper h) {
         var w=h.getLevel();
         var p=new ChunkPos(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(w.getMaxBuildHeight()-75).west(4);
-        var volume=BlockPos.betweenClosed(p.offset(-1,-1,-5),p.offset(10,6,5));
+        var volume=BlockPos.betweenClosed(p.offset(-3,-1,-5),p.offset(10,6,5));
         for(var at:volume) h.assertTrue(w.isEmptyBlock(at),"empty space");
         try {
             h.assertTrue(Hamlet.plan(9,103,true,0)==Quay.Plan.MINING && Hamlet.plan(9,84,false,.3)==Quay.Plan.MINING

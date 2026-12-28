@@ -50,7 +50,7 @@ final class RiverNavigation {
     static boolean woodlandLife() { return WOODS.get(); }
     private static final ModConfigSpec.BooleanValue OUTCROPS=CONFIG.define("generateOutcrops",true);
     private static final ModConfigSpec.BooleanValue TIMBERS=CONFIG.comment(
-            "Mark an ore-bearing support beam in vanilla mineshafts in new Continents chunks.").define("markMineTimbers",true);
+            "Mark an ore-bearing support beam in vanilla mineshafts in new Continents chunks. Match this setting when comparing worlds by seed.").define("markMineTimbers",true);
     static boolean mineTimbers() { return TIMBERS.get(); }
     static boolean outcrops() { return OUTCROPS.get(); }
 

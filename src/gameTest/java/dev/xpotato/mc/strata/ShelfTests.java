@@ -23,7 +23,7 @@ final class ShelfTests {
         var sites=new java.util.Random(7753);
         for(int n=0;n<60000 && !remaining.isEmpty();n++) {
             int x=sites.nextInt(-65536,65536),z=sites.nextInt(-65536,65536);
-            for(int y:new int[]{0,15,19}) {
+            for(int y:new int[]{0,15,19,24}) {
                 var b=src.getNoiseBiome(x,y,z,sampler);
                 if(remaining.remove(b)) {
                     h.assertTrue(src.possibleBiomes().contains(b),"registered region");
