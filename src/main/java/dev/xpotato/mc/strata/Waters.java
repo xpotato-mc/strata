@@ -28,6 +28,7 @@ enum Waters {
         this.fresh=fresh;
     }
     boolean enabled() { return fresh?RiverNavigation.freshwater():RiverNavigation.marineLife(); }
+    List<SpawnerData> candidates() { return spawners; }
     static void prepare() {
         for(var water:values()) {
             var list=new ArrayList<SpawnerData>();
@@ -48,7 +49,7 @@ enum Waters {
     static Waters resolve(ServerLevel w,BlockPos p) {
         if(!w.hasChunkAt(p) || !w.getBlockState(p).is(Blocks.WATER)) return null;
         int sea=w.getSeaLevel(),depth=sea-p.getY();
-        var biome=w.getBiome(p);
+
         if(w.getChunkSource().getGenerator() instanceof Continents gen && depth>=-40 && depth<=9) {
             var sampler=w.getChunkSource().randomState().sampler();
             var pt=Landform.single(sampler,p.getX(),p.getZ());
@@ -56,6 +57,9 @@ enum Waters {
             var channel=channel(shape,p.getY());
             if(channel!=null) return channel;
         }
+        return tagged(w.getBiome(p),depth);
+    }
+    static Waters tagged(net.minecraft.core.Holder<Biome> biome,int depth) {
         if(biome.is(STREAM.tag)) return STREAM;
         if(biome.is(LAKE.tag)) return LAKE;
         if(depth>=32 && biome.is(DEEP.tag)) return DEEP;
@@ -74,7 +78,10 @@ enum Waters {
                 || state.is(Blocks.CLAY) || state.is(Blocks.DEEPSLATE) || state.is(Blocks.TUFF);
     }
     boolean accepts(MarineLife.Species k,ServerLevel w,BlockPos p) {
-        if(k.waters!=this || resolve(w,p)!=this) return false;
+        return k.waters==this && resolve(w,p)==this && column(k,w,p,w.getSeaLevel());
+    }
+    boolean column(MarineLife.Species k,ServerLevel w,BlockPos p,int sea) {
+        if(!w.getBlockState(p).is(Blocks.WATER)) return false;
         var below=w.getBlockState(p.below());
         if(k.bottom?!bed(k,below):!below.is(Blocks.WATER)) return false;
         if(!fresh) {
@@ -88,7 +95,7 @@ enum Waters {
             var s=w.getBlockState(cursor);
             if(s.is(Blocks.WATER)) continue;
             return (s.isAir() || s.is(Blocks.ICE) || s.is(Blocks.LILY_PAD))
-                    && (k.bottom || n>=2 || this==STREAM) && p.getY()+n>=w.getSeaLevel()-1;
+                    && (k.bottom || n>=2 || this==STREAM) && p.getY()+n>=sea-1;
         }
         return false;
     }
