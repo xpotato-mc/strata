@@ -1,6 +1,7 @@
 export function shelf({json,pixels,a,d,names}) {
  const biomes=["strata:lagoon","strata:coral_reef"];
  json("data/minecraft/tags/worldgen/biome/is_ocean",{values:biomes});
+ json("data/minecraft/tags/worldgen/biome/has_structure/ocean_ruin_warm",{values:biomes});
  json("data/minecraft/tags/worldgen/biome/is_overworld",{values:biomes});
  json(d+"tags/worldgen/biome/reef_waters",{values:["minecraft:warm_ocean",...biomes]});
  const block="strata:coral_sand",model="strata:block/coral_sand";

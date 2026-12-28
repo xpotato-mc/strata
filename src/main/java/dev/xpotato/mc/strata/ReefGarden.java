@@ -59,7 +59,7 @@ final class ReefGarden extends Feature<NoneFeatureConfiguration> {
         int sea=ctx.chunkGenerator().getSeaLevel(),color=r.nextInt(5);
         boolean changed=false;
         var center=w.getBiome(new BlockPos(a,sea-3,b));
-        int attempts=center.is(net.minecraft.world.level.biome.Biomes.WARM_OCEAN)?12:24;
+        int attempts=center.is(RIM)?24:12;
         if(center.is(RIM)) {
             boolean alongX=r.nextBoolean();
             for(int i=-4;i<=4;i++) for(int j=-2;j<=2;j++) {
