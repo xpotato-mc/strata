@@ -23,7 +23,7 @@ public final class TerrainTests {
         var presets=reg.registryOrThrow(Registries.WORLD_PRESET);
         var preset=presets.get(ResourceLocation.parse("strata:continents"));
         var generator=preset.overworld().orElseThrow().generator();
-        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==16 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
+        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==17 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
         h.assertTrue(!(presets.get(WorldPresets.NORMAL).overworld().orElseThrow().generator() instanceof Continents),"normal isolation");
         var ops=reg.createSerializationContext(JsonOps.INSTANCE);
         JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,generator).getOrThrow();
@@ -34,6 +34,9 @@ public final class TerrainTests {
             var site=reg.registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.parse("minecraft:"+name));
             h.assertTrue(site!=null && site.biomes().contains(forest),"montane structure "+name);
         }
+        json.getAsJsonObject().addProperty("layout",16);
+        json.getAsJsonObject().getAsJsonObject("biome_source").getAsJsonObject("regions").remove("gorge");
+        var previousRelief=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
         json.getAsJsonObject().addProperty("layout",15);
         var previousFlow=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
         h.assertTrue(previousFlow.layout==15,"legacy channel layout");
@@ -94,7 +97,8 @@ public final class TerrainTests {
         TerrainProbe.routing(h,state);
         if(!"0".equals(System.getenv("STRATA_DRAINAGE"))) {
             DrainageSurvey.check(h,previousFlow);
-            ReliefSurvey.check(h,(Continents)generator);
+            ReliefSurvey.check(h,previousRelief);
+            CataractTests.check(h,(Continents)generator,previousRelief,state);
             CascadeSites.check(h,(Continents)generator);
         }
         ErosionTests.check(h,inland,previous,state);

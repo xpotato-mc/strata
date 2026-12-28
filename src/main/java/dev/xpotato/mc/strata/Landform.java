@@ -40,6 +40,7 @@ final class Landform {
         return Math.abs(arm)<Math.abs(w)?new Point(c,p.erosion,arm):p;
     }
     private final Climate.Sampler climate;
+    final Cataract cataract;
     private final boolean modern;
     final boolean inlandFlow,relief;
     private Point route(Point p) { return modern?network(p):p; }
@@ -70,13 +71,15 @@ final class Landform {
         var p=border(x,z);
         var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z,relief):shape(p,ground,sea,modern);
         var base=coastal?Coasts.profile(p,s,sea,originX+x,originZ+z,dunes):s;
-        return inlets?Region.inlet(p,base,sea):base;
+        var result=inlets?Region.inlet(p,base,sea):base;
+        return cataract==null?result:cataract.apply(originX+x,originZ+z,result);
     }
     Shape localNeighbour(int x,int z,int sea) {
         var p=border(x,z);
         var s=shape(p,sea,sea,modern,relief);
         // Only wet channels enter routing. Banks need no decoration outside this chunk.
-        return eroded && s.channel()?Erosion.pool(p,s,sea,this,climate,x,z,relief):s;
+        var result=eroded && s.channel()?Erosion.pool(p,s,sea,this,climate,x,z,relief):s;
+        return cataract==null?result:cataract.apply(originX+x,originZ+z,result);
     }
     private final Point[] nodes=new Point[25];
     Landform(Climate.Sampler sampler,int x,int z) {
@@ -86,6 +89,7 @@ final class Landform {
         this(sampler,x,z,modern?3:1);
     }
     Landform(Climate.Sampler sampler,int x,int z,int layout) {
+        cataract=layout>=17?Cataract.at(sampler,x+8,z+8):null;
         eroded=layout>=4;
         inlandFlow=layout>=15;
         relief=layout>=16;

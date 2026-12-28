@@ -133,7 +133,7 @@ for(const type of ["block","item"])json("data/c/tags/"+type+"/logs/ubame_oak",{v
 json(d+"recipe/"+plank,{type:"minecraft:crafting_shapeless",ingredients:[{item:ns+log}],result:{id:ns+plank,count:4}});
 json("data/neoforge/data_maps/item/compostables",{values:{...wild.compost,...woods.compost,"strata:acorn":{chance:0.3}}});
 for (const [name,list] of Object.entries({
-  riparian:["river","frozen_river","swamp","strata:mountain_stream","strata:river_delta","strata:upland_lake"],
+  riparian:["strata:mist_gorge","river","frozen_river","swamp","strata:mountain_stream","strata:river_delta","strata:upland_lake"],
   forest_margin:["plains","sunflower_plains","snowy_plains"],
   rocky_ground:["stony_peaks","stony_shore","windswept_hills","windswept_gravelly_hills","windswept_forest","meadow","grove"]
 }))json(d+"tags/worldgen/biome/"+name,{values:list.map(b=>b.includes(":")?b:"minecraft:"+b)});

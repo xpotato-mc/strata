@@ -3,7 +3,7 @@ export function shelf({json,pixels,a,d,names}) {
  for(const site of ["village_taiga","trail_ruins","mineshaft"])
    json("data/minecraft/tags/worldgen/biome/has_structure/"+site,{replace:false,values:[montane]});
  const coastal=["strata:kelp_forest","strata:vent_field"];
- const fresh=["strata:upland_lake","strata:mountain_stream","strata:river_delta"];
+ const fresh=["strata:upland_lake","strata:mountain_stream","strata:river_delta","strata:mist_gorge"];
  json("data/minecraft/tags/worldgen/biome/is_river",{values:fresh.slice(1)});
  const biomes=["strata:lagoon","strata:coral_reef"];
  json("data/minecraft/tags/worldgen/biome/is_ocean",{values:[...biomes,...coastal]});
@@ -54,13 +54,14 @@ export function shelf({json,pixels,a,d,names}) {
    ["autumn_woods","紅葉混交林","Autumn Woods",0x4680ab,0x223f64,.56],
    ["vent_field","熱水噴出域","Vent Field",0x214164,0x09152a,.2],
    ["upland_lake","山間湖","Upland Lake",0x38699a,0x163b58,.45],
+   ["mist_gorge","瀑布峡谷","Mist Gorge",0x368e91,0x174d51,.62],
    ["mountain_stream","渓流","Mountain Stream",0x4999aa,0x1e595c,.35],
    ["river_delta","河口三角州","River Delta",0x628a79,0x345545,.75]
  ]) {
    names.ja_jp["biome.strata."+id]=ja;
    names.en_us["biome.strata."+id]=en;
    json(d+"worldgen/biome/"+id,{
-     has_precipitation:true,temperature:temp,downfall:.8,
+     has_precipitation:true,temperature:temp,downfall:id==="mist_gorge"?1:.8,
      effects:{sky_color:0x80aeed,fog_color:0xc0d8ff,water_color:water,water_fog_color:fog},
      carvers:{air:ids("cave cave_extra_underground canyon")},
      features:[[],ids("lake_lava_underground lake_lava_surface"),ids("amethyst_geode"),

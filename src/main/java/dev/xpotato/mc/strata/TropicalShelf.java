@@ -40,11 +40,12 @@ final class TropicalShelf extends BiomeSource {
     final Optional<Region> regions;
     final Optional<Inland> inland;
     private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions) {
-        this(base,lagoon,reef,inland,regions,false);
+        this(base,lagoon,reef,inland,regions,false,false);
     }
-    private final boolean relief;
-    TropicalShelf withRelief() { return new TropicalShelf(base,lagoon,reef,inland,regions,true); }
-    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions,boolean relief) {
+    private final boolean relief,cataracts;
+    TropicalShelf withRelief(boolean falls) { return new TropicalShelf(base,lagoon,reef,inland,regions,true,falls); }
+    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions,boolean relief,boolean falls) {
+        this.cataracts=falls;
         this.relief=relief;
         this.regions=regions;
         this.inland=inland;
@@ -61,6 +62,11 @@ final class TropicalShelf extends BiomeSource {
     @Override public Holder<Biome> getNoiseBiome(int x,int y,int z,Climate.Sampler sampler) {
         var original=base.getNoiseBiome(x,y,z,sampler);
         if(regions.isPresent()) {
+            if(cataracts && y>=14 && y<=39 && regions.get().gorge().isPresent()
+                    && !original.is(Biomes.LUSH_CAVES) && !original.is(Biomes.DRIPSTONE_CAVES) && !original.is(Biomes.DEEP_DARK)) {
+                var site=Cataract.at(sampler,x*4,z*4);
+                if(site!=null && site.spray(x*4,y*4,z*4)) return regions.get().gorge().get();
+            }
             var override=regions.get().choose(original,x,y,z,sampler);
             if(override!=null) return override;
         }

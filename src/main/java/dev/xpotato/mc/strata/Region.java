@@ -10,19 +10,20 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.*;
 import static dev.xpotato.mc.strata.Landform.*;
 
-record Region(Holder<Biome> woods,Holder<Biome> marsh,Holder<Biome> kelp,Holder<Biome> vent,java.util.Optional<Holder<Biome>> montane) {
+record Region(Holder<Biome> woods,Holder<Biome> marsh,Holder<Biome> kelp,Holder<Biome> vent,java.util.Optional<Holder<Biome>> montane,java.util.Optional<Holder<Biome>> gorge) {
     static final Codec<Region> CODEC=RecordCodecBuilder.create(b->b.group(
             Biome.CODEC.fieldOf("woods").forGetter(Region::woods),
             Biome.CODEC.fieldOf("marsh").forGetter(Region::marsh),
             Biome.CODEC.fieldOf("kelp").forGetter(Region::kelp),
             Biome.CODEC.fieldOf("vent").forGetter(Region::vent),
-            Biome.CODEC.optionalFieldOf("montane").forGetter(Region::montane)).apply(b,Region::new));
+            Biome.CODEC.optionalFieldOf("montane").forGetter(Region::montane),
+            Biome.CODEC.optionalFieldOf("gorge").forGetter(Region::gorge)).apply(b,Region::new));
     static ResourceKey<Biome> key(String id) {
         return ResourceKey.create(Registries.BIOME,ResourceLocation.parse("strata:"+id));
     }
     static final ResourceKey<Biome> MONTANE=key("montane_forest"), WOODS=key("autumn_woods"), MARSH=key("salt_marsh"),
             DELTA=key("river_delta"), VENT=key("vent_field"), KELP=key("kelp_forest");
-    Stream<Holder<Biome>> all() { return Stream.concat(Stream.of(woods,marsh,kelp,vent),montane.stream()); }
+    Stream<Holder<Biome>> all() { return Stream.concat(Stream.of(woods,marsh,kelp,vent),Stream.concat(montane.stream(),gorge.stream())); }
 
     // Aligned quart columns recur through vertical sections. Retain no world or registry references.
     private record Column(int x,int z,double coast,boolean vent,boolean marsh,boolean forest) {}
