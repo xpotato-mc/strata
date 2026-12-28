@@ -60,8 +60,11 @@ final class Channels {
     static void finish(ChunkAccess chunk,Landform grid,Landform.Shape[] shapes,int x0,int z0,int sea) {
         var pos=new BlockPos.MutableBlockPos();
         boolean beds=RiverNavigation.generate();
+        boolean edges=RiverNavigation.waterEdges();
         for(int z=0;z<16;z++) for(int x=0;x<16;x++) {
             var s=shapes[x+16*z];
+            if(edges && (s.kind()==Landform.Kind.BANK || s.kind()==Landform.Kind.LAKE))
+                WaterEdges.decorate(chunk,grid,shapes,x,z,x0,z0,sea);
             if(s.kind()==Landform.Kind.BANK && s.floor()>sea+2)
                 spring(chunk,grid,shapes,x,z,x0,z0,s.floor(),sea);
             if(!s.channel()) continue;
@@ -106,6 +109,10 @@ final class Channels {
             var p=new BlockPos(a,y,b);
             if(!chunk.getBlockState(p.above()).isAir() || !chunk.getBlockState(p.below()).blocksMotion()
                     || !chunk.getBlockState(p).blocksMotion()) return;
+            if(RiverNavigation.waterEdges()) {
+                WaterEdges.run(chunk,shapes,p,d.getOpposite());
+                return;
+            }
             chunk.setBlockState(p,Blocks.WATER.defaultBlockState(),false);
             chunk.markPosForPostprocessing(p);
             return;

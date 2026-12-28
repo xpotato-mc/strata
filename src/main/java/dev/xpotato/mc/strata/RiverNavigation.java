@@ -40,6 +40,8 @@ final class RiverNavigation {
     static boolean rocks() { return ROCKS.get(); }
     private static final ModConfigSpec.BooleanValue REEFS=CONFIG.comment("Add small coral gardens to shallow warm ocean floors.").define("generateReefs",true);
     private static final ModConfigSpec.BooleanValue SEA_LIFE=CONFIG.comment("Allow natural spawning of Strata marine animals.").define("spawnMarineLife",true);
+    private static final ModConfigSpec.BooleanValue WATER_EDGES=CONFIG.comment("Decorate banks and extend spring runs in the Continents preset.").define("generateWaterEdges",true);
+    static boolean waterEdges() { return WATER_EDGES.get(); }
     static boolean reefs() { return REEFS.get(); }
     static boolean marineLife() { return SEA_LIFE.get(); }
 
