@@ -143,7 +143,7 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
     }
 
     // Only read the current chunk. Check the ground and the level immediately below it.
-    static boolean waterside(WorldGenLevel world,BlockPos ground) {
+    static boolean waterside(net.minecraft.world.level.LevelAccessor world,BlockPos ground) {
         for(Direction d:SIDES) for(int r=1;r<=3;r++) {
             var p=ground.relative(d,r);
             if((p.getX()>>4)!=(ground.getX()>>4) || (p.getZ()>>4)!=(ground.getZ()>>4)) break;

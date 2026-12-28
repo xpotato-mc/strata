@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "strata:block/wooden_gear",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "strata:block/wooden_gear",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "strata:block/wooden_gear",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "strata:block/wooden_gear",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "strata:block/net_rack",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "strata:block/net_rack",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "strata:block/net_rack",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "strata:block/net_rack",
+      "y": 270
+    }
+  }
+}

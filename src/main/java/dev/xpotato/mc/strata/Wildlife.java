@@ -53,7 +53,6 @@ final class Wildlife extends PathfinderMob {
             goalSelector.addGoal(1,new PanicGoal(this,1.6));
         }
     }
-    @Override public boolean canBreatheUnderwater() { return kind!=Species.RED_SQUIRREL; }
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide || isNoAi() || !kind.shore() || (tickCount+getId())%40!=0) return;
@@ -75,7 +74,7 @@ final class Wildlife extends PathfinderMob {
             if(state.blocksMotion()) break;
         }
     }
-    static boolean habitat(Species k,WorldGenLevel w,BlockPos p,int sea) {
+    static boolean habitat(Species k,ServerLevelAccessor w,BlockPos p,int sea) {
         var below=w.getBlockState(p.below());
         if(k.marine()) {
             int depth=sea-p.getY();

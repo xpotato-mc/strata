@@ -182,6 +182,11 @@
   "entity.strata.giant_isopod": "ダイオウグソクムシ",
   "item.strata.giant_isopod_bucket": "ダイオウグソクムシ入りバケツ",
   "item.strata.giant_isopod_spawn_egg": "ダイオウグソクムシのスポーンエッグ",
+  "block.strata.wind_sail": "飾り風車",
+  "block.strata.mill_wheel": "飾り水車",
+  "block.strata.wooden_gear": "飾り木歯車",
+  "block.strata.millstone": "飾り石臼",
+  "block.strata.net_rack": "網干し台",
   "block.strata.leaf_litter": "落ち葉",
   "block.strata.maple_litter": "モミジの落ち葉",
   "block.strata.ginkgo_litter": "イチョウの落ち葉"

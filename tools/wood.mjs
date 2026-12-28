@@ -1,3 +1,4 @@
+import {fittings} from "./fittings.mjs";
 import {marine} from "./marine.mjs";
 import {stands,litter} from "./stands.mjs";
 import {trees,forests} from "./trees.mjs";
@@ -105,6 +106,7 @@ json(d+"loot_modifiers/oak_drops",{type:"strata:oak_drops",conditions:[{conditio
 const wild=flora({pixels,json,ns,a,d,m});
 const woods=forests({pixels,json,ns,a,d,base,hash});
 marine({json,pixels,a,d,names:woods.names});
+fittings({json,a,d,names:woods.names});
 litter({json,pixels,a,d,ns,...woods});
 for(const [code,stem,names] of [["ja_jp","ウバメガシの",["原木","板材","葉","苗木","ドングリ"]],["en_us","Ubame Oak ",["Log","Planks","Leaves","Sapling","Acorn"]]]){
   const l={"item.strata.acorn":names[4]};
@@ -117,7 +119,7 @@ const all=[id,...trees.map(t=>t[0])];
 stands({base,json,d,all,ns});
 for(const [tag,suffix] of [["logs_that_burn","_log"],["planks","_planks"],["leaves","_leaves"],["saplings","_sapling"],["mineable/axe","_log"],["mineable/hoe","_leaves"]]){
   for(const type of tag.includes("/")?["block"]:["block","item"])
-    json("data/minecraft/tags/"+type+"/"+tag,{values:all.flatMap(t=>tag==="mineable/axe"?[ns+t+suffix,ns+t+"_planks"]:[ns+t+suffix])});
+    json("data/minecraft/tags/"+type+"/"+tag,{values:[...(tag==="mineable/axe"?["strata:net_rack","strata:wooden_gear","strata:mill_wheel","strata:wind_sail"]:[]),...all.flatMap(t=>tag==="mineable/axe"?[ns+t+suffix,ns+t+"_planks"]:[ns+t+suffix])]});
 }
 for(const type of ["block","item"])json("data/c/tags/"+type+"/logs/ubame_oak",{values:[ns+log]});
 json(d+"recipe/"+plank,{type:"minecraft:crafting_shapeless",ingredients:[{item:ns+log}],result:{id:ns+plank,count:4}});
@@ -133,3 +135,4 @@ json(d+"neoforge/biome_modifier/surface_rocks",{type:"neoforge:add_features",bio
 json(d+"worldgen/configured_feature/outcrops",{type:"strata:outcrops",config:{}});
 json(d+"worldgen/placed_feature/outcrops",{feature:"strata:outcrops",placement:[{type:"minecraft:rarity_filter",chance:4}]});
 json(d+"neoforge/biome_modifier/outcrops",{type:"neoforge:add_features",biomes:"#minecraft:is_overworld",features:"strata:outcrops",step:"underground_decoration"});
+json("data/minecraft/tags/entity_type/can_breathe_under_water",{values:["strata:vent_crab","strata:sea_urchin","strata:fiddler_crab","strata:mudskipper"]});

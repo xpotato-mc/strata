@@ -182,6 +182,11 @@
   "entity.strata.giant_isopod": "Giant Isopod",
   "item.strata.giant_isopod_bucket": "Bucket of Giant Isopod",
   "item.strata.giant_isopod_spawn_egg": "Giant Isopod Spawn Egg",
+  "block.strata.wind_sail": "Decorative Wind Sails",
+  "block.strata.mill_wheel": "Decorative Water Wheel",
+  "block.strata.wooden_gear": "Decorative Wooden Gear",
+  "block.strata.millstone": "Decorative Millstone",
+  "block.strata.net_rack": "Net Drying Rack",
   "block.strata.leaf_litter": "Leaf Litter",
   "block.strata.maple_litter": "Maple Leaf Litter",
   "block.strata.ginkgo_litter": "Ginkgo Leaf Litter"

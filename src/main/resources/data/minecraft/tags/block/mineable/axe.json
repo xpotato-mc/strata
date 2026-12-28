@@ -1,5 +1,9 @@
 {
   "values": [
+    "strata:net_rack",
+    "strata:wooden_gear",
+    "strata:mill_wheel",
+    "strata:wind_sail",
     "strata:ubame_oak_log",
     "strata:ubame_oak_planks",
     "strata:sugi_log",
