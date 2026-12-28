@@ -44,6 +44,8 @@ final class RiverNavigation {
     static boolean waterEdges() { return WATER_EDGES.get(); }
     private static final ModConfigSpec.BooleanValue GROUNDWATER=CONFIG.comment("Allow waterfall caves and deeper karst springs in new layout 18 chunks.").define("generateGroundwater",true);
     static boolean groundwater() { return GROUNDWATER.get(); }
+    private static final ModConfigSpec.BooleanValue CAVERNS=CONFIG.comment("Generate local karst, volcanic and contact cavities in new layout 19 chunks.").define("generateGeologicalCaves",true);
+    static boolean caverns() { return CAVERNS.get(); }
     static boolean reefs() { return REEFS.get(); }
     static boolean marineLife() { return SEA_LIFE.get(); }
     private static final ModConfigSpec.BooleanValue FRESH=CONFIG.comment("Allow natural spawning of Strata stream and lake animals.").define("spawnFreshwaterLife",true);

@@ -1,0 +1,66 @@
+package dev.xpotato.mc.strata;
+
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.RandomState;
+
+final class CavernTests {
+    static void check(GameTestHelper h,Continents g,RandomState state) {
+        var pos=new ChunkPos(-3,4);
+        var level=h.getLevel();
+        var registry=level.registryAccess().registryOrThrow(Registries.BIOME);
+        for(var rock:Geology.values()) for(var axis:Direction.Plane.HORIZONTAL) {
+            var chunk=new ProtoChunk(pos,UpgradeData.EMPTY,level,registry,null);
+            chunk.setPersistedStatus(ChunkStatus.NOISE);
+            var c=new Cavern(rock,pos.getMiddleBlockPosition(99),axis,rock!=Geology.CONTACT);
+            for(int x=-7;x<=7;x++) for(int z=-7;z<=7;z++) for(int y=-17;y<=0;y++)
+                chunk.setBlockState(c.at(x,y,z),rock.block.get().defaultBlockState(),false);
+            var end=c.at(5,-9,rock==Geology.CONTACT?1:0);
+            for(var obstacle:java.util.List.of(Blocks.IRON_ORE,Blocks.LAVA,Blocks.WATER,Blocks.OAK_PLANKS)) {
+                chunk.setBlockState(end,obstacle.defaultBlockState(),false);
+                h.assertTrue(!c.carve(chunk) && chunk.getBlockState(end).is(obstacle)
+                        && chunk.getBlockState(c.at(-2,-8,0)).is(rock.block.get()),"protected "+rock);
+            }
+            chunk.setBlockState(end,Blocks.STONE.defaultBlockState(),false);
+            h.assertTrue(c.carve(chunk),"cavity "+rock);
+            switch(rock) {
+                case KARST -> {
+                    for(int x=-2;x<=5;x++) h.assertTrue(chunk.getBlockState(c.at(x,-10,0)).is(Blocks.WATER),"connected spring");
+                    h.assertTrue(chunk.getBlockState(c.at(-2,-12,0)).is(Blocks.WATER)
+                            && chunk.getBlockState(c.at(-2,-13,0)).blocksMotion(),"sealed cenote");
+                    h.assertTrue(chunk.getBlockState(c.at(2,-8,1)).is(Blocks.POINTED_DRIPSTONE),"stalagmite");
+                }
+                case VOLCANIC -> h.assertTrue(chunk.getBlockState(c.at(-4,-10,0)).is(Blocks.WATER)
+                        && chunk.getBlockState(c.at(4,-10,0)).is(Blocks.MAGMA_BLOCK),"thermal tube");
+                case CONTACT -> h.assertTrue(chunk.getBlockState(c.at(0,-14,0)).isAir(),"slot");
+            }
+        }
+        var found=java.util.EnumSet.noneOf(Geology.class);
+        int[] tries=new int[3];
+        var rng=new java.util.Random(19026);
+        for(int i=0;i<150000 && found.size()<3;i++) {
+            int x=rng.nextInt(-8192,8192),z=rng.nextInt(-8192,8192);
+            if(!Cavern.selected(42,x,z)) continue;
+            int a=x*16+8,b=z*16+8;
+            var rock=Geology.zone(Landform.network(Landform.single(state.sampler(),a,b)));
+            if(rock==null || found.contains(rock) || tries[rock.ordinal()]>=12) continue;
+            if(rock!=Geology.CONTACT && (Cavern.sample(42,x,z)&15)!=0) continue;
+            tries[rock.ordinal()]++;
+            var chunk=TerrainProbe.run(h,g,state,a,b,Landform.Kind.BASE);
+            var site=Cavern.generate(chunk,42,true,true);
+            if(site!=null) {
+                found.add(site.rock());
+                com.mojang.logging.LogUtils.getLogger().info("CAVERN_SITE {}",site);
+            }
+        }
+        com.mojang.logging.LogUtils.getLogger().info("CAVERN_SCAN {} tries={}",found,java.util.Arrays.toString(tries));
+        h.assertTrue(found.size()==3,"natural caverns "+found);
+        com.mojang.logging.LogUtils.getLogger().info("CAVERN_OK");
+    }
+}
