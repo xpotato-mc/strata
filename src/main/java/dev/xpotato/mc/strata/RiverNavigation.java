@@ -44,6 +44,8 @@ final class RiverNavigation {
     static boolean waterEdges() { return WATER_EDGES.get(); }
     static boolean reefs() { return REEFS.get(); }
     static boolean marineLife() { return SEA_LIFE.get(); }
+    private static final ModConfigSpec.BooleanValue FRESH=CONFIG.comment("Allow natural spawning of Strata stream and lake animals.").define("spawnFreshwaterLife",true);
+    static boolean freshwater() { return FRESH.get(); }
 
     static void register(ModContainer mod) {
         mod.registerConfig(ModConfig.Type.SERVER,CONFIG.build(),"strata-server.toml");

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "strata:item/white_spotted_char_bucket"
+  }
+}

@@ -5,11 +5,26 @@ const species=[
  ["common_octopus","マダコ","Common Octopus","a94636 79342b ffd298 241829 ffb780","coastal_waters",1,1,1],
  ["blue_doris","アオウミウシ","Blue Sea Slug","264dc9 f7d435 f18b23 161c3f ddf5fe","coastal_waters",2,1,2],
  ["shore_crab","イソガニ","Asian Shore Crab","61433c b35437 f99a51 17141c b57746","coastal_waters",2,1,3],
- ["cleaner_shrimp","スカンクシュリンプ","Skunk Cleaner Shrimp","e23424 f19a54 fffde7 241827 e15c2f","reef_waters",2,1,3]
+ ["cleaner_shrimp","スカンクシュリンプ","Skunk Cleaner Shrimp","e23424 f19a54 fffde7 241827 e15c2f","reef_waters",2,1,3],
+ ["white_spotted_char","イワナ","White-spotted Char","586756 394335 f4e6ba 19181b e78b33","stream_waters"],
+ ["masu_salmon","ヤマメ","Masu Salmon","94a7a2 526778 3e4352 171a1d ef9682","stream_waters"],
+ ["stream_crab","サワガニ","Japanese Freshwater Crab","882f21 ea8443 ffcb86 241914 a83220","stream_waters"],
+ ["common_carp","コイ","Common Carp","946938 58422e dfac61 201813 b65932","still_waters"],
+ ["crucian_carp","フナ","Crucian Carp","838573 475956 cfc5a2 1d2025 a8ab8e","still_waters"],
+ ["pond_smelt","ワカサギ","Pond Smelt","83bac6 407490 e6f7ed 102933 bbb692","still_waters"],
+ ["pacific_herring","ニシン","Pacific Herring","859dac 21435c d8e5e9 101a25 527287","cold_waters"],
+ ["footballfish","チョウチンアンコウ","Footballfish","403448 291e39 c7ffd0 101120 f4dece","abyssal_waters"],
+ ["giant_isopod","ダイオウグソクムシ","Giant Isopod","887988 594b60 d4bcb6 171420 a98f90","abyssal_waters"]
 ];
 export function marine({json,pixels,a,d,names}) {
  json(d+"tags/worldgen/biome/reef_waters",{values:["minecraft:warm_ocean"]});
  json(d+"tags/worldgen/biome/coastal_waters",{values:["#strata:reef_waters","minecraft:lukewarm_ocean","minecraft:ocean"]});
+ for(const [name,values] of Object.entries({
+   stream_waters:["minecraft:river","minecraft:frozen_river"],
+   still_waters:["minecraft:swamp"],
+   cold_waters:["minecraft:cold_ocean","minecraft:deep_cold_ocean","minecraft:frozen_ocean","minecraft:deep_frozen_ocean"],
+   abyssal_waters:["#minecraft:is_ocean"]
+ })) json(d+"tags/worldgen/biome/"+name,{values});
  for(const [id,ja,en,palette,tag,weight,minCount,maxCount] of species) {
    pixels("entity/"+id,palette,(x,y)=>1+((x>>2)+4*(y>>1))%5);
    pixels("item/"+id+"_bucket",palette+" 444756 898da2 dbe1ed 489ac7",(x,y)=>{
@@ -29,7 +44,7 @@ export function marine({json,pixels,a,d,names}) {
      names[lang]["item.strata."+id+"_bucket"]=lang==="ja_jp"?title+"入りバケツ":"Bucket of "+title;
      names[lang]["item.strata."+id+"_spawn_egg"]=lang==="ja_jp"?title+"のスポーンエッグ":title+" Spawn Egg";
    }
-   json(d+"neoforge/biome_modifier/"+id,{type:"neoforge:add_spawns",biomes:"#strata:"+tag,
+   if(weight!=null) json(d+"neoforge/biome_modifier/"+id,{type:"neoforge:add_spawns",biomes:"#strata:"+tag,
        spawners:[{type:"strata:"+id,weight,minCount,maxCount}]});
  }
  json(d+"worldgen/configured_feature/reef_garden",{type:"strata:reef_garden",config:{}});

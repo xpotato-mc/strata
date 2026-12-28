@@ -27,14 +27,29 @@ final class MarineLife {
         COMMON_OCTOPUS(true,.78f,.60f,0x953e32,0xf6ba8b),
         BLUE_DORIS(true,.34f,.20f,0x2458b4,0xffda40),
         SHORE_CRAB(true,.50f,.28f,0x714734,0xec8046),
-        CLEANER_SHRIMP(true,.38f,.29f,0xd53824,0xfff9df);
+        CLEANER_SHRIMP(true,.38f,.29f,0xd53824,0xfff9df),
+        WHITE_SPOTTED_CHAR(false,.55f,.30f,0x596857,0xf8d387,Waters.STREAM,4,1,3),
+        MASU_SALMON(false,.56f,.31f,0x859a9a,0x493e49,Waters.STREAM,4,1,3),
+        STREAM_CRAB(true,.40f,.24f,0x882f21,0xea8443,Waters.STREAM,2,1,2),
+        COMMON_CARP(false,.76f,.48f,0x85623e,0xdcac58,Waters.LAKE,3,1,2),
+        CRUCIAN_CARP(false,.53f,.42f,0x747961,0xd7ccb0,Waters.LAKE,4,2,4),
+        POND_SMELT(false,.38f,.22f,0x84b6be,0xe6f6ed,Waters.LAKE,3,3,6),
+        PACIFIC_HERRING(false,.55f,.31f,0x25415c,0xbad8df,Waters.COLD,5,3,6),
+        FOOTBALLFISH(false,.63f,.55f,0x372d45,0xb5f8d0,Waters.DEEP,2,1,1),
+        GIANT_ISOPOD(true,.58f,.27f,0x887988,0xd4bcb6,Waters.DEEP,2,1,2);
         final String id=name().toLowerCase(Locale.ROOT);
+        final Waters waters;
+        final int weight,min,max;
         final boolean bottom;
         final float width,height;
         final int main,accent;
         Supplier<EntityType<MarineAnimal>> type;
         Supplier<? extends Item> egg,bucket;
         Species(boolean bottom,float width,float height,int main,int accent) {
+            this(bottom,width,height,main,accent,null,0,0,0);
+        }
+        Species(boolean bottom,float width,float height,int main,int accent,Waters waters,int weight,int min,int max) {
+            this.waters=waters; this.weight=weight; this.min=min; this.max=max;
             this.bottom=bottom; this.width=width; this.height=height;
             this.main=main; this.accent=accent;
         }
@@ -59,6 +74,7 @@ final class MarineLife {
                     SoundEvents.BUCKET_EMPTY_FISH,new Item.Properties().stacksTo(1)));
         }
         types.register(bus);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Waters::spawns);
         bus.addListener(MarineLife::attributes);
         bus.addListener(MarineLife::placements);
         bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e)->{
@@ -72,6 +88,7 @@ final class MarineLife {
         features.register(bus);
     }
     private static void attributes(EntityAttributeCreationEvent e) {
+        Waters.prepare();
         for(var k:Species.values()) e.put(k.type.get(),Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH,k.width>.6f?8:3)
                 .add(Attributes.MOVEMENT_SPEED,k.bottom?.14:.42).build());
@@ -79,7 +96,9 @@ final class MarineLife {
     private static void placements(RegisterSpawnPlacementsEvent e) {
         for(var k:Species.values()) e.register(k.type.get(),SpawnPlacementTypes.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type,w,reason,p,rng)->RiverNavigation.marineLife() && suitable(k,w,p,w.getSeaLevel()),
+                (type,w,reason,p,rng)->k.waters==null
+                        ?RiverNavigation.marineLife() && suitable(k,w,p,w.getSeaLevel())
+                        :k.waters.enabled() && k.waters.accepts(k,w.getLevel(),p),
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 }

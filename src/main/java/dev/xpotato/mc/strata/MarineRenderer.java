@@ -72,7 +72,7 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
                         else box(i%2,Mth.sin(t)*3.4f,1.6f,Mth.cos(t)*3.4f,1.35f,2.5f,5.8f);
                     }
                 }
-                case SHORE_CRAB -> {
+                case SHORE_CRAB, STREAM_CRAB -> {
                     box(0,0,2.4f,0,6,3,4);
                     for(int s:new int[]{-1,1}) {
                         box(3,s*1.7f,4,-1.6f,1,1,1);
@@ -91,6 +91,67 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
                     box(2,0,2.8f,1.9f,1.2f,1.2f,1.2f);
                     for(int s:new int[]{-1,1}) box(2,s*.7f,2.8f,-2,.4f,1.4f,.45f);
                     count=2;
+                }
+                case WHITE_SPOTTED_CHAR, MASU_SALMON, PACIFIC_HERRING, POND_SMELT -> {
+                    boolean smelt=k==MarineLife.Species.POND_SMELT;
+                    boolean trout=k==MarineLife.Species.MASU_SALMON || k==MarineLife.Species.WHITE_SPOTTED_CHAR;
+                    float length=smelt?6:9;
+                    float h=smelt?2:3.4f;
+                    box(0,0,3,0,2.6f,h,length);
+                    box(1,0,3+h/2,0,2.5f,.7f,length-1);
+                    box(2,0,3-h/2,0,2.4f,.55f,length-.5f);
+                    box(1,0,3.5f+h/2,1,.65f,1.25f,2);
+                    for(int s:new int[]{-1,1}) {
+                        box(3,s*1.3f,3.4f,1-length/2,.4f,.9f,.95f);
+                        if(trout) for(int i=0;i<4;i++)
+                            box(2,s*1.32f,3.3f+i%2*.4f,i*1.65f-1.8f,.17f,k==MarineLife.Species.MASU_SALMON?1.6f:.55f,.8f);
+                        else box(2,s*1.31f,2.8f,.5f,.15f,.4f,length-2);
+                    }
+                    box(1,0,3,length/2+.8f,1.2f,1.6f,2);
+                    box(1,0,3,length/2+2,.65f,h+.4f,1.6f);
+                    for(int s:new int[]{-1,1}) box(4,s*1.45f,2,-.7f,.7f,1,2);
+                    count=3;
+                }
+                case COMMON_CARP, CRUCIAN_CARP -> {
+                    boolean carp=k==MarineLife.Species.COMMON_CARP;
+                    float l=carp?10:7;
+                    box(0,0,4,0,4,5,l);
+                    box(1,0,6.6f,0,3.2f,1,l-2);
+                    box(1,0,7.5f,1,.7f,1.2f,l-4);
+                    box(2,0,1.6f,0,3,.8f,l-1);
+                    for(int s:new int[]{-1,1}) {
+                        box(3,s*2,4.8f,1-l/2,.4f,1,1);
+                        if(carp) box(2,s*1.4f,2.1f,-5,.32f,2,.45f);
+                        for(int i=0;i<4;i++) box(2,s*2,4+i%2,.5f+i*1.1f-1.8f,.2f,.6f,.72f);
+                    }
+                    box(4,0,4,l/2+1,1,4,2.5f);
+                    for(int s:new int[]{-1,1}) box(4,s*2.1f,3,-1,1,1.8f,2);
+                    count=3;
+                }
+                case FOOTBALLFISH -> {
+                    box(0,0,4,0,6,6,7);
+                    box(1,0,3,-3.6f,5,3,.6f);
+                    for(int s:new int[]{-1,1}) {
+                        box(3,s*2.3f,5.7f,-3.4f,.9f,1,1);
+                        box(4,s*1.5f,3.8f,-4,.45f,1.6f,.4f);
+                        box(4,s*.7f,2.1f,-4,.36f,1.1f,.4f);
+                    }
+                    box(1,0,8,-1,.45f,2.4f,.45f);
+                    box(1,0,9,-3,.45f,.45f,4.3f);
+                    box(2,0,8.3f,-5,1.6f,1.6f,1.6f);
+                    box(1,0,4,4.4f,1,3.5f,2);
+                    count=1;
+                }
+                case GIANT_ISOPOD -> {
+                    box(0,0,2,-3.3f,4,2.8f,2);
+                    for(int i=0;i<7;i++) box(i%2==0?0:4,0,2,i-2,5-Math.abs(i-2)*.35f,3-i*.14f,.98f);
+                    box(1,0,1.5f,5,3.4f,1.2f,1.2f);
+                    for(int s:new int[]{-1,1}) {
+                        box(3,s*1.9f,2.5f,-3.7f,.55f,.85f,1);
+                        box(2,s,1.5f,-5.5f,.28f,.28f,3);
+                        for(int i=0;i<7;i++) box(2,s*(2.35f-i*.07f),.8f,i-2.9f,1,1.4f,.45f);
+                    }
+                    count=0;
                 }
                 case CLEANER_SHRIMP -> {
                     box(0,0,2,0,1.8f,2,5);
@@ -121,7 +182,7 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
                 part.yRot=switch(animal.kind) {
                     case COMMON_OCTOPUS -> i*.7853982f+wave*.16f;
                     case CLEANER_SHRIMP -> (i==0?-.28f:.28f)+wave*.13f;
-                    case SHORE_CRAB -> (i%4-1.5f)*.30f+wave*.12f;
+                    case SHORE_CRAB, STREAM_CRAB -> (i%4-1.5f)*.30f+wave*.12f;
                     case BLUE_DORIS -> wave*.08f;
                     default -> wave*.33f;
                 };
