@@ -38,6 +38,10 @@ final class RiverNavigation {
     static boolean litter() { return LITTER.get(); }
     private static final ModConfigSpec.BooleanValue ROCKS=CONFIG.comment("Place small surface rocks on exposed natural slopes and shores.").define("generateSurfaceRocks",true);
     static boolean rocks() { return ROCKS.get(); }
+    private static final ModConfigSpec.BooleanValue REEFS=CONFIG.comment("Add small coral gardens to shallow warm ocean floors.").define("generateReefs",true);
+    private static final ModConfigSpec.BooleanValue SEA_LIFE=CONFIG.comment("Allow natural spawning of Strata marine animals.").define("spawnMarineLife",true);
+    static boolean reefs() { return REEFS.get(); }
+    static boolean marineLife() { return SEA_LIFE.get(); }
 
     static void register(ModContainer mod) {
         mod.registerConfig(ModConfig.Type.SERVER,CONFIG.build(),"strata-server.toml");

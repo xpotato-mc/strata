@@ -1,0 +1,38 @@
+const species=[
+ ["clownfish","カクレクマノミ","Ocellaris Clownfish","ed7022 2a211d fff9da 161923 fa952a","reef_waters",7,2,4],
+ ["blue_tang","ナンヨウハギ","Blue Tang","2660db 162549 2048a3 101721 f9db3c","reef_waters",6,2,4],
+ ["bigfin_reef_squid","アオリイカ","Bigfin Reef Squid","ad735b 89574c fbe2b3 152c34 f7cd88","coastal_waters",3,1,2],
+ ["common_octopus","マダコ","Common Octopus","a94636 79342b ffd298 241829 ffb780","coastal_waters",3,1,1],
+ ["blue_doris","アオウミウシ","Blue Sea Slug","264dc9 f7d435 f18b23 161c3f ddf5fe","coastal_waters",4,1,2],
+ ["shore_crab","イソガニ","Asian Shore Crab","61433c b35437 f99a51 17141c b57746","coastal_waters",5,1,3],
+ ["cleaner_shrimp","スカンクシュリンプ","Skunk Cleaner Shrimp","e23424 f19a54 fffde7 241827 e15c2f","reef_waters",5,1,3]
+];
+export function marine({json,pixels,a,d,names}) {
+ json(d+"tags/worldgen/biome/reef_waters",{values:["minecraft:warm_ocean"]});
+ json(d+"tags/worldgen/biome/coastal_waters",{values:["#strata:reef_waters","minecraft:lukewarm_ocean","minecraft:ocean"]});
+ for(const [id,ja,en,palette,tag,weight,minCount,maxCount] of species) {
+   pixels("entity/"+id,palette,(x,y)=>1+((x>>2)+4*(y>>1))%5);
+   pixels("item/"+id+"_bucket",palette+" 444756 898da2 dbe1ed 489ac7",(x,y)=>{
+     if(y<3||y>14)return 0;
+     const r=Math.abs(x-7.5),w=y<6?6:y<11?5:4;
+     if(r>w)return 0;
+     if(r>w-1||y===14)return 6;
+     if(y===3||y===6)return 8;
+     if(y<6)return 9;
+     if(y>=8&&y<=12&&r<3)return y===8||y===12?2:x===6&&y===10?4:x===9?3:1;
+     return x<6?8:7;
+   });
+   json(a+"models/item/"+id+"_bucket",{parent:"minecraft:item/generated",textures:{layer0:"strata:item/"+id+"_bucket"}});
+   json(a+"models/item/"+id+"_spawn_egg",{parent:"minecraft:item/template_spawn_egg"});
+   for(const [lang,title] of [["ja_jp",ja],["en_us",en]]) {
+     names[lang]["entity.strata."+id]=title;
+     names[lang]["item.strata."+id+"_bucket"]=lang==="ja_jp"?title+"入りバケツ":"Bucket of "+title;
+     names[lang]["item.strata."+id+"_spawn_egg"]=lang==="ja_jp"?title+"のスポーンエッグ":title+" Spawn Egg";
+   }
+   json(d+"neoforge/biome_modifier/"+id,{type:"neoforge:add_spawns",biomes:"#strata:"+tag,
+       spawners:[{type:"strata:"+id,weight,minCount,maxCount}]});
+ }
+ json(d+"worldgen/configured_feature/reef_garden",{type:"strata:reef_garden",config:{}});
+ json(d+"worldgen/placed_feature/reef_garden",{feature:"strata:reef_garden",placement:[{type:"minecraft:rarity_filter",chance:3}]});
+ json(d+"neoforge/biome_modifier/reef_garden",{type:"neoforge:add_features",biomes:"#strata:reef_waters",features:"strata:reef_garden",step:"vegetal_decoration"});
+}

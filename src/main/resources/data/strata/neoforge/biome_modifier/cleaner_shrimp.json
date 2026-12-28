@@ -1,0 +1,12 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#strata:reef_waters",
+  "spawners": [
+    {
+      "type": "strata:cleaner_shrimp",
+      "weight": 5,
+      "minCount": 1,
+      "maxCount": 3
+    }
+  ]
+}

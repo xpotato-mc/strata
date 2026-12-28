@@ -1,3 +1,4 @@
+import {marine} from "./marine.mjs";
 import {stands,litter} from "./stands.mjs";
 import {trees,forests} from "./trees.mjs";
 import {flora} from "./flora.mjs";
@@ -103,6 +104,7 @@ json(d+"loot_modifiers/oak_drops",{type:"strata:oak_drops",conditions:[{conditio
   ["oak_leaves","dark_oak_leaves"].map(b=>({condition:"neoforge:loot_table_id",loot_table_id:"minecraft:blocks/"+b}))}]});
 const wild=flora({pixels,json,ns,a,d,m});
 const woods=forests({pixels,json,ns,a,d,base,hash});
+marine({json,pixels,a,d,names:woods.names});
 litter({json,pixels,a,d,ns,...woods});
 for(const [code,stem,names] of [["ja_jp","ウバメガシの",["原木","板材","葉","苗木","ドングリ"]],["en_us","Ubame Oak ",["Log","Planks","Leaves","Sapling","Acorn"]]]){
   const l={"item.strata.acorn":names[4]};
