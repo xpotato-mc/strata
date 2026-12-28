@@ -9,8 +9,8 @@ import static dev.xpotato.mc.strata.Landform.*;
 record Cataract(int x,int z,int dx,int dz,int level,int height,int radius) {
     private static final class Cache {
         WeakReference<Climate.Sampler> owner=new WeakReference<>(null);
-        int x,z;
-        Cataract site;
+        final int[] x=new int[16],z=new int[16];
+        final Cataract[] sites=new Cataract[16];
     }
     private static final ThreadLocal<Cache> LAST=ThreadLocal.withInitial(Cache::new);
 
@@ -21,12 +21,17 @@ record Cataract(int x,int z,int dx,int dz,int level,int height,int radius) {
         int u=a*512+192+(hash&124),v=b*512+192+((hash>>>8)&124);
         if(Math.abs(u-x)>152 || Math.abs(v-z)>152) return null;
         var cache=LAST.get();
-        if(cache.owner.get()!=sampler || cache.x!=u || cache.z!=v) {
-            var found=locate(sampler,u,v);
-            if(cache.owner.get()!=sampler) cache.owner=new WeakReference<>(sampler);
-            cache.x=u; cache.z=v; cache.site=found;
+        if(cache.owner.get()!=sampler) {
+            cache.owner=new WeakReference<>(sampler);
+            java.util.Arrays.fill(cache.x,0); // anchor X is always nonzero
+            java.util.Arrays.fill(cache.sites,null);
         }
-        return cache.site;
+        int i=(a&3)+4*(b&3);
+        if(cache.x[i]!=u || cache.z[i]!=v) {
+            cache.sites[i]=locate(sampler,u,v);
+            cache.x[i]=u; cache.z[i]=v;
+        }
+        return cache.sites[i];
     }
 
     private static Cataract locate(Climate.Sampler sampler,int x,int z) {
@@ -54,23 +59,23 @@ record Cataract(int x,int z,int dx,int dz,int level,int height,int radius) {
         return site;
     }
 
-    // Inspect the upper catchment only for qualified anchors. Four-block interpolation is
-    // identical to Landform.single, including the nonlinear branch split after interpolation.
+    // A pre-existing stream may join the lower basin only at the same stage.
+    boolean accepts(int t,int side,Shape existing) {
+        if(!existing.channel()) return true;
+        return t<lip(side)-1 && existing.water()==level;
+    }
+
+    // Inspect the complete basin and upper rim plus one block around the outlet.
     boolean clear(Climate.Sampler sampler) {
-        for(int t=1;t<48;t++) {
-            var p=network(single(sampler,x+t*dx,z+t*dz));
-            var s=shape(p,75,62,true,true);
-            if(s.channel() && s.water()!=level) return false;
-        }
-        int x0=x+dx*88-64,z0=z+dz*88-64;
-        for(int a=x0;a<x0+128;a+=16) for(int b=z0;b<z0+128;b+=16) {
+        int a0=(x+dx*68-68)&~15,b0=(z+dz*68-68)&~15;
+        for(int a=a0;a<=x+dx*68+68;a+=16) for(int b=b0;b<=z+dz*68+68;b+=16) {
             var grid=new Landform(sampler,a,b,16);
             for(int i=0;i<256;i++) {
                 int u=a+(i&15),v=b+(i>>4);
-                int t=along(u,v),s=across(u,v);
-                if(t>=136 || Math.abs(s)>radius+26 || t<lip(s)-1) continue;
+                int along=along(u,v),s=across(u,v);
+                if(along<0 || along>=136 || Math.abs(s)>radius+26) continue;
                 var p=grid.at(i&15,i>>4);
-                if(Math.abs(p.valley())<.103 && shape(p,75,62,true,true).channel()) return false;
+                if(Math.abs(p.valley())<.103 && !accepts(along,s,shape(p,75,62,true,true))) return false;
             }
         }
         return true;

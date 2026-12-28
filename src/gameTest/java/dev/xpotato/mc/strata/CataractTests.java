@@ -15,6 +15,14 @@ final class CataractTests {
             h.assertTrue(test.apply(80,i,crossing).equals(crossing),"crossing tributary");
             h.assertTrue(test.apply(84+i,0,crossing).equals(crossing),"parallel river");
         }
+        for(int side:new int[]{-23,-5,5,23}) {
+            h.assertTrue(test.accepts(38,side,crossing),"level confluence");
+            for(int delta:new int[]{-2,2}) {
+                var rapid=new Shape(Kind.RIVER,71+delta,74+delta);
+                h.assertTrue(!test.accepts(38,side,rapid),"side rapid");
+                h.assertTrue(!test.accepts(80,side,rapid),"headwater crossing");
+            }
+        }
         h.assertTrue(old.layout==16 && old.getBiomeSource().possibleBiomes().stream().noneMatch(b->b.is(gorge)),"old biome set");
         for(int a=-256;a<256;a++) for(int b=-256;b<256;b++) {
             var site=Cataract.at(sampler,a*512+256,b*512+256);
@@ -37,6 +45,12 @@ final class CataractTests {
                 h.assertTrue(high.channel() && low.channel() && high.water()-low.water()==site.height(),"broken curtain "+site);
                 h.assertTrue(low.equals(g.profile(state,u-dx,v-dz,75,network(single(sampler,u-dx,v-dz)))),"curtain seam");
                 if((u>>4)!=((u-dx)>>4) || (v>>4)!=((v-dz)>>4)) edges++;
+            }
+            // Independent layout-16 samples across the basin, including both flanks.
+            for(int t=0;t<=44;t+=4) for(int side=-site.radius();side<=site.radius();side+=3) {
+                int u=x+dx*t-dz*side,v=z+dz*t+dx*side;
+                var before=old.profile(state,u,v,75,network(single(sampler,u,v)));
+                if(before.channel()) h.assertTrue(before.water()==site.level(),"adjacent river mismatch");
             }
             if(sites==1) {
                 int u=x+dx*48,v=z+dz*48;
