@@ -21,6 +21,18 @@ public final class RegionTests {
         try {
             h.assertTrue(Hamlet.plan(9,103,true,0)==Quay.Plan.MINING && Hamlet.plan(9,84,false,.3)==Quay.Plan.MINING
                     && Hamlet.plan(8,103,true,.3)==Quay.Plan.HIGHLAND && Hamlet.plan(9,76,true,.5)==Quay.Plan.FARM,"mining sites");
+            var local=RegionalTrees.WOODS.get(RegionalTrees.Tree.SUGI);
+            var axis=net.minecraft.world.level.block.RotatedPillarBlock.AXIS;
+            w.setBlock(p,Blocks.OAK_LOG.defaultBlockState().setValue(axis,Direction.Axis.X),2);
+            VillageWood.replace(w,p,Blocks.OAK_LOG,local);
+            h.assertTrue(w.getBlockState(p).is(local.log().get()) && w.getBlockState(p).getValue(axis)==Direction.Axis.X,"local log axis");
+            w.setBlock(p,Blocks.OAK_PLANKS.defaultBlockState(),2);
+            VillageWood.replace(w,p,Blocks.OAK_PLANKS,local);
+            h.assertTrue(w.getBlockState(p).is(local.planks().get()),"local planks");
+            w.setBlock(p,Blocks.STONE.defaultBlockState(),2);
+            VillageWood.replace(w,p,Blocks.OAK_PLANKS,local);
+            h.assertTrue(w.getBlockState(p).is(Blocks.STONE),"preserve replacement");
+            w.setBlock(p,Blocks.AIR.defaultBlockState(),2);
             var beam=p.above(2);
             var box=net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(p.west(),beam.east().south(3));
             int x0=p.getX()&~15,z0=p.getZ()&~15;

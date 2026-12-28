@@ -19,7 +19,8 @@ public final class QuayTests {
     public static void houses(GameTestHelper h) {
         var w=h.getLevel();
         var center=new ChunkPos(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(w.getMaxBuildHeight()-30);
-        for(var plan:Quay.Plan.values()) verify(h,new Quay(center,Direction.WEST,plan));
+        // Keep the distant residential rows within two chunks of the test ticket.
+        for(var plan:Quay.Plan.values()) verify(h,new Quay(plan==Quay.Plan.CAPITAL?center.west(16):center,Direction.WEST,plan));
         h.succeed();
     }
     private static void verify(GameTestHelper h,Quay q) {
@@ -38,7 +39,8 @@ public final class QuayTests {
                 var clip=new BoundingBox(x*16,box.minY(),z*16,x*16+15,box.maxY(),z*16+15);
                 q.new Site(w,clip).build();
             }
-            h.assertTrue(w.getEntitiesOfClass(Villager.class,area).size()==residents,"residents");
+            int count=w.getEntitiesOfClass(Villager.class,area).size();
+            h.assertTrue(count==residents,q.plan+" residents "+count+" expected "+residents);
             int beds=0,doors=0;
             for(var p:positions) {
                 var state=w.getBlockState(p);

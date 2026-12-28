@@ -61,16 +61,19 @@ final class VillageWood {
                         for(var info:model.filterBlocks(piece.getPosition(),settings,b)) {
                             var p=info.pos();
                             if((p.getX()>>4)!=pos.x || (p.getZ()>>4)!=pos.z) continue;
-                            var old=w.getBlockState(p);
-                            if(!old.is(b)) continue;
-                            var replacement=b instanceof RotatedPillarBlock?palette.log().get().defaultBlockState()
-                                    .setValue(RotatedPillarBlock.AXIS,old.getValue(RotatedPillarBlock.AXIS))
-                                    :palette.planks().get().defaultBlockState();
-                            w.setBlock(p,replacement,2);
+                            replace(w,p,b,palette);
                         }
                     }
                 }
             }
         }
+    }
+    static void replace(WorldGenLevel w,net.minecraft.core.BlockPos p,Block b,RegionalTrees.Wood palette) {
+        var old=w.getBlockState(p);
+        if(!old.is(b)) return;
+        var replacement=b instanceof RotatedPillarBlock?palette.log().get().defaultBlockState()
+                .setValue(RotatedPillarBlock.AXIS,old.getValue(RotatedPillarBlock.AXIS))
+                :palette.planks().get().defaultBlockState();
+        w.setBlock(p,replacement,2);
     }
 }

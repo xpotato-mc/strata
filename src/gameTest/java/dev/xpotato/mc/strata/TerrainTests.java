@@ -70,6 +70,17 @@ public final class TerrainTests {
             int y=generator.getBaseHeight(x,z,Heightmap.Types.WORLD_SURFACE_WG,h.getLevel(),state)-1;
             if(!generator.getBiomeSource().getNoiseBiome(x>>2,y>>2,z>>2,state.sampler()).is(Region.MONTANE)) continue;
             com.mojang.logging.LogUtils.getLogger().info("STRATA_MONTANE_OK seed=42 x={} y={} z={}",x,y,z);
+            // Detached chunk with water-only and unrelated starts over the same high ground.
+            var pos=new net.minecraft.world.level.ChunkPos(x>>4,z>>4);
+            var fixture=new net.minecraft.world.level.chunk.LevelChunk(h.getLevel(),pos);
+            var wreck=reg.registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.parse("minecraft:shipwreck"));
+            var piece=new Quay(new net.minecraft.core.BlockPos(x,y,z),net.minecraft.core.Direction.SOUTH);
+            var pieces=new net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer(java.util.List.of(piece));
+            for(var site:java.util.List.of(wreck,hamlet)) fixture.setStartForStructure(site,
+                    new net.minecraft.world.level.levelgen.structure.StructureStart(site,pos,0,pieces));
+            MarineSites.filter((Continents)generator,reg,state,fixture);
+            h.assertTrue(!fixture.getStartForStructure(wreck).isValid()
+                    && fixture.getStartForStructure(hamlet).isValid(),"reject inland shipwreck only");
             foundForest=true;
         }
         h.assertTrue(foundForest,"montane surface");
