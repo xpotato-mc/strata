@@ -47,7 +47,7 @@ final class CataractTests {
                 com.mojang.logging.LogUtils.getLogger().info("CATARACT_SITE x={} z={} site={}",u,v,site);
             }
         }
-        h.assertTrue(sites>0 && edges>0,"natural falls crossing seams");
+        h.assertTrue(sites>0 && edges>0,"natural falls crossing seams "+sites+" "+edges);
         com.mojang.logging.LogUtils.getLogger().info("CATARACT_OK sites={} seams={}",sites,edges);
     }
 }

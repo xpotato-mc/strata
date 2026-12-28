@@ -20,6 +20,10 @@ final class ShelfTests {
         var regions=src.regions.orElseThrow();
         h.assertTrue(regions.woods().is(RegionalTrees.HABITAT) && regions.woods().is(WildPlants.HABITAT),"forest generation tags");
         var remaining=new java.util.HashSet<>(regions.all().toList());
+        // The rare gorge has a separate deterministic catchment survey in CataractTests.
+        var gorge=regions.gorge().orElseThrow();
+        h.assertTrue(src.possibleBiomes().contains(gorge),"registered mist gorge");
+        remaining.remove(gorge);
         var sites=new java.util.Random(7753);
         for(int n=0;n<60000 && !remaining.isEmpty();n++) {
             int x=sites.nextInt(-65536,65536),z=sites.nextInt(-65536,65536);
