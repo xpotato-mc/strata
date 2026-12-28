@@ -96,7 +96,7 @@ record Cataract(int x,int z,int dx,int dz,int level,int height,int radius) {
         if(t<=0 || t>=136 || w>radius+32) return original;
         // Retain the main river at the mouth. Expand the outlet into a plunge basin.
         if(original.channel()) return original;
-        int edge=lip(s);
+        int edge=lip(Math.clamp(s,-radius,radius));
         double width=4+(radius-4)*ramp(4,38,t);
         if(t>=edge) width=radius-10*ramp(edge,82,t);
         double distance=Math.hypot(w,Math.max(0,t-78))-width;
@@ -110,7 +110,7 @@ record Cataract(int x,int z,int dx,int dz,int level,int height,int radius) {
         double blend=ramp(26,4,distance)*ramp(0,10,t);
         int rim=stage+2+(int)Math.round(5*ramp(1,12,distance));
         int floor=(int)Math.round(original.floor()+(rim-original.floor())*blend);
-        return new Shape(Kind.BANK,floor,floor,Erosion.Form.WALL);
+        return new Shape(Kind.BANK,floor,floor,distance<6?Erosion.Form.WALL:Erosion.Form.NONE);
     }
 
     // Only exposed mineral rims in the splash zone. No replacement of ore, trees or water.

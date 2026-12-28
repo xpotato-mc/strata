@@ -46,6 +46,16 @@ final class CataractTests {
                 h.assertTrue(low.equals(g.profile(state,u-dx,v-dz,75,network(single(sampler,u-dx,v-dz)))),"curtain seam");
                 if((u>>4)!=((u-dx)>>4) || (v>>4)!=((v-dz)>>4)) edges++;
             }
+            for(int sign:new int[]{-1,1}) {
+                int t=site.lip(sign*site.radius());
+                for(int offset:new int[]{1,2,3,4,10}) {
+                    int side=sign*(site.radius()+offset);
+                    int u=x+dx*t-dz*side,v=z+dz*t+dx*side;
+                    var rim=g.profile(state,u,v,75,network(single(sampler,u,v)));
+                    if(offset<=4) h.assertTrue(!rim.wet() && rim.floor()>site.level()+site.height(),"open curtain end");
+                    else h.assertTrue(rim.form()!=Erosion.Form.WALL,"excess stone rim");
+                }
+            }
             // Independent layout-16 samples across the basin, including both flanks.
             for(int t=0;t<=44;t+=4) for(int side=-site.radius();side<=site.radius();side+=3) {
                 int u=x+dx*t-dz*side,v=z+dz*t+dx*side;

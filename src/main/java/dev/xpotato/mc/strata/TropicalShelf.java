@@ -62,7 +62,7 @@ final class TropicalShelf extends BiomeSource {
     @Override public Holder<Biome> getNoiseBiome(int x,int y,int z,Climate.Sampler sampler) {
         var original=base.getNoiseBiome(x,y,z,sampler);
         if(regions.isPresent()) {
-            if(cataracts && y>=14 && y<=39 && regions.get().gorge().isPresent()
+            if(cataracts && y>=14 && y<=43 && regions.get().gorge().isPresent()
                     && !original.is(Biomes.LUSH_CAVES) && !original.is(Biomes.DRIPSTONE_CAVES) && !original.is(Biomes.DEEP_DARK)) {
                 var site=Cataract.at(sampler,x*4,z*4);
                 if(site!=null && site.spray(x*4,y*4,z*4)) return regions.get().gorge().get();
