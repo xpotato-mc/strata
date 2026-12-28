@@ -34,7 +34,7 @@ final class CoastTests {
                     block.is(Blocks.STONE)||block.is(Blocks.ANDESITE),"shore substrate "+i);
         }
         var counts=new java.util.EnumMap<Erosion.Form,Integer>(Erosion.Form.class);
-        int contacts=0;
+        int contacts=0,dunes=0;
         for(int k=0;k<1024;k++) {
             int a=(k*53%1024-512)*32,b=(k*237%1024-512)*32;
             var grid=new Landform(state.sampler(),a,b,gen.layout);
@@ -44,6 +44,14 @@ final class CoastTests {
                 int ground=switch(j&3) { case 0 -> 58; case 1 -> 49; case 2 -> 65; default -> 75; };
                 var old=inland.profile(state,a+x,b+z,ground,p);
                 var s=grid.column(x,z,ground,62);
+                if(gen.layout==6) {
+                    var before=Coasts.apply(p,old,62);
+                    if(!s.equals(before)) {
+                        h.assertTrue(before.form()==Erosion.Form.BEACH && before.floor()>62 && s.floor()>before.floor()
+                                && s.floor()<=before.floor()+3 && !s.wet(),"dune scope");
+                        dunes++;
+                    }
+                }
                 h.assertTrue(s.equals(gen.profile(state,a+x,b+z,ground,p)),"shore seam");
                 if(old.kind()==Kind.SEA) {
                     h.assertTrue(s.water()==62 && s.floor()<=old.floor() && s.floor()>=-48,"lost depth");
@@ -58,6 +66,10 @@ final class CoastTests {
         for(var f:java.util.List.of(Erosion.Form.SHELF,Erosion.Form.TRENCH,Erosion.Form.BEACH,
                 Erosion.Form.FLAT,Erosion.Form.CLIFF))
             h.assertTrue(counts.containsKey(f),"missing "+f+" "+counts);
+        if(gen.layout==6) {
+            h.assertTrue(dunes>0,"no natural dune candidates");
+            com.mojang.logging.LogUtils.getLogger().info("STRATA_DUNES_OK lifted={}",dunes);
+        }
         h.assertTrue(contacts>0,"no vent contacts");
         com.mojang.logging.LogUtils.getLogger().info("STRATA_COAST_OK {} contacts={}",counts,contacts);
     }

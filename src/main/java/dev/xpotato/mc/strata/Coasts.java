@@ -16,6 +16,13 @@ final class Coasts {
         return lift==0?s:shore(s.floor()+lift,Form.BEACH);
     }
 
+    static boolean inShoreBand(Point p) {
+        return shoreWeight(-p.coast())>=.08;
+    }
+    private static double shoreWeight(double offshore) {
+        return ramp(.11,.19,offshore)*ramp(.40,.29,offshore);
+    }
+
     static Shape apply(Point p,Shape s,int sea) {
         double offshore=-p.coast();
         if(s.kind()==Kind.SEA) {
@@ -36,7 +43,7 @@ final class Coasts {
         if(s.kind()!=Kind.BASE || offshore<.11 || offshore>.40) return s;
         int h=s.floor()-sea;
         if(h<0 || h>36) return s;
-        double coast=ramp(.11,.19,offshore)*ramp(.40,.29,offshore);
+        double coast=shoreWeight(offshore);
         if(coast<.08) return s;
         if(p.erosion()<-.20 && h>=3) {
             double lift=coast*ramp(.20,.55,-p.erosion())*ramp(2,9,h)*ramp(36,22,h);

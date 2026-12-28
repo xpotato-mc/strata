@@ -19,6 +19,8 @@ public final class EcotoneTests {
         var biomes=w.registryAccess().registryOrThrow(Registries.BIOME);
         var rocks=w.registryAccess().registryOrThrow(Registries.PLACED_FEATURE)
                 .get(ResourceLocation.parse("strata:surface_rocks"));
+        var configured=w.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE);
+        for(var t:RegionalTrees.Tree.values()) h.assertTrue(configured.get(t.young)!=null,"young feature "+t);
         var forest=biomes.getHolderOrThrow(Biomes.FOREST);
         var meadow=biomes.getHolderOrThrow(Biomes.MEADOW);
         var river=biomes.getHolderOrThrow(Biomes.RIVER);
@@ -48,6 +50,7 @@ public final class EcotoneTests {
         int lift=0;
         var pt=new Landform.Point(-.23,0,.52);
         var ground=new Landform.Shape(Landform.Kind.BASE,65,65);
+        h.assertTrue(Coasts.inShoreBand(pt) && !Coasts.inShoreBand(new Landform.Point(.25,0,0)),"inland sand");
         var previous=Coasts.apply(pt,ground,62);
         for(int x=-128;x<128;x++) {
             var s=Coasts.profile(pt,ground,62,x,0,true);

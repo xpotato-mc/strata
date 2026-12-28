@@ -187,7 +187,9 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
                 if(!shade && b.is(HABITAT)) {
                     if(h>=0 && h<=9 && soil==Soil.SAND && !b.is(COAST)
                             && ctx.chunkGenerator() instanceof Continents gen && gen.layout>=6
-                            && b.value().hasPrecipitation() && !b.is(GRASSLAND) && !b.is(TROPICAL)) {
+                            && b.value().hasPrecipitation() && !b.is(GRASSLAND) && !b.is(TROPICAL)
+                            && Coasts.inShoreBand(Landform.single(world.getLevel().getChunkSource().randomState().sampler(),
+                                    floor.getX(),floor.getZ()))) {
                         species=b.value().getBaseTemperature()<.55f?Species.SEA_THRIFT:Species.BEACH_MORNING_GLORY;
                     } else if(species==Species.YARROW && b.is(Ecotones.OPEN) && (roll&1)==0
                             && Ecotones.nearbyCrown(world,p)) {
