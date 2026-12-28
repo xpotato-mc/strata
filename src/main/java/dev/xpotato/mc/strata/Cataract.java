@@ -1,6 +1,7 @@
 package dev.xpotato.mc.strata;
 
 import java.lang.ref.WeakReference;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.biome.Climate;
 import static dev.xpotato.mc.strata.Landform.*;
 
@@ -18,7 +19,7 @@ record Cataract(int x,int z,int dx,int dz,int level,int height,int radius) {
         int hash=(a*73428767)^(b*912931);
         hash^=hash>>>13;
         int u=a*512+192+(hash&124),v=b*512+192+((hash>>>8)&124);
-        if(Math.abs(u-x)>144 || Math.abs(v-z)>144) return null;
+        if(Math.abs(u-x)>152 || Math.abs(v-z)>152) return null;
         var cache=LAST.get();
         if(cache.owner.get()!=sampler || cache.x!=u || cache.z!=v) {
             var found=locate(sampler,u,v);
@@ -41,11 +42,38 @@ record Cataract(int x,int z,int dx,int dz,int level,int height,int radius) {
             var head=network(Point.sample(sampler,x+84*dx,z+84*dz));
             double score=Math.min(Math.abs(cliff.valley()),Math.abs(head.valley()));
             if(score<=best || cliff.valley()*head.valley()<=0 || Math.min(cliff.coast(),head.coast())<.12) continue;
-            best=score;
-            site=new Cataract(x,z,dx,dz,river.water(),32+(int)(16*ramp(.1,.65,-head.erosion())),
+            var candidate=new Cataract(x,z,dx,dz,river.water(),32+(int)(16*ramp(.1,.65,-head.erosion())),
                     24+(int)(12*ramp(.04,.18,score)));
+            // Use the seed's depth field at the intended headwater elevation, before surface carving.
+            var headwater=new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(
+                    x+84*dx,candidate.level+candidate.height,z+84*dz);
+            if(sampler.depth().compute(headwater)<0 || !candidate.clear(sampler)) continue;
+            best=score;
+            site=candidate;
         }
         return site;
+    }
+
+    // Inspect the upper catchment only for qualified anchors. Four-block interpolation is
+    // identical to Landform.single, including the nonlinear branch split after interpolation.
+    boolean clear(Climate.Sampler sampler) {
+        for(int t=1;t<48;t++) {
+            var p=network(single(sampler,x+t*dx,z+t*dz));
+            var s=shape(p,75,62,true,true);
+            if(s.channel() && s.water()!=level) return false;
+        }
+        int x0=x+dx*88-64,z0=z+dz*88-64;
+        for(int a=x0;a<x0+128;a+=16) for(int b=z0;b<z0+128;b+=16) {
+            var grid=new Landform(sampler,a,b,16);
+            for(int i=0;i<256;i++) {
+                int u=a+(i&15),v=b+(i>>4);
+                int t=along(u,v),s=across(u,v);
+                if(t>=136 || Math.abs(s)>radius+26 || t<lip(s)-1) continue;
+                var p=grid.at(i&15,i>>4);
+                if(Math.abs(p.valley())<.103 && shape(p,75,62,true,true).channel()) return false;
+            }
+        }
+        return true;
     }
 
     int along(int a,int b) { return (a-x)*dx+(b-z)*dz; }
@@ -54,14 +82,16 @@ record Cataract(int x,int z,int dx,int dz,int level,int height,int radius) {
 
     boolean spray(int a,int y,int b) {
         int t=along(a,b),s=across(a,b);
-        return t>=16 && t<=72 && Math.abs(s)<=radius+12 && y>=level-8 && y<=level+height+4;
+        if(t<16 || t>72 || Math.abs(s)>radius+12) return false;
+        int d=t-lip(s);
+        return y>=level+(d>4?height-6:-8) && y<=level+(d< -8?12:height+4);
     }
 
     Shape apply(int a,int b,Shape original) {
         int t=along(a,b),s=across(a,b),w=Math.abs(s);
-        if(t<=0 || t>=120 || w>radius+32) return original;
+        if(t<=0 || t>=136 || w>radius+32) return original;
         // Retain the main river at the mouth. Expand the outlet into a plunge basin.
-        if(t<=12 && original.channel() && (original.water()==level || w>3)) return original;
+        if(original.channel()) return original;
         int edge=lip(s);
         double width=4+(radius-4)*ramp(4,38,t);
         if(t>=edge) width=radius-10*ramp(edge,82,t);
@@ -77,5 +107,24 @@ record Cataract(int x,int z,int dx,int dz,int level,int height,int radius) {
         int rim=stage+2+(int)Math.round(5*ramp(1,12,distance));
         int floor=(int)Math.round(original.floor()+(rim-original.floor())*blend);
         return new Shape(Kind.BANK,floor,floor,Erosion.Form.WALL);
+    }
+
+    // Only exposed mineral rims in the splash zone. No replacement of ore, trees or water.
+    void green(net.minecraft.world.level.chunk.ChunkAccess chunk,Shape[] shapes,int x0,int z0) {
+        var pos=new net.minecraft.core.BlockPos.MutableBlockPos();
+        for(int i=0;i<256;i++) {
+            var s=shapes[i];
+            if(s.form()!=Erosion.Form.WALL) continue;
+            int u=x0+(i&15),v=z0+(i>>4);
+            if(!spray(u,s.floor(),v)) continue;
+            pos.set(u,s.floor(),v);
+            var old=chunk.getBlockState(pos);
+            if(!(old.is(Blocks.STONE) || old.is(Blocks.ANDESITE)) || !chunk.getBlockState(pos.above()).isAir()) continue;
+            long patch=net.minecraft.util.Mth.getSeed(u>>2,0,v>>2);
+            if((patch&3)==0) continue;
+            chunk.setBlockState(pos,Blocks.MOSS_BLOCK.defaultBlockState(),false);
+            long scatter=net.minecraft.util.Mth.getSeed(u,0,v);
+            if((scatter&7)==0) chunk.setBlockState(pos.above(),Blocks.FERN.defaultBlockState(),false);
+        }
     }
 }

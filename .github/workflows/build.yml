@@ -49,7 +49,8 @@ jobs:
           grep -F STRATA_CARPENTRY_OK tests.log
           grep -F STRATA_MASONRY_OK tests.log
           test "$(grep -c "STRATA_DRAINAGE seed=" tests.log)" -eq 4
-          test "$(grep -c "RELIEF_OK seed=" tests.log)" -eq 4
+          test "$(grep -c "RELIEF_OK layout=16 seed=" tests.log)" -eq 4
+          test "$(grep -c "RELIEF_OK layout=17 seed=" tests.log)" -eq 4
           test "$(grep -c "CASCADE_SITE seed=" tests.log)" -eq 3
           grep -F CATARACT_OK tests.log
           grep -F STRATA_SHELF_OK tests.log

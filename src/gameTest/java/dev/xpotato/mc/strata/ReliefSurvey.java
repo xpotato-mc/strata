@@ -57,8 +57,8 @@ final class ReliefSurvey {
                 }
             }
             totalDeep+=deep; totalRapids+=rapid;
-            com.mojang.logging.LogUtils.getLogger().info("RELIEF_OK seed={} river={} same={} lake={} deep={} max={} pools={} lips={} rapid={} seams={}",
-                    seed,river,same,lakes,deep,maxDepth,pools,falls,rapid,seams);
+            com.mojang.logging.LogUtils.getLogger().info("RELIEF_OK layout={} seed={} river={} same={} lake={} deep={} max={} pools={} lips={} rapid={} seams={}",
+                    g.layout,seed,river,same,lakes,deep,maxDepth,pools,falls,rapid,seams);
         }
         h.assertTrue(totalDeep>0 && totalRapids>0,"missing deep lakes or rapids");
         for(double e:new double[]{-.12,-.26,-.35,-.48,-.65}) {

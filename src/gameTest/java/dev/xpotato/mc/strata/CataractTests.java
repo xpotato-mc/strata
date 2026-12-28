@@ -9,8 +9,14 @@ final class CataractTests {
         var sampler=state.sampler();
         int sites=0,edges=0;
         var gorge=Region.key("mist_gorge");
+        var crossing=new Shape(Kind.RIVER,71,74);
+        var test=new Cataract(0,0,1,0,74,32,24);
+        for(int i=-48;i<=48;i++) {
+            h.assertTrue(test.apply(80,i,crossing).equals(crossing),"crossing tributary");
+            h.assertTrue(test.apply(84+i,0,crossing).equals(crossing),"parallel river");
+        }
         h.assertTrue(old.layout==16 && old.getBiomeSource().possibleBiomes().stream().noneMatch(b->b.is(gorge)),"old biome set");
-        for(int a=-32;a<32;a++) for(int b=-32;b<32;b++) {
+        for(int a=-256;a<256;a++) for(int b=-256;b<256;b++) {
             var site=Cataract.at(sampler,a*512+256,b*512+256);
             if(site==null) continue;
             sites++;
@@ -21,7 +27,7 @@ final class CataractTests {
             for(int t=1;t<80;t++) {
                 int u=x+dx*t,v=z+dz*t;
                 var s=g.profile(state,u,v,75,network(single(sampler,u,v)));
-                h.assertTrue(s.channel() && s.water()==site.level()+(t>=48?site.height():0),"waterway "+s+" at "+t+" "+site);
+                h.assertTrue(s.channel() && (s.water()==site.level()+(t>=48?site.height():0)),"waterway "+s+" at "+t+" "+site);
             }
             for(int side=-site.radius();side<=site.radius();side++) {
                 int u=x+dx*site.lip(side)-dz*side,v=z+dz*site.lip(side)+dx*side;
@@ -38,7 +44,7 @@ final class CataractTests {
                 h.assertTrue(!g.getBiomeSource().getNoiseBiome(u>>2,-10,v>>2,sampler).is(gorge),"underground");
                 TerrainProbe.run(h,g,state,u,v,Kind.GORGE);
                 TerrainProbe.run(h,g,state,u-dx,v-dz,Kind.GORGE);
-                com.mojang.logging.LogUtils.getLogger().info("CATARACT_SITE seed=42 x={} z={} site={}",u,v,site);
+                com.mojang.logging.LogUtils.getLogger().info("CATARACT_SITE x={} z={} site={}",u,v,site);
             }
         }
         h.assertTrue(sites>0 && edges>0,"natural falls crossing seams");
