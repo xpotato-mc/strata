@@ -335,7 +335,7 @@ final class FieldAnimal extends PathfinderMob {
                 boolean land=feet.is(Strata.TWIG.get()) || feet.is(Strata.HOLLOW.get())
                         || level().hasChunkAt(below) && (level().getBlockState(below).is(BlockTags.LEAVES)
                         || level().getBlockState(below).isFaceSturdy(level(),below,Direction.UP));
-                entityData.set(FLYING,!land);
+                entityData.set(FLYING,!land && !afloat);
                 setDeltaMovement(Vec3.ZERO);
             }
             return;
