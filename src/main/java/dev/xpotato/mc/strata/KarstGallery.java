@@ -2,6 +2,7 @@ package dev.xpotato.mc.strata;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -48,15 +49,19 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
         var p=new BlockPos.MutableBlockPos(pos.getMinBlockX(),0,pos.getMinBlockZ());
         // The outlet can alter heightmaps, and WG maps expire after decoration.
         // Surface 74..192, origin -4 ±3, water -11. Check the pool profile
-        // (solid bottom, four water blocks, eight air blocks, solid ceiling).
+        // (solid bottom, four water blocks, eight dry blocks, solid ceiling).
         int top=Math.min(180,chunk.getMaxBuildHeight()-10);
         candidate: for(int y=Math.max(56,chunk.getMinBuildHeight()+4);y<=top;y++) {
-            if(!chunk.getBlockState(p.setY(y)).is(Blocks.WATER)) continue;
-            for(int i=1;i<=3;i++)
-                if(!chunk.getBlockState(p.setY(y-i)).is(Blocks.WATER)) continue candidate;
+            for(int i=0;i<=3;i++) {
+                var fluid=chunk.getBlockState(p.setY(y-i)).getFluidState();
+                if(!fluid.isSource() || !fluid.is(FluidTags.WATER)) continue candidate;
+            }
             if(!chunk.getBlockState(p.setY(y-4)).blocksMotion()) continue;
-            for(int i=1;i<=8;i++)
-                if(!chunk.getBlockState(p.setY(y+i)).isAir()) continue candidate;
+            for(int i=1;i<=8;i++) {
+                var state=chunk.getBlockState(p.setY(y+i));
+                if(!state.getFluidState().isEmpty() || state.blocksMotion() && !state.is(Blocks.POINTED_DRIPSTONE))
+                    continue candidate;
+            }
             if(chunk.getBlockState(p.setY(y+9)).blocksMotion()) return true;
         }
         return false;

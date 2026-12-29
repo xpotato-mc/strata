@@ -82,6 +82,16 @@ final class GalleryTests {
                 }
                 previous=area;
             }
+            var anchor=previous.chunks.get(member(site,0));
+            var center=site.origin();
+            previous.set(center.below(3),Blocks.GLOW_LICHEN.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.UP,true));
+            previous.set(center.below(10),Blocks.POINTED_DRIPSTONE.defaultBlockState());
+            previous.set(center.below(11),Blocks.POINTED_DRIPSTONE.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,true));
+            h.assertTrue(KarstGallery.occupied(anchor),"decorated pool protection "+dir);
+            previous.set(center.below(11),Blocks.LAVA.defaultBlockState());
+            h.assertTrue(!KarstGallery.occupied(anchor),"reject lava "+dir);
         }
         var rng=new java.util.Random(20027);
         int probes=0,plans=0;
