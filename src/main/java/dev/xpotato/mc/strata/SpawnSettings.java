@@ -28,6 +28,7 @@ public final class SpawnSettings {
     static final Map<String,ModConfigSpec.IntValue> caps=new HashMap<>();
     static final Map<String,Profile> species=new HashMap<>();
     static ModConfigSpec.IntValue local,predators,radius,vertical;
+    static ModConfigSpec.IntValue largeLimit,largeRadius,largeVertical,largePredators;
     private static ModConfigSpec spec;
 
     private SpawnSettings() {}
@@ -55,10 +56,16 @@ public final class SpawnSettings {
         predators=b.defineInRange("predatorLimit",2,0,64);
         radius=b.defineInRange("horizontalRadius",48,1,96);
         vertical=b.defineInRange("verticalRadius",16,1,64);
+        b.pop().comment("Local forest megafauna limits within the shared woodland budget.").push("largeAnimals");
+        largeLimit=b.defineInRange("localLimit",2,0,64);
+        largePredators=b.defineInRange("predatorLimit",1,0,64);
+        largeRadius=b.defineInRange("horizontalRadius",48,1,96);
+        largeVertical=b.defineInRange("verticalRadius",16,1,64);
         b.pop().comment("Weight -1 and group sizes 0 inherit the spawn table. Weight 0 disables natural spawning.",
                 "If minCount exceeds maxCount, maxCount takes precedence.").push("species");
         var waters=source("/strata-waters.json");
         for(var k:GrasslandAnimal.Species.values()) define(b,k.id,null);
+        for(var k:LargeAnimal.Species.values()) define(b,k.id,null);
         for(var k:AlpineAnimal.Species.values()) define(b,k.id,null);
         for(var k:RainforestAnimal.Species.values()) define(b,k.id,null);
         for(var k:CaveBat.Species.values()) define(b,k.id,null);

@@ -63,6 +63,8 @@ final class RiverNavigation {
     static final ModConfigSpec.BooleanValue INSECTS=CONFIG.comment("Allow forest beetles and wetland insects.").define("spawnInsects",true);
     static final ModConfigSpec.BooleanValue REGIONAL_LIFE=CONFIG.comment("Spawn fauna of grasslands, wetlands, mountains, tundra, deserts and caves.").define("spawnRegionalLife",true);
     static final ModConfigSpec.BooleanValue GRASSLAND=CONFIG.comment("Allow natural spawning in the dedicated grassland category.").define("spawnGrasslandLife",true);
+    static final ModConfigSpec.BooleanValue LARGE=CONFIG.comment("Allow large woodland animals to spawn naturally.").define("spawnLargeWoodlandAnimals",true);
+    static final ModConfigSpec.BooleanValue LEOPARD_HUNT=CONFIG.comment("Allow wild leopards to hunt unprotected wild Strata sika deer.").define("leopardPredation",true);
     static final ModConfigSpec.BooleanValue ALPINE=CONFIG.comment("Allow eagle, ibex, pika and reindeer natural spawns.").define("spawnAlpineLife",true);
     static final ModConfigSpec.BooleanValue CAVE_LIFE=CONFIG.comment("Allow Strata cave fauna including crickets and salamanders.").define("spawnCaveLife",true);
     static final ModConfigSpec.BooleanValue CAVE_GROWTH=CONFIG.comment("Grow moss and fungi in new wet limestone caverns.").define("generateCaveGrowth",true);

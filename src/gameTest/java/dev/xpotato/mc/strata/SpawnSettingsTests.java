@@ -28,6 +28,7 @@ public final class SpawnSettingsTests {
         for(var k:Wildlife.Species.values()) entities.add(k.type.get().create(w));
         for(var k:FieldAnimal.Species.values()) entities.add(k.type.get().create(w));
         for(var k:GrasslandAnimal.Species.values()) entities.add(k.type.get().create(w));
+        for(var k:LargeAnimal.Species.values()) entities.add(k.type.get().create(w));
         for(var k:AlpineAnimal.Species.values()) entities.add(k.type.get().create(w));
         for(var k:RainforestAnimal.Species.values()) entities.add(k.type.get().create(w));
         for(var k:CaveBat.Species.values()) entities.add(k.type.get().create(w));

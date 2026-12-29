@@ -76,6 +76,7 @@ public final class Strata {
         MarineLife.register(bus,ITEMS);
         Wildlife.register(bus,ITEMS);
         GrasslandAnimal.register(bus,ITEMS);
+        LargeAnimal.register(bus,ITEMS);
         AlpineAnimal.register(bus,ITEMS);
         RainforestAnimal.register(bus,ITEMS);
         CaveBat.register(bus,ITEMS);

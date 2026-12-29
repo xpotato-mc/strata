@@ -1,6 +1,10 @@
 const plains=["minecraft:plains","minecraft:sunflower_plains","minecraft:meadow"];
 const savanna=["minecraft:savanna","minecraft:savanna_plateau","minecraft:windswept_savanna"];
 const species=[
+ ["brown_bear","ヒグマ","Brown Bear",["minecraft:taiga","minecraft:old_growth_spruce_taiga","minecraft:old_growth_pine_taiga","strata:montane_forest"],1,1,"73503b 543529 b58b60 956746 241d1a"],
+ ["moose","ヘラジカ","Moose",["minecraft:taiga","minecraft:old_growth_spruce_taiga","minecraft:swamp","strata:montane_forest"],2,1,"624438 412c26 b5a28b e3bf83 251d1c"],
+ ["european_bison","ヨーロッパバイソン","European Bison",["minecraft:forest","minecraft:birch_forest","strata:autumn_woods"],2,2,"80583b 493028 65412e e1cd9b 231917"],
+ ["leopard","ヒョウ","Leopard",["minecraft:jungle","minecraft:sparse_jungle","minecraft:forest","strata:autumn_woods"],1,1,"d79138 613c27 f4dfbb ecb75d 291f1b"],
  ["bison","アメリカバイソン","American Bison",plains,6,3,"654331 382723 493126 e8d7af 151415"],
  ["european_hare","ヤブノウサギ","European Hare",plains,5,2,"a87e59 eee0cd 805940 ce9380 241e1a"],
  ["red_fox","アカギツネ","Red Fox",plains,1,1,"c45226 ffe9ce 382626 fcc98e 211b1b"],

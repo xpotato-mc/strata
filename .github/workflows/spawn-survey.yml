@@ -6,6 +6,8 @@ on:
     paths:
       - 'src/gameTest/java/**/SpawnSurvey.java'
       - 'src/main/java/**/RainforestAnimal.java'
+      - 'src/main/java/**/LargeAnimal.java'
+      - 'tools/grasslands.mjs'
       - '.github/workflows/spawn-survey.yml'
 permissions:
   contents: read
