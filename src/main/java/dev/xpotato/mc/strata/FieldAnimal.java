@@ -1,0 +1,197 @@
+package dev.xpotato.mc.strata;
+
+import java.util.Locale;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Short, local flights and shoreline excursions. No persistent target or path cache. */
+final class FieldAnimal extends PathfinderMob {
+    enum Habitat { WOODS, WATER_EDGE }
+    enum Species {
+        GREAT_SPOTTED_WOODPECKER(Habitat.WOODS,.41f,.58f,0x242430,0xd73b32),
+        JAPANESE_TIT(Habitat.WOODS,.32f,.39f,0x849646,0xf2ebc5),
+        URAL_OWL(Habitat.WOODS,.58f,.83f,0x77634e,0xe9dfc6),
+        COMMON_KINGFISHER(Habitat.WATER_EDGE,.36f,.43f,0x0087ac,0xf99030),
+        GREY_HERON(Habitat.WATER_EDGE,.61f,1.32f,0x798da4,0xf3bc48),
+        EURASIAN_OTTER(Habitat.WATER_EDGE,.63f,.49f,0x674131,0xd8b58a),
+        DRAGONFLY(Habitat.WATER_EDGE,.28f,.18f,0x237989,0xadf2dd),
+        FIREFLY(Habitat.WATER_EDGE,.19f,.16f,0x342f29,0xd7fa58);
+        final String id=name().toLowerCase(Locale.ROOT);
+        final Habitat habitat;
+        final float width,height;
+        final int shell,spots;
+        Supplier<EntityType<FieldAnimal>> type;
+        Supplier<Item> egg;
+        Species(Habitat habitat,float width,float height,int shell,int spots) {
+            this.habitat=habitat; this.width=width; this.height=height; this.shell=shell; this.spots=spots;
+        }
+        boolean insect() { return this==DRAGONFLY || this==FIREFLY; }
+        boolean flies() { return this!=EURASIAN_OTTER; }
+        boolean enabled() {
+            return insect()?RiverNavigation.INSECTS.get():flies()?RiverNavigation.BIRDS.get():RiverNavigation.freshwater();
+        }
+        boolean active(long time,boolean rain) {
+            int t=Math.floorMod(time,24000);
+            if(this==FIREFLY) return !rain && t>=12000 && t<18000;
+            if(this==URAL_OWL) return t>=12000 && t<23000;
+            if(this==EURASIAN_OTTER) return true;
+            return t<12500 && (!rain || !insect());
+        }
+    }
+
+    final Species kind;
+    private Vec3 target;
+    private int remaining,rest;
+    FieldAnimal(EntityType<? extends FieldAnimal> type,Level world,Species kind) {
+        super(type,world);
+        this.kind=kind;
+        goalSelector.addGoal(4,new RandomLookAroundGoal(this));
+    }
+
+    static boolean waterEdge(LevelReader w,BlockPos p) {
+        for(Direction d:Direction.Plane.HORIZONTAL) for(int i=1;i<=4;i++) {
+            var q=p.relative(d,i);
+            if(!w.hasChunkAt(q)) break;
+            if(w.getFluidState(q).is(FluidTags.WATER) || w.getFluidState(q.below()).is(FluidTags.WATER)) return true;
+        }
+        return false;
+    }
+
+    static boolean habitat(Species k,ServerLevelAccessor w,BlockPos p) {
+        if(!w.hasChunkAt(p) || !w.getBlockState(p).isAir() || !w.getBlockState(p.above()).isAir()
+                || w.getBrightness(LightLayer.SKY,p)<6) return false;
+        var soil=w.getBlockState(p.below());
+        if(!soil.isFaceSturdy(w,p.below(),Direction.UP) && !soil.is(BlockTags.LEAVES)) return false;
+        if(k.habitat==Habitat.WOODS)
+            return soil.is(BlockTags.LOGS) || soil.is(BlockTags.LEAVES) || soil.is(BlockTags.DIRT);
+        if(k.insect() && w.getBiome(p).value().getBaseTemperature()<.3f) return false;
+        return (soil.is(BlockTags.DIRT) || soil.is(BlockTags.SAND) || soil.is(net.minecraft.world.level.block.Blocks.GRAVEL)
+                || soil.is(net.minecraft.world.level.block.Blocks.CLAY) || soil.is(net.minecraft.world.level.block.Blocks.MUD))
+                && waterEdge(w,p.below());
+    }
+
+    @Override protected void checkFallDamage(double dy,boolean landed,BlockState state,BlockPos p) {
+        if(!kind.flies()) super.checkFallDamage(dy,landed,state,p);
+    }
+
+    // A straight flight may cross a chunk corner. Include the animal's width.
+    boolean loaded(Vec3 end) {
+        var box=getBoundingBox().expandTowards(end.subtract(position()));
+        return level().hasChunksAt(BlockPos.containing(box.minX,box.minY,box.minZ),
+                BlockPos.containing(box.maxX,box.maxY,box.maxZ));
+    }
+
+    private Vec3 choose(boolean alarm,Vec3 away) {
+        var origin=blockPosition();
+        int radius=kind.insect()?3:kind.flies()?7:4;
+        Vec3 fallback=null;
+        for(int i=0;i<6;i++) {
+            int dx=random.nextInt(radius*2+1)-radius,dz=random.nextInt(radius*2+1)-radius;
+            if(dx*dx+dz*dz<2 || alarm && dx*away.x+dz*away.z<0) continue;
+            var p=origin.offset(dx,kind.flies()?(kind.insect()?2:4):1,dz);
+            if(!loaded(Vec3.atBottomCenterOf(p))) continue;
+            for(int j=0;j<(kind.flies()?9:4);j++,p=p.below()) {
+                if(level().isOutsideBuildHeight(p) || !level().getBlockState(p).isAir()
+                        || !level().getBlockState(p.above()).isAir()) continue;
+                var base=level().getBlockState(p.below());
+                boolean water=base.getFluidState().is(FluidTags.WATER);
+                boolean branch=base.is(BlockTags.LEAVES) || base.is(BlockTags.LOGS);
+                if(!water && !branch && !base.isFaceSturdy(level(),p.below(),Direction.UP)) continue;
+                var pos=Vec3.atBottomCenterOf(p);
+                if(alarm && kind.flies()) return pos.add(0,2,0);
+                if(water && kind.habitat==Habitat.WATER_EDGE) {
+                    if(kind==Species.EURASIAN_OTTER) return pos.add(0,-.32,0);
+                    if(kind==Species.GREY_HERON) continue;
+                    return pos.add(0,kind==Species.COMMON_KINGFISHER?.12:.6+random.nextDouble(),0);
+                }
+                if(water) continue;
+                if(branch && kind.habitat==Habitat.WOODS) return pos;
+                if(kind.habitat==Habitat.WATER_EDGE && !waterEdge(level(),p.below())) continue;
+                fallback=pos;
+                break;
+            }
+        }
+        return fallback;
+    }
+
+    @Override protected void customServerAiStep() {
+        super.customServerAiStep();
+        if(isLeashed() || isPassenger()) { stopTrip(); return; }
+        if(isInWater() && (kind.flies() || getAirSupply()<100)) {
+            stopTrip();
+            setDeltaMovement(getDeltaMovement().add(0,.12,0));
+            return;
+        }
+        if(rest>0) rest--;
+        if(target==null && (tickCount+getId())%10==0) {
+            var player=level().getNearestPlayer(getX(),getY(),getZ(),kind.insect()?1.5:4,true);
+            boolean scared=player!=null && !player.isShiftKeyDown();
+            boolean active=kind.active(level().getDayTime(),level().isRainingAt(blockPosition()));
+            if(scared || rest==0 && active) {
+                target=choose(scared,scared?position().subtract(player.position()):Vec3.ZERO);
+                remaining=60;
+                rest=kind==Species.GREY_HERON?140:kind.insect()?12:40+random.nextInt(70);
+            }
+        }
+        if(target==null) {
+            if(isNoGravity()) setNoGravity(false);
+            return;
+        }
+        Vec3 diff=target.subtract(position());
+        if(--remaining<=0 || diff.lengthSqr()<.09 || !loaded(target)) { stopTrip(); return; }
+        double speed=kind.insect()?.12:kind.flies()?.24:.16;
+        Vec3 move=diff.normalize().scale(speed);
+        if(kind.flies()) {
+            setNoGravity(true);
+            if(onGround() || horizontalCollision) move=new Vec3(move.x,.28,move.z);
+        } else if(!isInWater()) {
+            move=new Vec3(move.x,horizontalCollision && onGround()?.38:getDeltaMovement().y,move.z);
+        }
+        setYRot((float)Math.toDegrees(Math.atan2(-move.x,move.z)));
+        setYBodyRot(getYRot());
+        setDeltaMovement(move);
+    }
+    private void stopTrip() {
+        target=null;
+        if(kind.flies() && isNoGravity()) setNoGravity(false);
+    }
+
+    static void register(IEventBus bus,DeferredRegister.Items items) {
+        var types=DeferredRegister.create(Registries.ENTITY_TYPE,"strata");
+        for(var k:Species.values()) {
+            k.type=types.register(k.id,()->EntityType.Builder.<FieldAnimal>of((type,w)->new FieldAnimal(type,w,k),
+                    MobCategory.CREATURE).sized(k.width,k.height).clientTrackingRange(5).build("strata:"+k.id));
+            k.egg=items.register(k.id+"_spawn_egg",()->new DeferredSpawnEggItem(k.type,k.shell,k.spots,new Item.Properties()));
+        }
+        types.register(bus);
+        bus.addListener((EntityAttributeCreationEvent e)->{
+            for(var k:Species.values()) e.put(k.type.get(),Mob.createMobAttributes()
+                    .add(Attributes.MAX_HEALTH,k.insect()?2:k.flies()?6:10).add(Attributes.MOVEMENT_SPEED,.2).build());
+        });
+        bus.addListener((RegisterSpawnPlacementsEvent e)->{
+            for(var k:Species.values()) e.register(k.type.get(),SpawnPlacementTypes.NO_RESTRICTIONS,
+                    Heightmap.Types.MOTION_BLOCKING,(type,w,reason,p,r)->k.enabled() && habitat(k,w,p),
+                    RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        });
+        bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e)->{
+            if(e.getTabKey()==CreativeModeTabs.SPAWN_EGGS) for(var k:Species.values()) e.accept(k.egg.get());
+        });
+    }
+}

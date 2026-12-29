@@ -1,0 +1,20 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": [
+    "minecraft:forest",
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:flower_forest",
+    "minecraft:taiga",
+    "strata:autumn_woods",
+    "strata:montane_forest"
+  ],
+  "spawners": [
+    {
+      "type": "strata:great_spotted_woodpecker",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

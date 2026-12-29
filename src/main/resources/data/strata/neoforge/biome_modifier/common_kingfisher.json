@@ -1,0 +1,20 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": [
+    "minecraft:river",
+    "strata:mountain_stream",
+    "strata:upland_lake",
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp",
+    "strata:river_delta",
+    "strata:salt_marsh"
+  ],
+  "spawners": [
+    {
+      "type": "strata:common_kingfisher",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

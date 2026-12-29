@@ -1,0 +1,26 @@
+const woods=["minecraft:forest","minecraft:birch_forest","minecraft:old_growth_birch_forest",
+ "minecraft:flower_forest","minecraft:taiga","strata:autumn_woods","strata:montane_forest"];
+const streams=["minecraft:river","strata:mountain_stream","strata:upland_lake"];
+const wet=["minecraft:swamp","minecraft:mangrove_swamp","strata:river_delta","strata:salt_marsh"];
+const species=[
+ ["great_spotted_woodpecker","アカゲラ","Great Spotted Woodpecker",woods,2,1,"22212a f3e3cb 191c24 d7342b 100e16 85817a f8f4e2 554d47"],
+ ["japanese_tit","シジュウカラ","Japanese Tit",woods,3,3,"8b9748 ebdca5 212534 4c6475 111321 45404a f6f5df 384354"],
+ ["ural_owl","フクロウ","Ural Owl",[...woods,"minecraft:dark_forest"],1,1,"81705d d3c7ac b8aa91 685446 16151c cca146 ede4c7 574333"],
+ ["common_kingfisher","カワセミ","Common Kingfisher",[...streams,...wet],2,1,"038ca7 f28a30 026486 1cb4ce 171822 34323c f8edcd e46129"],
+ ["grey_heron","アオサギ","Grey Heron",[...streams,...wet],2,1,"7f90a2 d5dee1 e1e5e6 526379 161c27 e6ab3e faf4e7 a17b55"],
+ ["eurasian_otter","カワウソ","Eurasian Otter",streams,2,2,"674131 b7906b 805539 513425 110f10 2f2223 e7cca1 38281e"],
+ ["dragonfly","トンボ","Dragonfly",[...streams,...wet],2,2,"18677b 26888d 207368 94d9dc 223d36 324737 d7efda 0c4653"],
+ ["firefly","ホタル","Firefly",wet,2,3,"312d28 26221d 772b1b 5b4c37 181610 562523 efff94 ccf542"]
+];
+export function fieldAnimals({json,pixels,a,d,names}) {
+ for(const [id,ja,en,biomes,weight,maxCount,palette] of species) {
+  json(d+"neoforge/biome_modifier/"+id,{type:"neoforge:add_spawns",biomes,
+   spawners:[{type:"strata:"+id,weight,minCount:1,maxCount}]});
+  json(a+"models/item/"+id+"_spawn_egg",{parent:"minecraft:item/template_spawn_egg"});
+  pixels("entity/"+id,palette,(x,y)=>1+(x>>2)+4*((y>>1)%2));
+  for(const [lang,name] of [["ja_jp",ja],["en_us",en]]) {
+   names[lang]["entity.strata."+id]=name;
+   names[lang]["item.strata."+id+"_spawn_egg"]=name+(lang==="ja_jp"?"のスポーンエッグ":" Spawn Egg");
+  }
+ }
+}
