@@ -18,12 +18,13 @@ final class Workings {
         if(!mines && !ruins || !c.getAllReferences().isEmpty() || !c.getAllStarts().isEmpty()) return null;
         var pos=c.getPos();
         long hash=Cavern.sample(seed^0x6472696674L,pos.x,pos.z);
+        if((hash&7)!=0) return null;
         boolean rich=OreBelt.rich(seed,pos.x,pos.z);
-        if((hash&(rich?7:31))!=0) return null;
+        if(!rich && (hash&31)!=0) return null;
         int attempts=0;
         var scan=new BlockPos.MutableBlockPos();
         for(int i=0;i<8;i++) {
-            var dir=Direction.from2DDataValue((int)(hash>>>9)+i & 3);
+            var dir=Direction.from2DDataValue(((int)(hash>>>9)+i) & 3);
             var start=pos.getMiddleBlockPosition(0).relative(dir.getOpposite(),4).relative(dir.getClockWise(),i<4?-3:2);
             for(int y=-44;y<=31;y++) {
                 scan.set(start.getX(),y,start.getZ());
@@ -33,7 +34,7 @@ final class Workings {
                 if(!CaveFeatures.member(caves,b)) continue;
                 var p=scan.immutable();
                 boolean ancient=ruins && (b.equals(caves.limestone()) || b.equals(caves.crystal()))
-                        && (!mines || (hash>>>5&3)==0);
+                        && (!mines || (hash>>>12&3)==0);
                 if(!ancient && !mines) continue;
                 Kind kind=ancient?Kind.RUIN:rich && (hash&32)==0?Kind.CAMP:
                         (hash&64)==0?Kind.TRIAL:Kind.COLLAPSE;

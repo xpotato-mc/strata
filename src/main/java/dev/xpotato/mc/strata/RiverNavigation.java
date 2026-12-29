@@ -79,8 +79,8 @@ final class RiverNavigation {
             "Mark an ore-bearing support beam in vanilla mineshafts in new Continents chunks. Match this setting when comparing worlds by seed.").define("markMineTimbers",true);
     static final ModConfigSpec.BooleanValue LOCAL_WOOD=CONFIG.comment("Use local timber in vanilla village houses. Match this setting for seed comparisons.").define("regionalVillageWood",true);
     static final ModConfigSpec.BooleanValue PROSPECTS=CONFIG.comment("Cut short drifts through natural stone to exposed ore faces. Match this setting for seed comparisons.").define("generateProspectDrifts",true);
-    static final ModConfigSpec.BooleanValue WORKINGS=CONFIG.comment("Add mining camps and abandoned trial workings in new layout 25 chunks.").define("generateMineWorkings",true);
-    static final ModConfigSpec.BooleanValue RUINS=CONFIG.comment("Place old stone chambers in karst and crystal cave walls.").define("generateCaveRuins",true);
+    static final ModConfigSpec.BooleanValue WORKINGS=CONFIG.comment("Add mining camps and abandoned trial workings in new layout 25 chunks. Match this setting for seed comparisons.").define("generateMineWorkings",true);
+    static final ModConfigSpec.BooleanValue RUINS=CONFIG.comment("Place old stone chambers in karst and crystal cave walls. Match this setting for seed comparisons.").define("generateCaveRuins",true);
     static final ModConfigSpec.BooleanValue MARINE_SITES=CONFIG.comment("Reject unsuitable shipwreck and ocean ruin sites. Match this setting for seed comparisons.").define("filterMarineSites",true);
     static boolean mineTimbers() { return TIMBERS.get(); }
     static boolean outcrops() { return OUTCROPS.get(); }

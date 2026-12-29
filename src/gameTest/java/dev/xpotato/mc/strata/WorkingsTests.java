@@ -54,7 +54,7 @@ public final class WorkingsTests {
                 case COLLAPSE -> h.assertTrue(c.getBlockState(end.above()).is(Blocks.GRAVEL)
                         && c.getBlockState(end).is(Blocks.COBBLED_DEEPSLATE),"supported debris");
             }
-            if(dir==Direction.EAST) {
+            if(dir==Direction.EAST && "1".equals(System.getenv("STRATA_WORKINGS_MAP"))) {
                 var cells=new java.util.ArrayList<String>();
                 for(int y=-1;y<=3;y++) for(int u=-3;u<=3;u++) for(int v=0;v<=7;v++) {
                     var state=c.getBlockState(p.relative(dir,v).relative(side,u).above(y));

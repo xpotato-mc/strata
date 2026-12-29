@@ -166,8 +166,6 @@ final class Continents extends NoiseBasedChunkGenerator {
         // In particular, no later spring or waterfall gallery can breach its checked shell.
         if(layout>=19 && cavern(chunk,w.getSeed(),RiverNavigation.caverns(),RiverNavigation.groundwater(),RiverNavigation.SPRINGS.get())!=null)
             return;
-        if(layout>=25 && getBiomeSource() instanceof TropicalShelf underground && underground.caves.isPresent()
-                && Workings.generate(chunk,w.getSeed(),underground.caves.get(),RiverNavigation.WORKINGS.get(),RiverNavigation.RUINS.get())!=null) return;
         if(layout>=24 && RiverNavigation.caverns() && getBiomeSource() instanceof TropicalShelf shelf && shelf.caves.isPresent())
             CaveFeatures.decorate(chunk,w.getSeed(),shelf.caves.get());
         if(layout>=18) groundwater(chunk,w.getLevel().getChunkSource().randomState(),RiverNavigation.groundwater());
@@ -175,6 +173,9 @@ final class Continents extends NoiseBasedChunkGenerator {
             Springs.surface(w,chunk.getPos());
         if(layout>=13 && RiverNavigation.outcrops() && chunk.getAllReferences().isEmpty())
             Prospect.expose(w,chunk.getPos());
+        // Last local pass, so the room is checked against finished geology and water features.
+        if(layout>=25 && getBiomeSource() instanceof TropicalShelf underground && underground.caves.isPresent())
+            Workings.generate(chunk,w.getSeed(),underground.caves.get(),RiverNavigation.WORKINGS.get(),RiverNavigation.RUINS.get());
         if(layout<9 || chunk.getAllReferences().isEmpty()) return;
         boolean drifts=layout>=10 && RiverNavigation.PROSPECTS.get();
         if(drifts || RiverNavigation.mineTimbers()) MineTimbers.decorate(w,chunk,structures,drifts,layout>=13,layout>=25);
