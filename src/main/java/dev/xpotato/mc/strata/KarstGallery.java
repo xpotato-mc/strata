@@ -71,26 +71,55 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
         return Integer.MIN_VALUE;
     }
 
-    // Vanilla decorators may grow leaves back into the shaft after excavation.
-    // The outlet quadrant is wholly inside one member. Only edit that fresh chunk.
-    static void skylight(WorldGenLevel world,ChunkAccess chunk) {
-        if(!(world instanceof WorldGenRegion region) || chunk.isUpgrading()
-                || chunk.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) return;
-        var pool=anchor(region);
-        int y=poolHeight(pool);
-        if(y==Integer.MIN_VALUE) return;
-        var pos=pool.getPos();
-        int bend=(Cavern.sample(world.getSeed(),pos.x,pos.z)&1)==0?1:-1;
-        var center=new BlockPos(pos.getMinBlockX(),y+11,pos.getMinBlockZ());
-        for(var dir:Direction.Plane.HORIZONTAL) {
-            var site=new KarstGallery(center,dir,bend);
-            var outlet=site.at(17,site.meander(17),-11);
-            if(!chunk.getPos().equals(new net.minecraft.world.level.ChunkPos(outlet))) continue;
-            if(!chunk.getFluidState(outlet).is(FluidTags.WATER)) return;
-            for(int t=15;t<=19;t++) if(!chunk.getFluidState(site.at(t,0,-11)).is(FluidTags.WATER)) return;
-            site.trim(chunk,(p,s)->{ if(region.ensureCanWrite(p)) region.setBlock(p,s,2); });
-            return;
+    // FEATURES can write one chunk outward. A later neighbour may therefore
+    // re-cover a shaft. Never ask the region for a dependency beyond radius 1.
+    static void skylight(WorldGenLevel world,ChunkAccess chunk,boolean gallery) {
+        if(!(world instanceof WorldGenRegion region) || chunk.isUpgrading()) return;
+        var center=chunk.getPos();
+        long seed=world.getSeed();
+        for(int x=center.x-1;x<=center.x+2;x++) for(int z=center.z-1;z<=center.z+2;z++) {
+            if(!owner(seed,x,z)) continue;
+            int bend=(Cavern.sample(seed,x,z)&1)==0?1:-1;
+            boolean local=Math.abs(x-center.x)<=1 && Math.abs(z-center.z)<=1;
+            int water=local?poolHeight(region.getChunk(x,z,ChunkStatus.CARVERS,false)):Integer.MIN_VALUE;
+            if(local && water==Integer.MIN_VALUE) continue;
+            for(var dir:Direction.Plane.HORIZONTAL) {
+                var probe=new KarstGallery(new BlockPos(x*16,0,z*16),dir,bend);
+                var outlet=probe.at(17,probe.meander(17),0);
+                int cx=outlet.getX()>>4,cz=outlet.getZ()>>4;
+                if(Math.abs(cx-center.x)>1 || Math.abs(cz-center.z)>1) continue;
+                boolean self=cx==center.x && cz==center.z;
+                if(self && !gallery) continue;
+                var target=self?chunk:region.getChunk(cx,cz,ChunkStatus.CARVERS,false);
+                if(target.isUpgrading() || target.getPersistedStatus().isOrAfter(ChunkStatus.LIGHT)) continue;
+                // A member still awaiting its own decoration will handle this itself.
+                if(!self && !target.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) continue;
+                var site=probe.identify(target,water);
+                if(site!=null) site.trim(target,(p,s)->{ if(region.ensureCanWrite(p)) region.setBlock(p,s,2); });
+            }
         }
+    }
+
+    // On the far side of the outlet the pool may be outside the write region.
+    // Match the winding source channel and its roof transition inside the member.
+    KarstGallery identify(ChunkAccess target,int water) {
+        int low=water==Integer.MIN_VALUE?Math.max(56,target.getMinBuildHeight()+4):water;
+        int high=water==Integer.MIN_VALUE?Math.min(180,target.getMaxBuildHeight()-22):water;
+        var sample=at(17,meander(17),0).mutable();
+        candidate: for(int y=low;y<=high;y++) {
+            if(!target.getFluidState(sample.setY(y)).is(FluidTags.WATER)) continue;
+            var site=new KarstGallery(origin.atY(y+11),axis,bend);
+            for(int t=12;t<=19;t++) {
+                var q=site.at(t,site.meander(t),-11);
+                var fluid=target.getFluidState(q);
+                if(!fluid.isSource() || !fluid.is(FluidTags.WATER)
+                        || !target.getBlockState(q.below()).blocksMotion()
+                        || !target.getBlockState(q.above()).isAir()) continue candidate;
+            }
+            if(!target.getBlockState(site.at(12,site.meander(12),-7)).blocksMotion()) continue;
+            return site;
+        }
+        return null;
     }
 
     void trim(ChunkAccess member,java.util.function.BiConsumer<BlockPos,BlockState> set) {

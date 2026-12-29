@@ -85,6 +85,12 @@ final class GalleryTests {
                 h.assertTrue(area.read(opening).isAir() && area.read(opening.above()).is(Blocks.BIRCH_LEAVES)
                         && area.read(opening.above(2)).getFluidState().isSource()
                         && area.read(opening.above(5)).is(Blocks.BIRCH_LEAVES),"skylight "+dir);
+                var member=area.chunks.get(new ChunkPos(opening));
+                var later=site.identify(member,Integer.MIN_VALUE);
+                h.assertTrue(site.equals(later) && site.equals(site.identify(member,88)),"late shaft recognition "+dir);
+                area.set(opening,leaves);
+                later.trim(member,area::set);
+                h.assertTrue(area.read(opening).isAir(),"late canopy "+dir);
                 verify(h,site,area);
                 if(previous!=null) for(int t=-16;t<16;t++) for(int s=-16;s<16;s++) for(int y=-16;y<=10;y++) {
                     var p=site.origin().offset(t,y,s);
