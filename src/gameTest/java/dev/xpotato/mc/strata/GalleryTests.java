@@ -148,9 +148,16 @@ final class GalleryTests {
                 var other=new Area();
                 for(int i=3;i>=0;i--) other.add(reverse.getChunkAt(member(site,i).getMiddleBlockPosition(0)));
                 verify(h,trial,other);
-                for(int u=-20;u<=20;u++) for(int v=-trial.halfWidth(u);v<=trial.halfWidth(u);v++) for(int y=-15;y<=-2;y++) {
+                var samples=new Area[]{area,other};
+                for(var sample:samples) h.assertTrue(KarstGallery.occupied(sample.chunks.get(member(site,0))),"recognize pool");
+                for(int u=-20;u<=20;u++) for(int v=-trial.halfWidth(u);v<=trial.halfWidth(u);v++)
+                        for(int y=trial.floor(u,v)+1;y<=trial.roof(u,v);y++) {
                     var at=trial.at(u,v,y);
-                    for(var generated:new Area[]{area,other}) {
+                    var first=area.read(at);
+                    var second=other.read(at);
+                    h.assertTrue(first.isAir()==second.isAir() && first.getFluidState().equals(second.getFluidState()),
+                            "order mismatch "+at+" "+first+" "+second);
+                    for(var generated:samples) {
                         if(!generated.read(at).isAir()) continue;
                         for(var direction:Direction.values()) {
                             var near=generated.read(at.relative(direction));

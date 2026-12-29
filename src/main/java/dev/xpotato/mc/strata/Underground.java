@@ -158,6 +158,7 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         if(!(ctx.chunkGenerator() instanceof Continents g) || g.layout<7 || !RiverNavigation.outcrops()) return false;
         var w=ctx.level();
+        if(g.layout>=20 && RiverNavigation.caverns() && RiverNavigation.groundwater() && KarstGallery.occupied(w)) return false;
         var p=ctx.origin();
         int x=(p.getX()&~15)+8,z=(p.getZ()&~15)+8;
         int floor=w.getHeight(Heightmap.Types.OCEAN_FLOOR,x,z);

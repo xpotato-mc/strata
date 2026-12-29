@@ -32,16 +32,42 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
         return new KarstGallery(p.atY(y-4),Direction.from2DDataValue((int)(hash>>>16)&3),(hash&1)==0?1:-1);
     }
 
-    static boolean generate(WorldGenLevel world,ChunkAccess center) {
-        if(!(world instanceof WorldGenRegion region)) return false;
-        // The SE chunk is the anchor. From any of the four members the whole footprint
-        // is inside the feature step's radius of one. Never enter a completed feature pass.
-        var pos=center.getPos();
-        int ax=pos.x,az=pos.z;
-        boolean found=false;
+    // All four members can read the same anchor during FEATURES. Recognize the
+    // central pool without persisting a new marker block or holding chunk references.
+    private static ChunkAccess anchor(WorldGenRegion region) {
+        var pos=region.getCenter();
         for(int x=pos.x;x<=pos.x+1;x++) for(int z=pos.z;z<=pos.z+1;z++)
-            if(owner(world.getSeed(),x,z)) { ax=x; az=z; found=true; }
-        if(!found) return false;
+            if(owner(region.getSeed(),x,z) && region.hasChunk(x,z))
+                return region.getChunk(x,z,ChunkStatus.CARVERS,false);
+        return null;
+    }
+
+    static boolean occupied(ChunkAccess chunk) {
+        if(chunk==null) return false;
+        var pos=chunk.getPos();
+        var p=new BlockPos.MutableBlockPos(pos.getMinBlockX(),0,pos.getMinBlockZ());
+        int y=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,p.getX(),p.getZ());
+        for(int depth=12;depth<=18;depth+=3) {
+            p.setY(y-depth);
+            if(chunk.getBlockState(p).is(Blocks.WATER) && chunk.getBlockState(p.above()).isAir()
+                    && chunk.getBlockState(p.below(3)).is(Blocks.WATER) && chunk.getBlockState(p.below(4)).blocksMotion())
+                return true;
+        }
+        return false;
+    }
+
+    static boolean occupied(WorldGenLevel world) {
+        return world instanceof WorldGenRegion region && occupied(anchor(region));
+    }
+
+    static boolean generate(WorldGenLevel world,ChunkAccess center) {
+        if(!(world instanceof WorldGenRegion region) || !region.getCenter().equals(center.getPos())) return false;
+        var anchor=anchor(region);
+        if(anchor==null) return false;
+        if(occupied(anchor)) return true;
+        if(anchor.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) return false;
+        var plan=plan(anchor,world.getSeed());
+        if(plan==null) return false;
         var area=new Access() {
             public ChunkAccess get(int x,int z) {
                 if(!region.hasChunk(x,z)) return null;
@@ -50,10 +76,7 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
             public boolean writable(BlockPos p) { return region.ensureCanWrite(p); }
             public void set(BlockPos p,BlockState b) { region.setBlock(p,b,2); }
         };
-        var anchor=area.get(ax,az);
-        if(anchor==null || anchor.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) return false;
-        var plan=plan(anchor,world.getSeed());
-        return plan!=null && plan.tryDirections(area)!=null;
+        return plan.tryDirections(area)!=null;
     }
 
     KarstGallery tryDirections(Access area) {
@@ -86,12 +109,12 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
     private int waterWidth(int t) {
         return Math.abs(t)<=9?4-t*t/24:t>=15 && t<=18?2:1;
     }
-    private int floor(int t,int s) {
+    int floor(int t,int s) {
         int d=Math.abs(s-meander(t));
         if(d>waterWidth(t)) return -11;
         return -12-(int)Math.round(3*Landform.ramp(10,0,Math.abs(t))*Landform.ramp(5,0,d));
     }
-    private int roof(int t,int s) {
+    int roof(int t,int s) {
         if((t-17)*(t-17)+(s-meander(t))*(s-meander(t))<=5) return 10;
         return -8+(int)Math.round(5*Landform.ramp(12,0,Math.abs(t)))-Math.abs(s)/3;
     }
