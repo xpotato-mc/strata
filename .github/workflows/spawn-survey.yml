@@ -5,6 +5,7 @@ on:
     branches-ignore: [main]
     paths:
       - 'src/gameTest/java/**/SpawnSurvey.java'
+      - 'src/main/java/**/RainforestAnimal.java'
       - '.github/workflows/spawn-survey.yml'
 permissions:
   contents: read

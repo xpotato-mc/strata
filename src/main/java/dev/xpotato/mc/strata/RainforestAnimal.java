@@ -55,7 +55,7 @@ final class RainforestAnimal extends PathfinderMob {
     final Species kind;
     private static final EntityDataAccessor<Boolean> SUSPENDED=SynchedEntityData.defineId(RainforestAnimal.class,EntityDataSerializers.BOOLEAN);
     private BlockPos destination;
-    private int remaining,restUntil;
+    private int remaining,restUntil,searchRow;
 
     RainforestAnimal(EntityType<RainforestAnimal> type,Level w,Species kind) {
         super(type,w);
@@ -126,7 +126,8 @@ final class RainforestAnimal extends PathfinderMob {
         if(tickCount<restUntil || (tickCount+getId())%20!=0 || !navigation.isDone()) return;
         restUntil=tickCount+40+random.nextInt(41);
         if(kind==Species.TOUCAN || kind==Species.BLUE_MORPHO) {
-            if(onGround() && (!level().isDay() || level().isRaining())) return;
+            if(onGround() && (!level().isDay() || level().isRaining())
+                    && (kind!=Species.TOUCAN || layer(kind,level(),blockPosition()))) return;
             var spot=choose();
             if(spot!=null) startFlight(spot);
         } else if(onGround()) {
@@ -156,8 +157,20 @@ final class RainforestAnimal extends PathfinderMob {
     void climb() {
         var p=blockPosition();
         var d=trunk(level(),p);
-        if(d==null) { stopMotion(); return; }
-        entityData.set(SUSPENDED,true);
+        if(d==null) {
+            stopMotion();
+            if(onGround() && navigation.isDone() && (tickCount+getId())%20==0) {
+                var q=nextTrunk();
+                if(q!=null && level().hasChunksAt(p.offset(-25,0,-25),p.offset(25,0,25)))
+                    navigation.moveTo(q.getX()+.5,q.getY(),q.getZ()+.5,1);
+            }
+            return;
+        }
+        if(!suspended()) {
+            navigation.stop();
+            remaining=0;
+            entityData.set(SUSPENDED,true);
+        }
         var toward=Vec3.atLowerCornerOf(d.getNormal());
         face(toward);
         if(remaining--<=0) {
@@ -178,6 +191,27 @@ final class RainforestAnimal extends PathfinderMob {
         setDeltaMovement(Math.clamp(grip.x-getX(),-.04,.04),dy,Math.clamp(grip.z-getZ(),-.04,.04));
         fallDistance=0;
     }
+    // Check one row per second, rather than a full area every tick.
+    BlockPos nextTrunk() {
+        int dz=searchRow-5;
+        searchRow=(searchRow+1)%11;
+        for(int dx=-5;dx<=5;dx++) {
+            var base=blockPosition().offset(dx,0,dz);
+            if(!level().hasChunkAt(base)) continue;
+            for(int dy=-1;dy<=1;dy++) {
+                var q=base.above(dy);
+                if(level().getBlockState(q).isAir() && floor(level().getBlockState(q.below()))
+                        && trunk(level(),q)!=null) return q;
+            }
+        }
+        return null;
+    }
+    BlockPos treetop(BlockPos base) {
+        if(!level().hasChunkAt(base)) return null;
+        var top=level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING,base);
+        int rise=top.getY()-getBlockY();
+        return rise>2 && rise<=32 && layer(Species.TOUCAN,level(),top)?top:null;
+    }
     // At most 8 columns per decision. No block or path access in unloaded chunks.
     BlockPos choose() {
         int range=switch(kind) { case TOUCAN -> 7; case TAPIR -> 5; case BLUE_MORPHO -> 3; default -> 2; };
@@ -185,6 +219,10 @@ final class RainforestAnimal extends PathfinderMob {
         for(int i=0;i<8;i++) {
             var base=blockPosition().offset(random.nextInt(2*range+1)-range,0,random.nextInt(2*range+1)-range);
             if(base.equals(blockPosition()) || !level().hasChunkAt(base)) continue;
+            if(kind==Species.TOUCAN) {
+                var top=treetop(base);
+                if(top!=null) return top;
+            }
             for(int dy=kind==Species.POISON_DART_FROG?0:2;dy>=-2;dy--) {
                 var p=base.above(dy);
                 if(!layer(kind,level(),p)) continue;
@@ -198,7 +236,7 @@ final class RainforestAnimal extends PathfinderMob {
     void startFlight(BlockPos p) {
         restUntil=tickCount+100;
         destination=p.immutable();
-        remaining=80;
+        remaining=kind==Species.TOUCAN?180:80;
         entityData.set(SUSPENDED,true);
     }
     void fly() {
@@ -209,7 +247,9 @@ final class RainforestAnimal extends PathfinderMob {
         double reach=delta.horizontalDistance();
         if(delta.lengthSqr()<.025) { setDeltaMovement(Vec3.ZERO); stopMotion(); return; }
         double speed=kind==Species.TOUCAN?.24:.12;
-        if(reach>.6) {
+        if(kind==Species.TOUCAN && delta.y>1) {
+            delta=new Vec3(0,delta.y,0);
+        } else if(reach>.6) {
             double lift=kind==Species.BLUE_MORPHO?.35+.22*Math.sin(tickCount*.45):.6;
             delta=new Vec3(delta.x,Math.max(0,delta.y+lift),delta.z);
         }
@@ -217,7 +257,7 @@ final class RainforestAnimal extends PathfinderMob {
         var box=getBoundingBox().expandTowards(step);
         if(!level().hasChunksAt(BlockPos.containing(box.minX,box.minY,box.minZ),BlockPos.containing(box.maxX,box.maxY,box.maxZ))
                 || !level().noCollision(this,box)) { stopMotion(); return; }
-        if(reach>.05) face(step);
+        if(step.horizontalDistance()>.001) face(step);
         setDeltaMovement(step);
         fallDistance=0;
     }
