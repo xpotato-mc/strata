@@ -43,6 +43,7 @@ jobs:
           grep -F STRATA_EDGES_OK tests.log
           grep -F STRATA_MARINE_OK tests.log
           grep -F STRATA_FIELD_OK tests.log
+          grep -F FIELD_PLACEMENT_OK tests.log
           grep -F STRATA_WATERS_OK tests.log
           grep -F STRATA_HARBOUR_OK tests.log
           grep -F STRATA_QUAY_OK tests.log

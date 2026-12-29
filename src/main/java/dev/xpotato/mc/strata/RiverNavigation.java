@@ -50,8 +50,8 @@ final class RiverNavigation {
     static boolean marineLife() { return SEA_LIFE.get(); }
     private static final ModConfigSpec.BooleanValue FRESH=CONFIG.comment("Allow natural spawning of Strata stream and lake animals.").define("spawnFreshwaterLife",true);
     static boolean freshwater() { return FRESH.get(); }
-    static final ModConfigSpec.BooleanValue BIRDS=CONFIG.define("spawnBirds",true);
-    static final ModConfigSpec.BooleanValue INSECTS=CONFIG.define("spawnInsects",true);
+    static final ModConfigSpec.BooleanValue BIRDS=CONFIG.comment("Allow natural bird spawns. Forest birds also require spawnWoodlandLife.").define("spawnBirds",true);
+    static final ModConfigSpec.BooleanValue INSECTS=CONFIG.comment("Allow dragonflies and fireflies in the ambient mob category.").define("spawnInsects",true);
     private static final ModConfigSpec.BooleanValue WOODS=CONFIG.define("spawnWoodlandLife",true);
     static boolean woodlandLife() { return WOODS.get(); }
     static final ModConfigSpec.BooleanValue SPRINGS=CONFIG.comment("Place hot springs in volcanic terrain. Match this setting for seed comparisons.").define("generateHotSprings",true);

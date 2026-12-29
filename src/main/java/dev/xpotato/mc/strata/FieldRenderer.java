@@ -101,7 +101,7 @@ public final class FieldRenderer extends MobRenderer<FieldAnimal,FieldRenderer.B
                     root.getChild("leg"+i+j).xRot=i*j*speed*Mth.sin(walk*.8f);
                 return;
             }
-            boolean fly=animal.isNoGravity() || !animal.onGround();
+            boolean fly=animal.flying() || !animal.onGround();
             lit=kind==FieldAnimal.Species.FIREFLY && kind.active(animal.level().getDayTime(),animal.level().isRainingAt(animal.blockPosition()))
                     && Mth.sin(age*.13f+animal.getId())>.1f;
             for(int s=-1;s<=1;s+=2) {

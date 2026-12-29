@@ -4,6 +4,9 @@ import java.util.Locale;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -44,7 +47,9 @@ final class FieldAnimal extends PathfinderMob {
         }
         boolean insect() { return this==DRAGONFLY || this==FIREFLY; }
         boolean flies() { return this!=EURASIAN_OTTER; }
+        MobCategory category() { return insect()?MobCategory.AMBIENT:MobCategory.CREATURE; }
         boolean enabled() {
+            if(habitat==Habitat.WOODS && !RiverNavigation.woodlandLife()) return false;
             return insect()?RiverNavigation.INSECTS.get():flies()?RiverNavigation.BIRDS.get():RiverNavigation.freshwater();
         }
         boolean active(long time,boolean rain) {
@@ -54,6 +59,16 @@ final class FieldAnimal extends PathfinderMob {
             if(this==EURASIAN_OTTER) return true;
             return t<12500 && (!rain || !insect());
         }
+    }
+
+    private static final EntityDataAccessor<Boolean> FLYING=SynchedEntityData.defineId(FieldAnimal.class,EntityDataSerializers.BOOLEAN);
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(FLYING,false);
+    }
+    boolean flying() { return entityData.get(FLYING); }
+    @Override protected double getDefaultGravity() {
+        return flying() && !isNoAi()?0:super.getDefaultGravity();
     }
 
     final Species kind;
@@ -77,11 +92,15 @@ final class FieldAnimal extends PathfinderMob {
     static boolean habitat(Species k,ServerLevelAccessor w,BlockPos p) {
         if(!w.hasChunkAt(p) || !w.getBlockState(p).isAir() || !w.getBlockState(p.above()).isAir()
                 || w.getBrightness(LightLayer.SKY,p)<6) return false;
+        if(k.insect()) {
+            for(int i=0;i<2 && w.getBlockState(p.below()).isAir();i++) p=p.below();
+            if(w.getBiome(p).value().getBaseTemperature()<.3f) return false;
+            if(w.getFluidState(p.below()).is(FluidTags.WATER)) return true;
+        }
         var soil=w.getBlockState(p.below());
         if(!soil.isFaceSturdy(w,p.below(),Direction.UP) && !soil.is(BlockTags.LEAVES)) return false;
         if(k.habitat==Habitat.WOODS)
             return soil.is(BlockTags.LOGS) || soil.is(BlockTags.LEAVES) || soil.is(BlockTags.DIRT);
-        if(k.insect() && w.getBiome(p).value().getBaseTemperature()<.3f) return false;
         return (soil.is(BlockTags.DIRT) || soil.is(BlockTags.SAND) || soil.is(net.minecraft.world.level.block.Blocks.GRAVEL)
                 || soil.is(net.minecraft.world.level.block.Blocks.CLAY) || soil.is(net.minecraft.world.level.block.Blocks.MUD))
                 && waterEdge(w,p.below());
@@ -98,7 +117,7 @@ final class FieldAnimal extends PathfinderMob {
                 BlockPos.containing(box.maxX,box.maxY,box.maxZ));
     }
 
-    private Vec3 choose(boolean alarm,Vec3 away) {
+    private Vec3 choose(boolean alarm,Vec3 away,boolean resting) {
         var origin=blockPosition();
         int radius=kind.insect()?3:kind.flies()?7:4;
         Vec3 fallback=null;
@@ -118,7 +137,7 @@ final class FieldAnimal extends PathfinderMob {
                 if(alarm && kind.flies()) return pos.add(0,2,0);
                 if(water && kind.habitat==Habitat.WATER_EDGE) {
                     if(kind==Species.EURASIAN_OTTER) return pos.add(0,-.32,0);
-                    if(kind==Species.GREY_HERON) continue;
+                    if(kind==Species.GREY_HERON || resting) continue;
                     return pos.add(0,kind==Species.COMMON_KINGFISHER?.12:.6+random.nextDouble(),0);
                 }
                 if(water) continue;
@@ -133,10 +152,11 @@ final class FieldAnimal extends PathfinderMob {
 
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
-        if(isLeashed() || isPassenger()) { stopTrip(); return; }
+        if(isLeashed() || isPassenger()) { target=null; entityData.set(FLYING,false); return; }
         if(isInWater() && (kind.flies() || getAirSupply()<100)) {
-            stopTrip();
-            setDeltaMovement(getDeltaMovement().add(0,.12,0));
+            target=null;
+            entityData.set(FLYING,kind.flies());
+            setDeltaMovement(getDeltaMovement().x,.18,getDeltaMovement().z);
             return;
         }
         if(rest>0) rest--;
@@ -144,22 +164,35 @@ final class FieldAnimal extends PathfinderMob {
             var player=level().getNearestPlayer(getX(),getY(),getZ(),kind.insect()?1.5:4,true);
             boolean scared=player!=null && !player.isShiftKeyDown();
             boolean active=kind.active(level().getDayTime(),level().isRainingAt(blockPosition()));
-            if(scared || rest==0 && active) {
-                target=choose(scared,scared?position().subtract(player.position()):Vec3.ZERO);
+            if(scared || rest==0 && (active || flying())) {
+                target=choose(scared,scared?position().subtract(player.position()):Vec3.ZERO,!active);
                 remaining=60;
                 rest=kind==Species.GREY_HERON?140:kind.insect()?12:40+random.nextInt(70);
             }
         }
         if(target==null) {
-            if(isNoGravity()) setNoGravity(false);
+            if(flying()) {
+                if(onGround()) entityData.set(FLYING,false);
+                else setDeltaMovement(getDeltaMovement().scale(.5));
+            }
             return;
         }
         Vec3 diff=target.subtract(position());
-        if(--remaining<=0 || diff.lengthSqr()<.09 || !loaded(target)) { stopTrip(); return; }
+        if(--remaining<=0 || diff.lengthSqr()<.09 || !loaded(target)) {
+            target=null;
+            if(kind.flies()) {
+                var below=blockPosition().below();
+                boolean land=level().hasChunkAt(below) && (level().getBlockState(below).is(BlockTags.LEAVES)
+                        || level().getBlockState(below).isFaceSturdy(level(),below,Direction.UP));
+                entityData.set(FLYING,!land);
+                setDeltaMovement(Vec3.ZERO);
+            }
+            return;
+        }
         double speed=kind.insect()?.12:kind.flies()?.24:.16;
         Vec3 move=diff.normalize().scale(speed);
         if(kind.flies()) {
-            setNoGravity(true);
+            entityData.set(FLYING,true);
             if(onGround() || horizontalCollision) move=new Vec3(move.x,.28,move.z);
         } else if(!isInWater()) {
             move=new Vec3(move.x,horizontalCollision && onGround()?.38:getDeltaMovement().y,move.z);
@@ -168,16 +201,11 @@ final class FieldAnimal extends PathfinderMob {
         setYBodyRot(getYRot());
         setDeltaMovement(move);
     }
-    private void stopTrip() {
-        target=null;
-        if(kind.flies() && isNoGravity()) setNoGravity(false);
-    }
-
     static void register(IEventBus bus,DeferredRegister.Items items) {
         var types=DeferredRegister.create(Registries.ENTITY_TYPE,"strata");
         for(var k:Species.values()) {
             k.type=types.register(k.id,()->EntityType.Builder.<FieldAnimal>of((type,w)->new FieldAnimal(type,w,k),
-                    MobCategory.CREATURE).sized(k.width,k.height).clientTrackingRange(5).build("strata:"+k.id));
+                    k.category()).sized(k.width,k.height).clientTrackingRange(5).build("strata:"+k.id));
             k.egg=items.register(k.id+"_spawn_egg",()->new DeferredSpawnEggItem(k.type,k.shell,k.spots,new Item.Properties()));
         }
         types.register(bus);
