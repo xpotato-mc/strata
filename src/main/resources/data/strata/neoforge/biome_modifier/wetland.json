@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#strata:freshwater_margins",
+  "features": "strata:wetland",
+  "step": "vegetal_decoration"
+}

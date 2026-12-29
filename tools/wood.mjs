@@ -1,3 +1,4 @@
+import {wetlands} from "./wetlands.mjs";
 import {vents} from "./vents.mjs";
 import {treeDetails} from "./tree-details.mjs";
 import {masonry} from "./masonry.mjs";
@@ -128,6 +129,7 @@ const wild=flora({pixels,json,ns,a,d,m});
 const woods=forests({pixels,json,ns,a,d,base,hash});
 geology({json,pixels,a,d,names:woods.names,hash});
 vents({json,pixels,a,d,names:woods.names,hash});
+wetlands({json,pixels,a,d,names:woods.names,hash});
 const join=joinery({json,pixels,a,d,ns,names:woods.names,hash});
 carpentry({json,pixels,a,d,ns,names:woods.names,hash,axe:join.axe});
 marine({json,pixels,a,d,names:woods.names});

@@ -95,6 +95,7 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
             items.registerSimpleBlockItem(species.id(),plant);
         }
         var features=DeferredRegister.create(Registries.FEATURE,"strata");
+        features.register("wetland",Wetland::new);
         features.register("wild_plants",WildPlants::new);
         features.register("outcrops",Underground::new);
         features.register(bus);
@@ -102,7 +103,7 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
     private WildPlants() { super(NoneFeatureConfiguration.CODEC); }
 
     static Soil soil(BlockState block) {
-        if(block.is(BlockTags.DIRT) || block.is(Blocks.MOSS_BLOCK)) return Soil.EARTH;
+        if(block.is(BlockTags.DIRT) || block.is(Blocks.MOSS_BLOCK) || block.is(Strata.PEAT.get()) || block.is(Strata.MAT.get())) return Soil.EARTH;
         if(block.is(BlockTags.SAND)) return Soil.SAND;
         if(block.is(Blocks.CLAY)) return Soil.CLAY;
         if(block.is(Blocks.GRAVEL) || block.is(Blocks.STONE) || block.is(Blocks.ANDESITE)) return Soil.SCREE;

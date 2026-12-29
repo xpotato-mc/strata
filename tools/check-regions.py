@@ -42,7 +42,7 @@ assert all(lang["block.strata.spring_sinter"] for lang in langs)
 for site in ("village_taiga","trail_ruins","mineshaft"):
     tag=data("data/minecraft/tags/worldgen/biome/has_structure/"+site)
     assert tag == {"replace":False,"values":["strata:montane_forest"]}
-for animal in ("fiddler_crab","mudskipper","red_squirrel","hedgehog", "field_grasshopper", "tree_frog", "marsh_cricket", "rock_ptarmigan", "alpine_grasshopper", "stoat", "lemming", "fennec", "desert_locust", "cave_salamander", "cave_cricket","wild_boar","raccoon_dog","large_japanese_field_mouse","rhinoceros_beetle","sawtooth_stag_beetle","sika_deer","japanese_serow","sea_urchin","vent_crab","great_spotted_woodpecker","japanese_tit","ural_owl","brown_dipper","black_tailed_gull","common_kingfisher","grey_heron","eurasian_otter","dragonfly","firefly"):
+for animal in ("fiddler_crab","mudskipper","red_squirrel","hedgehog", "field_grasshopper", "tree_frog", "marsh_cricket", "rock_ptarmigan", "alpine_grasshopper", "stoat", "lemming", "fennec", "desert_locust", "cave_salamander", "cave_cricket","wild_boar","raccoon_dog","large_japanese_field_mouse","rhinoceros_beetle","sawtooth_stag_beetle","sika_deer","japanese_serow","sea_urchin","vent_crab","great_spotted_woodpecker","japanese_tit","ural_owl","brown_dipper","black_tailed_gull","mallard","red_crowned_crane","common_kingfisher","grey_heron","eurasian_otter","dragonfly","firefly"):
     texture("entity/"+animal)
     assert data(prefix+"neoforge/biome_modifier/"+animal)["spawners"][0]["type"] == "strata:"+animal
     assert data(assets+"models/item/"+animal+"_spawn_egg")

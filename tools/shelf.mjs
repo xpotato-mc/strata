@@ -16,7 +16,7 @@ export function shelf({json,pixels,a,d,names}) {
  json("data/minecraft/tags/worldgen/biome/has_structure/shipwreck_beached",{values:["strata:salt_marsh"]});
  const block="strata:coral_sand",model="strata:block/coral_sand";
  for(const tag of ["block/sand","item/sand","block/mineable/shovel"])
-   json("data/minecraft/tags/"+tag,{values:tag.endsWith("shovel")?["strata:riverbed",block]:[block]});
+   json("data/minecraft/tags/"+tag,{values:tag.endsWith("shovel")?["strata:riverbed","strata:peat","strata:floating_mat",block]:[block]});
  json(a+"blockstates/coral_sand",{variants:{"":{model}}});
  json(a+"models/block/coral_sand",{parent:"minecraft:block/cube_all",textures:{all:model}});
  json(a+"models/item/coral_sand",{parent:model});

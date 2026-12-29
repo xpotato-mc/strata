@@ -29,7 +29,7 @@ public final class FieldTests {
             var entity=type.create(w);
             boolean woods=k.habitat==FieldAnimal.Habitat.WOODS;
             h.assertTrue(entity!=null && entity.kind==k && SpawnEggItem.byId(type)==k.egg.get(),"registration "+k);
-            var target=woods?Biomes.FOREST:k==BLACK_TAILED_GULL?Biomes.BEACH:k==BROWN_DIPPER?Region.GORGE_BIOME:k==FIREFLY?Biomes.SWAMP:Biomes.RIVER;
+            var target=woods?Biomes.FOREST:k==MALLARD || k==RED_CROWNED_CRANE?Biomes.SWAMP:k==BLACK_TAILED_GULL?Biomes.BEACH:k==BROWN_DIPPER?Region.GORGE_BIOME:k==FIREFLY?Biomes.SWAMP:Biomes.RIVER;
             var choices=biomes.getHolderOrThrow(target).value().getMobSettings().getMobs(k.category()).unwrap();
             h.assertTrue(choices.stream().anyMatch(e->e.type==type),"spawn table "+k);
             h.assertTrue(biomes.getHolderOrThrow(Biomes.DESERT).value().getMobSettings().getMobs(k.category())
@@ -58,7 +58,7 @@ public final class FieldTests {
         h.assertTrue(FieldAnimal.habitat(GREAT_SPOTTED_WOODPECKER,w,p),"perch");
         w.setBlock(p.below(),Blocks.AIR.defaultBlockState(),2);
         generation(h);
-        h.assertTrue(total==10,"species count");
+        h.assertTrue(total==12,"species count");
         com.mojang.logging.LogUtils.getLogger().info("STRATA_FIELD_OK species={}",total);
         h.succeed();
     }
@@ -82,7 +82,7 @@ public final class FieldTests {
                 h.assertTrue(k.type.get().getCategory()==MobCategory.AMBIENT,"insect mob cap");
                 continue;
             }
-            var key=k.habitat==FieldAnimal.Habitat.WOODS?Biomes.FOREST:k==BLACK_TAILED_GULL?Biomes.BEACH:k==BROWN_DIPPER?Region.GORGE_BIOME:k==FIREFLY?Biomes.SWAMP:Biomes.RIVER;
+            var key=k.habitat==FieldAnimal.Habitat.WOODS?Biomes.FOREST:k==MALLARD || k==RED_CROWNED_CRANE?Biomes.SWAMP:k==BLACK_TAILED_GULL?Biomes.BEACH:k==BROWN_DIPPER?Region.GORGE_BIOME:k==FIREFLY?Biomes.SWAMP:Biomes.RIVER;
             var biome=biomes.getHolderOrThrow(key);
             var mobs=biome.value().getMobSettings();
             var list=mobs.getMobs(MobCategory.CREATURE);
@@ -100,7 +100,7 @@ public final class FieldTests {
             h.assertTrue(found,"worldgen placement "+k);
             if(found) matched++;
         }
-        h.assertTrue(matched==8,"non-ambient generation");
+        h.assertTrue(matched==10,"non-ambient generation");
         com.mojang.logging.LogUtils.getLogger().info("FIELD_PLACEMENT_OK matched={}",matched);
     }
 }

@@ -6,6 +6,8 @@ const species=[
  ["great_spotted_woodpecker","アカゲラ","Great Spotted Woodpecker",[...woods,"minecraft:old_growth_pine_taiga","minecraft:old_growth_spruce_taiga"],2,2,"22212a f3e3cb 191c24 d7342b 100e16 85817a f8f4e2 554d47"],
  ["japanese_tit","シジュウカラ","Japanese Tit",woods.filter(b=>b!=="strata:montane_forest"),3,3,"8b9748 ebdca5 212534 4c6475 111321 45404a f6f5df 384354"],
  ["ural_owl","フクロウ","Ural Owl",[...woods.filter(b=>b!=="minecraft:flower_forest"),"minecraft:dark_forest","minecraft:old_growth_spruce_taiga"],1,2,"81705d d3c7ac b8aa91 685446 16151c cca146 ede4c7 574333"],
+ ["mallard","マガモ","Mallard",["minecraft:swamp","minecraft:river","strata:upland_lake"],4,3,"827d74 83492d 205f49 455a78 151915 eeb84c f0ede3 da8427"],
+ ["red_crowned_crane","タンチョウ","Red-crowned Crane",["minecraft:swamp","strata:upland_lake"],1,2,"edede8 22252a f7f3ef 313238 17171b c2ae7e b12a29 394344"],
  ["black_tailed_gull","ウミネコ","Black-tailed Gull",["minecraft:beach","minecraft:stony_shore","strata:salt_marsh","strata:river_delta"],2,3,"e6ebed f7f4ee ebedea 657383 212332 f1ba40 ffffff d2a543"],
  ["brown_dipper","カワガラス","Brown Dipper",["strata:mist_gorge","strata:mountain_stream"],3,1,"50392e 684739 392d2a 332a29 141119 282524 74523c 605042"],
  ["common_kingfisher","カワセミ","Common Kingfisher",[...streams,...wet],2,1,"038ca7 f28a30 026486 1cb4ce 171822 34323c f8edcd e46129"],

@@ -84,21 +84,27 @@ public final class FieldRenderer extends MobRenderer<FieldAnimal,FieldRenderer.B
             sizes.clear();
         }
         private void bird(FieldAnimal.Species k) {
+            boolean crane=k==FieldAnimal.Species.RED_CROWNED_CRANE,duck=k==FieldAnimal.Species.MALLARD;
             boolean owl=k==FieldAnimal.Species.URAL_OWL,heron=k==FieldAnimal.Species.GREY_HERON;
             boolean fisher=k==FieldAnimal.Species.COMMON_KINGFISHER,pecker=k==FieldAnimal.Species.GREAT_SPOTTED_WOODPECKER;
-            float scale=k==FieldAnimal.Species.BLACK_TAILED_GULL?1.36f:heron?1.6f:owl?1.55f:k==FieldAnimal.Species.JAPANESE_TIT?.78f:1;
-            float y=heron?10:scale*4,hy=heron?18:y+scale*2.6f,hz=owl?-1.1f:-2.2f*scale;
-            float head=owl?6:3.6f*scale, beak=k==FieldAnimal.Species.BLACK_TAILED_GULL?2.8f:heron?7:fisher?3.4f:pecker?2.3f:1.2f;
+            float scale=crane?1.8f:duck?1.26f:k==FieldAnimal.Species.BLACK_TAILED_GULL?1.36f:heron?1.6f:owl?1.55f:k==FieldAnimal.Species.JAPANESE_TIT?.78f:1;
+            float y=crane?12:duck?3.8f:heron?10:scale*4,hy=crane?21:heron?18:y+scale*2.6f,hz=owl?-1.1f:-2.2f*scale;
+            float head=owl?6:3.6f*scale, beak=crane?5:duck?2.6f:k==FieldAnimal.Species.BLACK_TAILED_GULL?2.8f:heron?7:fisher?3.4f:pecker?2.3f:1.2f;
             cube("body",0,0,y,0,4*scale,4*scale,5*scale);
             cube("belly",1,0,y-.45f*scale,-1.6f*scale,3.5f*scale,3.4f*scale,2.3f*scale);
             cube("head",2,0,hy,hz,head,head,head);
-            cube("bill",5,0,hy-.5f,hz-(head+beak)*.5f,scale,.8f*scale,beak);
+            cube("bill",5,0,hy-.5f,hz-(head+beak)*.5f,duck?2.3f:scale,duck?.65f:.8f*scale,beak);
             cube("tail",3,0,y,3*scale,2.4f*scale,.8f*scale,(fisher || k==FieldAnimal.Species.BROWN_DIPPER?1.5f:3.5f)*scale);
             if(k==FieldAnimal.Species.BLACK_TAILED_GULL) cube("tailBand",4,0,y+.1f,4.1f*scale,3.4f,1.1f,1.2f);
+            if(crane) {
+                cube("neck",1,0,16.5f,hz,2.5f,9,2.5f);
+                cube("crown",6,0,hy+head*.48f,hz,4,.8f,3.6f);
+            }
+            if(duck) cube("collar",6,0,hy-head*.49f,hz,4.8f,.5f,4.8f);
             if(heron) cube("neck",1,0,14,-3,2.6f,8,2.8f);
             if(pecker) cube("cap",3,0,hy+head*.46f,hz+.7f,3,.65f,2);
             for(int s:new int[]{-1,1}) {
-                cube("cheek"+s,6,s*head*.33f,hy-.3f,hz-head*.36f,head*.4f,head*.55f,head*.34f);
+                cube("cheek"+s,crane?2:6,s*head*.33f,hy-.3f,hz-head*.36f,head*.4f,head*.55f,head*.34f);
                 cube("eye"+s,4,s*head*.30f,hy+.3f,hz-head*.54f,owl?1.3f:.7f,owl?1.3f:.7f,.4f);
                 cube("wing"+s,3,s*1.8f*scale,y+scale,.4f,6*scale,.7f*scale,4.5f*scale);
                 float leg=y-1.65f*scale;
@@ -112,7 +118,7 @@ public final class FieldRenderer extends MobRenderer<FieldAnimal,FieldRenderer.B
                     root.getChild("leg"+i+j).xRot=i*j*speed*Mth.sin(walk*.8f);
                 return;
             }
-            boolean fly=animal.flying() || !animal.onGround();
+            boolean fly=animal.flying() || (!animal.onGround() && !(kind==FieldAnimal.Species.MALLARD && animal.isInWater()));
             if(kind==FieldAnimal.Species.BROWN_DIPPER)
                 root.getChild("tail").xRot=fly?0:.38f+.16f*Mth.sin(age*.33f);
             lit=kind==FieldAnimal.Species.FIREFLY && kind.active(animal.level().getDayTime(),animal.level().isRainingAt(animal.blockPosition()))
@@ -122,7 +128,7 @@ public final class FieldRenderer extends MobRenderer<FieldAnimal,FieldRenderer.B
                 wing.zRot=s*(fly?.66f*Mth.sin(age*(kind.insect()?2.7f:.78f)):kind.insect()?.16f:1.48f);
                 wing.xScale=fly?sizesForWing():kind.insect()?1.2f:wing.zScale*.67f;
                 if(kind==FieldAnimal.Species.DRAGONFLY) root.getChild("wingBack"+s).zRot=-wing.zRot;
-                if(!kind.insect()) root.getChild("foot"+s).xRot=fly?1.18f:0;
+                if(!kind.insect()) root.getChild("foot"+s).xRot=fly?1.18f:kind==FieldAnimal.Species.RED_CROWNED_CRANE?s*.36f*speed*Mth.sin(walk):0;
             }
         }
         private float sizesForWing() {

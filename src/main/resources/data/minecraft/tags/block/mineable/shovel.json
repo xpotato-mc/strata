@@ -1,6 +1,8 @@
 {
   "values": [
     "strata:riverbed",
+    "strata:peat",
+    "strata:floating_mat",
     "strata:coral_sand"
   ]
 }

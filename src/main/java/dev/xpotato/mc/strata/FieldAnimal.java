@@ -32,6 +32,8 @@ final class FieldAnimal extends PathfinderMob {
         GREAT_SPOTTED_WOODPECKER(Habitat.WOODS,.41f,.58f,0x242430,0xd73b32),
         JAPANESE_TIT(Habitat.WOODS,.32f,.39f,0x849646,0xf2ebc5),
         URAL_OWL(Habitat.WOODS,.58f,.83f,0x77634e,0xe9dfc6),
+        MALLARD(Habitat.WATER_EDGE,.52f,.53f,0x205f49,0xeeb84c),
+        RED_CROWNED_CRANE(Habitat.WATER_EDGE,.71f,1.55f,0xedede8,0xb12a29),
         BLACK_TAILED_GULL(Habitat.WATER_EDGE,.52f,.60f,0xeeeeea,0xf6bf42),
         BROWN_DIPPER(Habitat.WATER_EDGE,.36f,.43f,0x50392e,0x74523c),
         COMMON_KINGFISHER(Habitat.WATER_EDGE,.36f,.43f,0x0087ac,0xf99030),
@@ -147,6 +149,8 @@ final class FieldAnimal extends PathfinderMob {
         }
         var soil=w.getBlockState(p.below());
         if(!soil.isFaceSturdy(w,p.below(),Direction.UP) && !soil.is(BlockTags.LEAVES)) return false;
+        if((k==Species.MALLARD || k==Species.RED_CROWNED_CRANE) && (soil.is(Strata.PEAT.get()) || soil.is(Strata.MAT.get())))
+            return waterEdge(w,p.below());
         if(k==Species.BROWN_DIPPER) return dipperBank(w,p.below());
         if(k.habitat==Habitat.WOODS)
             return soil.is(BlockTags.LOGS) || soil.is(BlockTags.LEAVES) || soil.is(BlockTags.DIRT);
@@ -238,7 +242,9 @@ final class FieldAnimal extends PathfinderMob {
                 if(alarm && kind.flies()) return pos.add(0,2,0);
                 if(water && kind.habitat==Habitat.WATER_EDGE) {
                     if(kind==Species.EURASIAN_OTTER) return pos.add(0,-.32,0);
-                    if(kind==Species.GREY_HERON || resting) continue;
+                    if(kind==Species.MALLARD && base.is(net.minecraft.world.level.block.Blocks.WATER)
+                            && base.getFluidState().isSource()) return pos.add(0,-.22,0);
+                    if(kind==Species.GREY_HERON || kind==Species.RED_CROWNED_CRANE || resting) continue;
                     return pos.add(0,(kind==Species.COMMON_KINGFISHER || kind==Species.BROWN_DIPPER)?.12:.6+random.nextDouble(),0);
                 }
                 if(water) continue;
@@ -256,7 +262,8 @@ final class FieldAnimal extends PathfinderMob {
         super.customServerAiStep();
         if(youngTicks>0 && --youngTicks==0) juvenile(0);
         if(isLeashed() || isPassenger()) { target=null; entityData.set(FLYING,false); return; }
-        if(isInWater() && (kind.flies() || getAirSupply()<100)) {
+        boolean afloat=kind==Species.MALLARD && isInWater() && !isUnderWater();
+        if(isInWater() && !afloat && (kind.flies() || getAirSupply()<100)) {
             target=null;
             entityData.set(FLYING,kind.flies());
             setDeltaMovement(getDeltaMovement().x,.18,getDeltaMovement().z);
@@ -306,6 +313,12 @@ final class FieldAnimal extends PathfinderMob {
                 rest=kind==Species.GREY_HERON?140:kind.insect()?12:40+random.nextInt(70);
             }
         }
+        if(afloat && target==null) {
+            entityData.set(FLYING,false);
+            var drift=getDeltaMovement().scale(.65);
+            setDeltaMovement(drift.x,Math.clamp((getFluidHeight(FluidTags.WATER)-.18)*.35+.02,-.04,.10),drift.z);
+            return;
+        }
         if(target==null) {
             if(flying()) {
                 if(onGround()) entityData.set(FLYING,false);
@@ -327,9 +340,15 @@ final class FieldAnimal extends PathfinderMob {
             }
             return;
         }
-        double speed=kind.insect()?.12:kind.flies()?.24:.16;
+        boolean paddle=afloat && Math.abs(diff.y)<.36 && !horizontalCollision;
+        boolean stride=kind==Species.RED_CROWNED_CRANE && onGround() && !horizontalCollision
+                && Math.abs(diff.y)<.35 && diff.lengthSqr()<16;
+        double speed=paddle?.09:stride?.10:kind.insect()?.12:kind.flies()?.24:.16;
         Vec3 move=diff.normalize().scale(speed);
-        if(kind.flies()) {
+        if(paddle || stride) {
+            entityData.set(FLYING,false);
+            move=new Vec3(move.x,paddle?Math.clamp(diff.y*.3+.02,-.04,.1):getDeltaMovement().y,move.z);
+        } else if(kind.flies()) {
             entityData.set(FLYING,true);
             if(onGround() || horizontalCollision) move=new Vec3(move.x,.28,move.z);
         } else if(!isInWater()) {
