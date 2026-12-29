@@ -17,16 +17,31 @@ final class MineTimbers {
     static final TagKey<Block> ORES=TagKey.create(Registries.BLOCK,ResourceLocation.parse("c:ores"));
     private static final ResourceLocation MINE=ResourceLocation.parse("minecraft:mineshaft");
 
-    static void decorate(WorldGenLevel w,ChunkAccess chunk,StructureManager manager,boolean drifts,boolean extended) {
+    private static final ResourceLocation MESA=ResourceLocation.parse("minecraft:mineshaft_mesa");
+
+    static void decorate(WorldGenLevel w,ChunkAccess chunk,StructureManager manager,boolean drifts,boolean extended,boolean regional) {
         if(chunk.getAllReferences().isEmpty()) return;
-        var mine=w.registryAccess().registryOrThrow(Registries.STRUCTURE).get(MINE);
-        if(mine==null || chunk.getReferencesForStructure(mine).isEmpty()) return;
+        var registry=w.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        var normal=registry.get(MINE);
+        var mesa=regional?registry.get(MESA):null;
         var pos=chunk.getPos();
-        for(var start:manager.startsForStructure(pos,s->s==mine)) for(var piece:start.getPieces()) {
-            var box=piece.getBoundingBox();
-            if(box.getYSpan()!=3 || Math.min(box.getXSpan(),box.getZSpan())!=3) continue;
-            if(inspect(w,box,pos.getMinBlockX(),pos.getMinBlockZ(),drifts,RiverNavigation.mineTimbers(),extended)) return;
+        for(var mine:chunk.getAllReferences().keySet()) {
+            if(mine!=normal && mine!=mesa) continue;
+            for(var start:manager.startsForStructure(pos,s->s==mine)) for(var piece:start.getPieces()) {
+                var box=piece.getBoundingBox();
+                if(box.getYSpan()!=3 || Math.min(box.getXSpan(),box.getZSpan())!=3) continue;
+                if(inspect(w,box,pos.getMinBlockX(),pos.getMinBlockZ(),drifts,RiverNavigation.mineTimbers(),
+                        extended,regional,mine==mesa)) return;
+            }
         }
+    }
+
+    static Block marker(Block ore,boolean mesa) {
+        var state=ore.defaultBlockState();
+        if(state.is(net.minecraft.tags.BlockTags.GOLD_ORES)) return Blocks.STRIPPED_BIRCH_LOG;
+        if(state.is(net.minecraft.tags.BlockTags.COPPER_ORES)) return Blocks.STRIPPED_ACACIA_LOG;
+        if(state.is(net.minecraft.tags.BlockTags.IRON_ORES)) return Blocks.STRIPPED_SPRUCE_LOG;
+        return mesa?Blocks.STRIPPED_OAK_LOG:Blocks.STRIPPED_DARK_OAK_LOG;
     }
 
     // Only mark an intact three-plank crossbeam. The search and write stay inside this chunk.
@@ -35,13 +50,17 @@ final class MineTimbers {
         return drift(w,door,dir,3);
     }
     static boolean drift(WorldGenLevel w,BlockPos door,Direction dir,int range) {
+        return expose(w,door,dir,range)!=null;
+    }
+    private static Block expose(WorldGenLevel w,BlockPos door,Direction dir,int range) {
         for(int distance=3;distance<=range;distance++) {
             var face=door.relative(dir,distance);
             if(!ForestFloor.sameChunk(door,face)) break;
-            if(!w.getBlockState(face).is(ORES)) continue;
-            return cut(w,door,dir,distance);
+            var ore=w.getBlockState(face);
+            if(!ore.is(ORES)) continue;
+            return cut(w,door,dir,distance)?ore.getBlock():null;
         }
-        return false;
+        return null;
     }
     private static boolean cut(WorldGenLevel w,BlockPos door,Direction dir,int distance) {
         var face=door.relative(dir,distance);
@@ -60,9 +79,12 @@ final class MineTimbers {
         return true;
     }
     static boolean mark(WorldGenLevel w,BoundingBox box,int x0,int z0) {
-        return inspect(w,box,x0,z0,false,true,false);
+        return inspect(w,box,x0,z0,false,true,false,false,false);
     }
-    private static boolean inspect(WorldGenLevel w,BoundingBox box,int x0,int z0,boolean drifts,boolean markers,boolean extended) {
+    static boolean inspect(WorldGenLevel w,BoundingBox box,int x0,int z0,boolean drifts,boolean markers,boolean extended,
+                           boolean regional,boolean mesa) {
+        Block planks=mesa?Blocks.DARK_OAK_PLANKS:Blocks.OAK_PLANKS;
+        Block fence=mesa?Blocks.DARK_OAK_FENCE:Blocks.OAK_FENCE;
         boolean alongZ=box.getXSpan()==3;
         Direction across=alongZ?Direction.EAST:Direction.SOUTH;
         int mid=alongZ?box.minX()+1:box.minZ()+1;
@@ -73,27 +95,32 @@ final class MineTimbers {
         int last=Math.min(base+15,alongZ?box.maxZ():box.maxX());
         for(int i=first;i<=last;i++) {
             var beam=new BlockPos(alongZ?mid:i,box.maxY(),alongZ?i:mid);
-            if(!w.getBlockState(beam).is(Blocks.OAK_PLANKS)) continue;
+            if(!w.getBlockState(beam).is(planks)) continue;
             var left=beam.relative(across,-1);
             var right=beam.relative(across);
-            if(!w.getBlockState(left).is(Blocks.OAK_PLANKS) || !w.getBlockState(right).is(Blocks.OAK_PLANKS)
-                    || !w.getBlockState(left.below()).is(Blocks.OAK_FENCE)
-                    || !w.getBlockState(right.below()).is(Blocks.OAK_FENCE)) continue;
+            if(!w.getBlockState(left).is(planks) || !w.getBlockState(right).is(planks)
+                    || !w.getBlockState(left.below()).is(fence)
+                    || !w.getBlockState(right.below()).is(fence)) continue;
             if(drifts && i>first && i<last) {
                 for(int side:new int[]{-1,1}) {
                     var direction=side<0?across.getOpposite():across;
                     var doorway=beam.below(2).relative(direction,1).relative(across.getClockWise());
-                    if(drift(w,doorway,direction,extended?6:3)) {
-                        if(markers) w.setBlock(beam,Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState()
-                                .setValue(RotatedPillarBlock.AXIS,across.getAxis()),2);
+                    var ore=expose(w,doorway,direction,extended?6:3);
+                    if(ore!=null) {
+                        if(markers) {
+                            var cap=regional?marker(ore,mesa):Blocks.STRIPPED_DARK_OAK_LOG;
+                            w.setBlock(beam,cap.defaultBlockState().setValue(RotatedPillarBlock.AXIS,across.getAxis()),2);
+                        }
                         return true;
                     }
                 }
             }
             if(!markers) continue;
             for(int side=-1;side<=1;side+=2) for(int r=2;r<=3;r++) for(int h=0;h<=2;h++) {
-                if(!w.getBlockState(beam.relative(across,side*r).below(h)).is(ORES)) continue;
-                return w.setBlock(beam,Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState()
+                var face=w.getBlockState(beam.relative(across,side*r).below(h));
+                if(!face.is(ORES)) continue;
+                var cap=regional?marker(face.getBlock(),mesa):Blocks.STRIPPED_DARK_OAK_LOG;
+                return w.setBlock(beam,cap.defaultBlockState()
                         .setValue(RotatedPillarBlock.AXIS,across.getAxis()),2);
             }
         }

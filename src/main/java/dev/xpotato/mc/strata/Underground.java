@@ -47,7 +47,7 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
         }
         return true;
     }
-    private static BlockState rail(Direction dir) {
+    static BlockState rail(Direction dir) {
         return Blocks.RAIL.defaultBlockState().setValue(
                     net.minecraft.world.level.block.RailBlock.SHAPE,dir.getAxis()==Direction.Axis.X?
                     net.minecraft.world.level.block.state.properties.RailShape.EAST_WEST:

@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,24).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,25).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -166,6 +166,8 @@ final class Continents extends NoiseBasedChunkGenerator {
         // In particular, no later spring or waterfall gallery can breach its checked shell.
         if(layout>=19 && cavern(chunk,w.getSeed(),RiverNavigation.caverns(),RiverNavigation.groundwater(),RiverNavigation.SPRINGS.get())!=null)
             return;
+        if(layout>=25 && getBiomeSource() instanceof TropicalShelf underground && underground.caves.isPresent()
+                && Workings.generate(chunk,w.getSeed(),underground.caves.get(),RiverNavigation.WORKINGS.get(),RiverNavigation.RUINS.get())!=null) return;
         if(layout>=24 && RiverNavigation.caverns() && getBiomeSource() instanceof TropicalShelf shelf && shelf.caves.isPresent())
             CaveFeatures.decorate(chunk,w.getSeed(),shelf.caves.get());
         if(layout>=18) groundwater(chunk,w.getLevel().getChunkSource().randomState(),RiverNavigation.groundwater());
@@ -175,7 +177,7 @@ final class Continents extends NoiseBasedChunkGenerator {
             Prospect.expose(w,chunk.getPos());
         if(layout<9 || chunk.getAllReferences().isEmpty()) return;
         boolean drifts=layout>=10 && RiverNavigation.PROSPECTS.get();
-        if(drifts || RiverNavigation.mineTimbers()) MineTimbers.decorate(w,chunk,structures,drifts,layout>=13);
+        if(drifts || RiverNavigation.mineTimbers()) MineTimbers.decorate(w,chunk,structures,drifts,layout>=13,layout>=25);
         if(layout>=10 && RiverNavigation.LOCAL_WOOD.get()) VillageWood.decorate(w,chunk,structures,layout>=11);
     }
 
