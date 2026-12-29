@@ -67,7 +67,10 @@ final class GalleryTests {
                     h.assertTrue(!site.place(area) && area.writes==0,"partial excavation "+b);
                 }
                 last.setBlockState(obstacle,Blocks.STONE.defaultBlockState(),false);
-                h.assertTrue(site.place(area),"gallery "+dir);
+                var pillar=site.at(0,3,-8);
+                area.chunks.get(new ChunkPos(pillar)).setBlockState(pillar,Blocks.IRON_ORE.defaultBlockState(),false);
+                h.assertTrue(site.place(area) && area.read(pillar).is(Blocks.IRON_ORE)
+                        && area.read(pillar.below()).is(Blocks.STONE),"preserve ore pillar "+dir);
                 verify(h,site,area);
                 if(previous!=null) for(int t=-21;t<=21;t++) for(int s=-7;s<=7;s++) for(int y=-16;y<=10;y++) {
                     var p=site.at(t,s,y);
@@ -125,9 +128,9 @@ final class GalleryTests {
             attempts++;
             world.getChunk(x,z);
             com.mojang.logging.LogUtils.getLogger().info("KARST_PROBE {} {} {}",x,z,world.getBlockState(site.origin().below(11)));
-            if(!world.getBlockState(site.origin().below(11)).is(Blocks.WATER)) continue;
-            for(var d:Direction.Plane.HORIZONTAL) {
-                var trial=new KarstGallery(site.origin(),d,site.bend());
+            for(int shift:new int[]{0,3,-3}) for(var d:Direction.Plane.HORIZONTAL) {
+                var trial=new KarstGallery(site.origin().above(shift),d,site.bend());
+                if(!world.getBlockState(trial.origin().below(11)).is(Blocks.WATER)) continue;
                 var outlet=trial.at(17,trial.meander(17),-11);
                 if(!world.getBlockState(outlet).is(Blocks.WATER) || !world.canSeeSky(outlet.above())) continue;
                 var area=new Area();

@@ -25,7 +25,7 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
         if(!owner(seed,pos.x,pos.z)) return null;
         var p=pos.getMiddleBlockPosition(0);
         int y=center.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,p.getX(),p.getZ());
-        if(y<74 || y>192 || y-19<center.getMinBuildHeight() || y+7>=center.getMaxBuildHeight()) return null;
+        if(y<74 || y>192 || y-22<center.getMinBuildHeight() || y+11>=center.getMaxBuildHeight()) return null;
         if(!center.getBlockState(p.atY(y-5)).is(Geology.KARST.block.get())
                 || !center.getBlockState(p.atY(y-6)).is(Geology.KARST.block.get())) return null;
         long hash=Cavern.sample(seed,pos.x,pos.z);
@@ -49,10 +49,12 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
     }
 
     KarstGallery tryDirections(Access area) {
-        Direction d=axis;
-        for(int i=0;i<4;i++,d=d.getClockWise()) {
-            var trial=new KarstGallery(origin,d,bend);
-            if(trial.place(area)) return trial;
+        for(int shift:new int[]{0,3,-3}) {
+            Direction d=axis;
+            for(int i=0;i<4;i++,d=d.getClockWise()) {
+                var trial=new KarstGallery(origin.above(shift),d,bend);
+                if(trial.place(area)) return trial;
+            }
         }
         return null;
     }
@@ -99,6 +101,8 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
                     || !chunk.getAllReferences().isEmpty() || chunk.getAllStarts().values().stream().anyMatch(start->start.isValid())) return skip("chunk "+i);
             parts[i]=chunk;
         }
+        // Retain mineral inclusions outside the navigation corridor as solid pillars.
+        boolean[] pillar=new boolean[41*13];
         for(int t=-20;t<=20;t++) {
             var p=at(t,0,0);
             var chunk=part(parts,p);
@@ -111,7 +115,12 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
                 for(int h=base;h<=cap;h++) {
                     var q=col.above(h);
                     var block=chunk.getBlockState(q);
-                    if(!Underground.host(block) && !(cap>0 && h>=surface-5 && ((block.isAir() && h>surface) || block.is(Blocks.GRASS_BLOCK)
+                    if(block.is(MineTimbers.ORES)) {
+                        if(s==meander(t) || t> -20 && s==meander(t-1) || cap>0) return skip("ore in channel");
+                        pillar[(t+20)*13+s+6]=true;
+                        continue;
+                    }
+                    if(!block.is(Blocks.DIRT) && !block.is(Blocks.GRAVEL) && !Underground.host(block) && !(cap>0 && h>=surface-5 && ((block.isAir() && h>surface) || block.is(Blocks.GRASS_BLOCK)
                             || block.is(Blocks.DIRT) || block.is(Blocks.SHORT_GRASS) || block.is(Blocks.SNOW) || block.is(Blocks.SNOW_BLOCK)))) return skip("obstacle "+block+" h="+h);
                     if(h==base) continue;
                     if((block.is(Blocks.GRANITE) && chunk.getBlockState(q.below()).is(Blocks.ANDESITE))
@@ -124,12 +133,13 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
                         var adj=q.relative(d);
                         var b=part(parts,adj).getBlockState(adj);
                         if(!b.getFluidState().isEmpty() || h<=-11 && !b.blocksMotion()
-                                || b.getBlock() instanceof FallingBlock) return skip("side "+b);
+                                || b.getBlock() instanceof FallingBlock && !part(parts,adj).getBlockState(adj.below()).blocksMotion()) return skip("side "+b);
                     }
                 }
             }
         }
         for(int t=-20;t<=20;t++) for(int s=-halfWidth(t);s<=halfWidth(t);s++) {
+            if(pillar[(t+20)*13+s+6]) continue;
             int base=floor(t,s),cap=roof(t,s);
             var col=at(t,s,0);
             boolean spire=cap<0 && base==-11 && cap-base>=6 && (t*7+s*3)%5==0;
