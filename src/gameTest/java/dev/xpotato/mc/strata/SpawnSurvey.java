@@ -56,6 +56,7 @@ public final class SpawnSurvey {
         var survey=new SpawnSurvey();
         if(biome.equals("jungle")) jungle(w);
         survey.target=biome.equals("forest") || biome.equals("jungle")?SpawnSettings.WOODLAND:GrasslandAnimal.CATEGORY;
+        if(biome.equals("snowy_plains") || biome.equals("meadow")) survey.target=SpawnSettings.ALPINE;
         if(biome.equals("dripstone_caves")) {
             cave(w);
             survey.observer=player;

@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        biome: [plains, forest, savanna, jungle, dripstone_caves]
+        biome: [snowy_plains, meadow, plains, forest, savanna, jungle, dripstone_caves]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

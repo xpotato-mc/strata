@@ -56,7 +56,7 @@ public final class SpawnSettings {
         predators=b.defineInRange("predatorLimit",2,0,64);
         radius=b.defineInRange("horizontalRadius",48,1,96);
         vertical=b.defineInRange("verticalRadius",16,1,64);
-        b.pop().comment("Local forest megafauna limits within the shared woodland budget.").push("largeAnimals");
+        b.pop().comment("Nearby limits for woodland and cold-region animals, counted separately per region.").push("largeAnimals");
         largeLimit=b.defineInRange("localLimit",2,0,64);
         largePredators=b.defineInRange("predatorLimit",1,0,64);
         largeRadius=b.defineInRange("horizontalRadius",48,1,96);

@@ -19,22 +19,68 @@ import static dev.xpotato.mc.strata.LargeAnimal.Species.*;
 @PrefixGameTestTemplate(false)
 public final class LargeAnimalTests {
     @GameTest(templateNamespace="strata",template="channel")
+    public static void coldFauna(GameTestHelper h) {
+        var w=h.getLevel();
+        var reg=w.registryAccess().registryOrThrow(Registries.BIOME);
+        var p=h.absolutePos(new BlockPos(5,49,4));
+        for(var k:List.of(MUSK_OX,ARCTIC_FOX,CHAMOIS,SNOW_LEOPARD)) {
+            var biome=switch(k) {
+                case MUSK_OX,ARCTIC_FOX -> Biomes.SNOWY_PLAINS;
+                case CHAMOIS -> Biomes.MEADOW;
+                default -> Biomes.JAGGED_PEAKS;
+            };
+            h.assertTrue(reg.getHolderOrThrow(biome).value().getMobSettings().getMobs(SpawnSettings.ALPINE)
+                    .unwrap().stream().anyMatch(row->row.type==k.type.get()),"alpine "+k);
+            h.assertTrue(!LargeAnimal.substrate(k,Blocks.POWDER_SNOW.defaultBlockState())
+                    && LargeAnimal.substrate(k,Blocks.SNOW_BLOCK.defaultBlockState()),"snow "+k);
+        }
+        var fox=ARCTIC_FOX.type.get().create(w);
+        var cat=SNOW_LEOPARD.type.get().create(w);
+        var goat=AlpineAnimal.Species.ALPINE_IBEX.type.get().create(w);
+        var pika=AlpineAnimal.Species.PIKA.type.get().create(w);
+        h.assertTrue(!LargeAnimal.room(SNOW_LEOPARD,List.of(fox)) && LargeAnimal.room(CHAMOIS,List.of(fox))
+                && !LargeAnimal.room(MUSK_OX,List.of(fox,cat)) && LargeAnimal.room(MOOSE,List.of(fox,cat)),"limits");
+        for(var mob:List.of(fox,cat,goat,pika)) {
+            mob.moveTo(p,0,0);
+            mob.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.NATURAL,null);
+        }
+        boolean hunt=RiverNavigation.COLD_HUNT.get();
+        boolean forage=RiverNavigation.COLD_FOOD.get();
+        boolean regional=RiverNavigation.REGIONAL_HUNT.get();
+        try {
+            RiverNavigation.COLD_HUNT.set(true);
+            RiverNavigation.COLD_FOOD.set(true);
+            RiverNavigation.REGIONAL_HUNT.set(true);
+            h.assertTrue(cat.canHunt(goat) && fox.canHunt(pika) && !fox.canHunt(goat) && !cat.canHunt(pika),"cold diet");
+            goat.setCustomName(Component.literal("safe"));
+            h.assertTrue(!cat.canHunt(goat),"protected ibex");
+            RiverNavigation.COLD_HUNT.set(false);
+            h.assertTrue(!fox.canHunt(pika),"switch");
+        } finally {
+            RiverNavigation.COLD_HUNT.set(hunt);
+            RiverNavigation.COLD_FOOD.set(forage);
+            RiverNavigation.REGIONAL_HUNT.set(regional);
+        }
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace="strata",template="channel")
     public static void woodland(GameTestHelper h) {
         var w=h.getLevel();
         var reg=w.registryAccess().registryOrThrow(Registries.BIOME);
         var p=h.absolutePos(new BlockPos(5,49,4));
         for(var k:LargeAnimal.Species.values()) {
             var type=k.type.get();
-            h.assertTrue(type.getCategory()==SpawnSettings.WOODLAND && SpawnEggItem.byId(type)==k.egg.get(),"registration "+k);
+            h.assertTrue(type.getCategory()==k.category() && SpawnEggItem.byId(type)==k.egg.get(),"registration "+k);
             var body=new LargeModel(k);
             h.assertTrue(body.legs.size()==4 && !body.head.isEmpty() && !body.body.isEmpty(),"model "+k);
             for(var group:List.of(body.body,body.head,body.legs)) for(var box:group)
                 h.assertTrue(box.w()>0 && box.h()>0 && box.d()>0 && box.y()>=box.h()/2
                         && box.y()+box.h()/2<=k.height*16+.01f && box.color()>=0 && box.color()<5,"geometry "+box);
             for(var b:List.of(Biomes.FOREST,Biomes.TAIGA,Biomes.PLAINS,Region.MONTANE,Region.WOODS,Biomes.JUNGLE)) {
-                boolean expected=b==Biomes.FOREST || b==Region.WOODS?k==EUROPEAN_BISON || k==LEOPARD:
+                boolean expected=k.cold()?b==Region.MONTANE && (k==CHAMOIS || k==SNOW_LEOPARD):b==Biomes.FOREST || b==Region.WOODS?k==EUROPEAN_BISON || k==LEOPARD:
                         b==Biomes.TAIGA || b==Region.MONTANE?k==BROWN_BEAR || k==MOOSE:b==Biomes.JUNGLE && k==LEOPARD;
-                var rows=reg.getHolderOrThrow(b).value().getMobSettings().getMobs(SpawnSettings.WOODLAND).unwrap();
+                var rows=reg.getHolderOrThrow(b).value().getMobSettings().getMobs(k.category()).unwrap();
                 h.assertTrue(rows.stream().anyMatch(s->s.type==type)==expected,"biome "+k+" "+b);
             }
         }
@@ -92,7 +138,7 @@ public final class LargeAnimalTests {
             w.setBlock(p.east(),original,2);
             w.setBlock(p.east().below(),base,2);
         }
-        System.out.println("STRATA_LARGE_OK species=4 woodland="+SpawnSettings.WOODLAND.getMaxInstancesPerChunk());
+        System.out.println("STRATA_LARGE_OK species="+LargeAnimal.Species.values().length+" woodland="+SpawnSettings.WOODLAND.getMaxInstancesPerChunk());
         h.succeed();
     }
 }

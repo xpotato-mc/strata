@@ -1,6 +1,10 @@
 const plains=["minecraft:plains","minecraft:sunflower_plains","minecraft:meadow"];
 const savanna=["minecraft:savanna","minecraft:savanna_plateau","minecraft:windswept_savanna"];
 const species=[
+ ["musk_ox","ジャコウウシ","Musk Ox",["minecraft:snowy_plains","minecraft:snowy_slopes","minecraft:grove"],2,2,"554336 312824 977256 e0c597 19191c"],
+ ["arctic_fox","ホッキョクギツネ","Arctic Fox",["minecraft:snowy_plains","minecraft:snowy_taiga","minecraft:grove","minecraft:snowy_slopes","minecraft:jagged_peaks"],1,1,"e7ebed a6b5c6 fffff7 cad6dd 25303c"],
+ ["chamois","シャモア","Chamois",["minecraft:meadow","minecraft:windswept_hills","minecraft:stony_peaks","strata:montane_forest"],2,2,"a67b4f 47352a ebdcb5 704e38 231e19"],
+ ["snow_leopard","ユキヒョウ","Snow Leopard",["minecraft:jagged_peaks","minecraft:stony_peaks","minecraft:windswept_hills","strata:montane_forest"],1,1,"bcb8ae 787773 f4efe2 dad6cb 403c3c"],
  ["brown_bear","ヒグマ","Brown Bear",["minecraft:taiga","minecraft:old_growth_spruce_taiga","minecraft:old_growth_pine_taiga","strata:montane_forest"],1,1,"73503b 543529 b58b60 956746 241d1a"],
  ["moose","ヘラジカ","Moose",["minecraft:taiga","minecraft:old_growth_spruce_taiga","minecraft:swamp","strata:montane_forest"],2,1,"624438 412c26 b5a28b e3bf83 251d1c"],
  ["european_bison","ヨーロッパバイソン","European Bison",["minecraft:forest","minecraft:birch_forest","strata:autumn_woods"],2,2,"80583b 493028 65412e e1cd9b 231917"],

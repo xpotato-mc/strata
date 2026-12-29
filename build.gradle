@@ -3,13 +3,13 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.151'
 }
 group = 'dev.xpotato.mc'
-version = '0.49.0-dev'
+version = '0.50.0-dev'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 base.archivesName = 'strata-neoforge-1.21.1'
 def surveyBiome = providers.environmentVariable('STRATA_SPAWN_SURVEY').orNull
 def spawnSurvey = surveyBiome != null
-if (spawnSurvey && !(surveyBiome in ['plains','forest','savanna','jungle','dripstone_caves'])) {
-    throw new GradleException('STRATA_SPAWN_SURVEY must be plains, forest, savanna, jungle or dripstone_caves')
+if (spawnSurvey && !(surveyBiome in ['plains','forest','snowy_plains','meadow','savanna','jungle','dripstone_caves'])) {
+    throw new GradleException('STRATA_SPAWN_SURVEY must be snowy_plains, meadow, plains, forest, savanna, jungle or dripstone_caves')
 }
 sourceSets {
     atlas {}

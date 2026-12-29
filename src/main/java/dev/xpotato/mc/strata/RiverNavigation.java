@@ -65,6 +65,9 @@ final class RiverNavigation {
     static final ModConfigSpec.BooleanValue GRASSLAND=CONFIG.comment("Allow natural spawning in the dedicated grassland category.").define("spawnGrasslandLife",true);
     static final ModConfigSpec.BooleanValue LARGE=CONFIG.comment("Allow large woodland animals to spawn naturally.").define("spawnLargeWoodlandAnimals",true);
     static final ModConfigSpec.BooleanValue LEOPARD_HUNT=CONFIG.comment("Allow wild leopards to hunt unprotected wild Strata sika deer.").define("leopardPredation",true);
+    static final ModConfigSpec.BooleanValue COLD=CONFIG.comment("Allow musk ox, arctic fox, chamois and snow leopard spawns in the alpine budget.").define("spawnColdFauna",true);
+    static final ModConfigSpec.BooleanValue COLD_FOOD=CONFIG.comment("Allow alpine grazers to feed and predators to track prey.").define("alpineForaging",true);
+    static final ModConfigSpec.BooleanValue COLD_HUNT=CONFIG.comment("Allow wild arctic foxes to hunt pikas and snow leopards to hunt ibex.").define("alpinePredation",true);
     static final ModConfigSpec.BooleanValue ALPINE=CONFIG.comment("Allow eagle, ibex, pika and reindeer natural spawns.").define("spawnAlpineLife",true);
     static final ModConfigSpec.BooleanValue CAVE_LIFE=CONFIG.comment("Allow Strata cave fauna including crickets and salamanders.").define("spawnCaveLife",true);
     static final ModConfigSpec.BooleanValue CAVE_GROWTH=CONFIG.comment("Grow moss and fungi in new wet limestone caverns.").define("generateCaveGrowth",true);
