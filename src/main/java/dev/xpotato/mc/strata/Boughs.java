@@ -39,7 +39,9 @@ public final class Boughs {
 
     public static void decorate(WorldGenRegion world,BlockPos base,BiConsumer<BlockPos,BlockState> logs,
             FoliagePlacer.FoliageSetter leaves) {
-        if(world.getLevel().dimension()!=Level.OVERWORLD && !(world.getLevel().getChunkSource().getGenerator() instanceof Continents)) return;
+        var generator=world.getLevel().getChunkSource().getGenerator();
+        if(world.getLevel().dimension()!=Level.OVERWORLD && !(generator instanceof Continents)) return;
+        if(!world.getCenter().equals(new net.minecraft.world.level.ChunkPos(base))) return;
         var log=world.getBlockState(base).getBlock();
         var leaf=foliage(log);
         if(leaf==null) return;
@@ -48,6 +50,10 @@ public final class Boughs {
         long hash=Mth.getSeed(base)^world.getSeed();
         hash=(hash^(hash>>>27))*0x94d049bb133111ebL;
         if(((hash>>>16)&7)>=4) return;
+        // A gallery owns four chunks including its open shaft. Keep those crowns
+        // vanilla so additional leaves never overhang the protected skylight.
+        if(generator instanceof Continents g && g.layout>=20 && RiverNavigation.caverns()
+                && RiverNavigation.groundwater() && KarstGallery.occupied(world)) return;
         if(matchesCrown(world,base,log,leaf,leaves))
             grow(world,base,log,leaf,logs,leaves,hash,RiverNavigation.NESTS.get());
     }
