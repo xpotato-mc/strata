@@ -13,12 +13,13 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("strata")
 @PrefixGameTestTemplate(false)
 public final class VentTests {
-    @GameTest(templateNamespace="strata",template="channel")
+    @GameTest(templateNamespace="strata",template="vent")
     public static void contact(GameTestHelper h) {
         var w=h.getLevel();
-        var p=h.absolutePos(new BlockPos(6,0,6)).atY(14);
+        var p=h.absolutePos(new BlockPos(4,18,4));
         var states=BlockPos.betweenClosedStream(p.below(7),p.above(4)).map(w::getBlockState).toList();
         int core=0;
+        h.assertTrue(p.getY()>=-47 && p.getY()<=23,"test bed height "+p);
         try {
             w.setBlock(p.below(),Blocks.STONE.defaultBlockState(),2);
             w.setBlock(p.below(3),Blocks.TUFF.defaultBlockState(),2);
@@ -48,7 +49,8 @@ public final class VentTests {
             }
             w.setBlock(p.below(4),Blocks.STONE.defaultBlockState(),2);
             h.assertTrue(SmokerVent.sample(w,p)==SmokerVent.Activity.DORMANT,"missing contact");
-            h.assertTrue(Strata.SMOKER.get().defaultBlockState().is(BlockTags.MINEABLE_WITH_PICKAXE),"pickaxe");
+            h.assertTrue(Strata.SMOKER.get().defaultBlockState().is(BlockTags.MINEABLE_WITH_PICKAXE)
+                    && Strata.THERMAL.get().defaultBlockState().is(BlockTags.MINEABLE_WITH_PICKAXE),"pickaxe");
         } finally {
             for(int i=0;i<states.size();i++) w.setBlock(p.above(i-7),states.get(i),2);
         }
