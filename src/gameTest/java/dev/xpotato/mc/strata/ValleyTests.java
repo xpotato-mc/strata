@@ -111,8 +111,23 @@ final class ValleyTests {
             }
             var lake=new BlockPos(h.a(216,0),h.level(216,62),h.b(216,0));
             test.assertTrue(world.getFluidState(lake.below(12)).isSource(),"deep lake "+lake);
-            com.mojang.logging.LogUtils.getLogger().info("VALLEY_LIVE seed={} lake={} coastalLip={} flowBlocks={}",
-                    world.getSeed(),lake,new BlockPos(h.a(60,0),h.level(60,62),h.b(60,0)),blocks);
+            int banks=0;
+            var state=world.getChunkSource().randomState();
+            var g=(Continents)world.getChunkSource().getGenerator();
+            for(int u=170;u<=279;u++) for(int v=-40;v<=40;v++) {
+                var s=profile(g,state,h,u,v);
+                if(s.kind()!=Kind.LAKE) continue;
+                for(var dir:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                    int du=dir.getStepX(),dv=dir.getStepZ();
+                    if(profile(g,state,h,u+du,v+dv).wet()) continue;
+                    var at=new BlockPos(h.a(u+du,v+dv),s.water(),h.b(u+du,v+dv));
+                    test.assertTrue(world.getBlockState(at).blocksMotion(),"open shore "+at);
+                    banks++;
+                }
+            }
+            test.assertTrue(banks>200,"lake perimeter "+banks);
+            com.mojang.logging.LogUtils.getLogger().info("VALLEY_LIVE seed={} lake={} coastalLip={} flowBlocks={} banks={}",
+                    world.getSeed(),lake,new BlockPos(h.a(60,0),h.level(60,62),h.b(60,0)),blocks,banks);
             return;
         }
         test.assertTrue(false,"missing live site");

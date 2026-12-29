@@ -32,11 +32,23 @@ record HangingValley(int x,int z,int dx,int dz,int drop,int step,int bend) {
             var p=network(single(sampler,a(u,0),b(u,0)));
             if(p.coast()>-.22 && Math.abs(p.valley())<.08) return false;
         }
+        // Reuse the 5x5 climate lattice along one chunk row. The protected
+        // strip is narrower than eight chunks. Never request a world chunk.
+        Landform[] row=new Landform[8];
+        int previous=Integer.MIN_VALUE;
         for(int u=48;u<=282;u++) {
+            int line=(dx==0?b(u,0):a(u,0))>>4;
+            if(line!=previous) {
+                java.util.Arrays.fill(row,null);
+                previous=line;
+            }
             int w=(int)Math.ceil(radius(u))+4;
             int mid=(int)Math.round(centre(u));
             for(int v=mid-w;v<=mid+w;v++) {
-                var p=network(single(sampler,a(u,v),b(u,v)));
+                int ax=a(u,v),bz=b(u,v);
+                int slot=((dx==0?ax:bz)>>4)&7;
+                if(row[slot]==null) row[slot]=new Landform(sampler,ax&~15,bz&~15,3);
+                var p=row[slot].at(ax&15,bz&15);
                 if(p.coast()>-.22 && Math.abs(p.valley())<.20) {
                     var s=shape(p,75,62,true,true);
                     if(s.channel() || s.kind()==Kind.BANK) return false;
