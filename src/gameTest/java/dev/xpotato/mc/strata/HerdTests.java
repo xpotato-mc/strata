@@ -70,7 +70,7 @@ public final class HerdTests {
         h.assertTrue(!herd.get(0).wild() && follower.elect(herd)==herd.get(2),"succession");
         h.assertTrue(LION.hunts(ZEBRA) && !CHEETAH.hunts(ZEBRA) && !LION.hunts(AFRICAN_ELEPHANT),"diet");
         for(var a:herd.subList(2,4)) a.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.SPAWN_EGG,null);
-        h.assertTrue(!follower.wild() && follower.elect(herd)==herd.get(2),"egg group");
+        h.assertTrue(!follower.wild() && follower.elect(herd.subList(2,4))==herd.get(2) && follower.elect(herd)==herd.get(0),"protected group");
         var old=w.getBlockState(p.above());
         try {
             w.setBlock(p.above(),Blocks.GRASS_BLOCK.defaultBlockState(),2);
