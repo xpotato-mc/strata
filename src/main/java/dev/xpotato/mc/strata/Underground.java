@@ -149,10 +149,17 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
         }
     }
     static boolean chimney(WorldGenLevel w,BlockPos p) {
-        if(!host(w.getBlockState(p.below())) && !w.getBlockState(p.below()).is(Blocks.GRAVEL)) return false;
-        for(int i=0;i<5;i++) if(!w.getBlockState(p.above(i)).is(Blocks.WATER)) return false;
+        return chimney(w,p,SmokerVent.SULFIDES);
+    }
+    static boolean chimney(WorldGenLevel w,BlockPos p,net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> sulfides) {
+        if(!SmokerVent.clear(w,p)) return false;
+        var cap=switch(SmokerVent.sample(w,p,sulfides)) {
+            case DORMANT -> Blocks.BLACKSTONE;
+            case THERMAL -> Strata.THERMAL.get();
+            case SULFIDE -> Strata.SMOKER.get();
+        };
         for(int i=0;i<3;i++) w.setBlock(p.above(i),Blocks.BASALT.defaultBlockState(),2);
-        w.setBlock(p.above(3),Blocks.BLACKSTONE.defaultBlockState(),2);
+        w.setBlock(p.above(3),cap.defaultBlockState(),2);
         return true;
     }
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
@@ -162,13 +169,16 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
         var p=ctx.origin();
         int x=(p.getX()&~15)+8,z=(p.getZ()&~15)+8;
         int floor=w.getHeight(Heightmap.Types.OCEAN_FLOOR,x,z);
-        if(floor<22) {
+        if(floor<=23) {
             var bed=new BlockPos(x,floor,z);
             if(!w.getBiome(bed).is(Region.VENT)) return false;
+            bed=SmokerVent.select(w,bed);
             boolean made=chimney(w,bed);
             for(Direction d:Direction.Plane.HORIZONTAL) {
                 var q=bed.relative(d,2);
-                if(ctx.random().nextBoolean()) made|=chimney(w,q.atY(w.getHeight(Heightmap.Types.OCEAN_FLOOR,q.getX(),q.getZ())));
+                if(!ctx.random().nextBoolean()) continue;
+                q=q.atY(w.getHeight(Heightmap.Types.OCEAN_FLOOR,q.getX(),q.getZ()));
+                if(q.getY()>=-47 && q.getY()<=23 && w.getBiome(q).is(Region.VENT)) made|=chimney(w,q);
             }
             return made;
         }

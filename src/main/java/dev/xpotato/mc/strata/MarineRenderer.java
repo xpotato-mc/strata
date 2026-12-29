@@ -255,7 +255,11 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
                 var part=moving[i];
                 float wave=Mth.sin(age*.3f+i*1.4f);
                 if(animal.kind==MarineLife.Species.RED_STINGRAY || animal.kind==MarineLife.Species.HAWKSBILL) {
-                    part.zRot=(i==0?-1:1)*Mth.sin(age*.16f)*(animal.kind==MarineLife.Species.RED_STINGRAY?.18f:.55f);
+                    float sign=i==0?-1:1;
+                    float angle=Mth.sin(age*.16f)*(animal.kind==MarineLife.Species.RED_STINGRAY?.18f:.55f);
+                    part.zRot=sign*angle;
+                    part.x=sign*(2.5f+2.5f*Mth.cos(angle));
+                    part.y=24-(animal.kind==MarineLife.Species.RED_STINGRAY?1.4f:2.5f)+2.5f*Mth.sin(angle);
                     continue;
                 }
                 if(animal.kind==MarineLife.Species.MOON_JELLY) {

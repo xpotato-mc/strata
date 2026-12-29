@@ -109,7 +109,7 @@ final class MarineLife {
     private static void attributes(EntityAttributeCreationEvent e) {
         Waters.prepare();
         for(var k:Species.values()) e.put(k.type.get(),Mob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH,k.width>.6f?8:3)
+                .add(Attributes.MAX_HEALTH,k==Species.BLUE_SHARK?20:k.width>.6f?8:3)
                 .add(Attributes.MOVEMENT_SPEED,k==Species.MOON_JELLY?.075:k.bottom?.14:.42).build());
     }
     private static void placements(RegisterSpawnPlacementsEvent e) {

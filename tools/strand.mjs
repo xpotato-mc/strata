@@ -26,7 +26,7 @@ export function strand({json,pixels,a,d,names}) {
     {parent:"minecraft:block/cross",render_type:"minecraft:cutout",textures:{cross:key}});
   json(a+"blockstates/"+id,{variants:{"":[0,90,180,270].map(y=>({model:key,y}))}});
   json(a+"models/item/"+id,parts?{parent:key}:{parent:"minecraft:item/generated",textures:{layer0:key}});
-  json(d+"loot_table/blocks/"+id,{type:"minecraft:block",pools:[{rolls:1,entries:[{type:"minecraft:item",name:"strata:"+id}],conditions:[{condition:"minecraft:survives_explosion"}]}]});
+  json(d+"loot_table/blocks/"+id,{type:"minecraft:block",pools:[{rolls:1,entries:[{type:"minecraft:item",name:"strata:"+id}],conditions:parts?[{condition:"minecraft:survives_explosion"}]:[{condition:"minecraft:match_tool",predicate:{items:"minecraft:shears"}}]}]});
  }
  json(d+"tags/worldgen/biome/strand",{values:["#strata:estuary_waters","#strata:inshore_waters","minecraft:beach","minecraft:stony_shore","strata:kelp_forest"]});
  json(d+"worldgen/configured_feature/strand",{type:"strata:strand",config:{}});

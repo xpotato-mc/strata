@@ -1,6 +1,8 @@
 {
   "values": [
     "strata:millstone",
+    "strata:black_smoker",
+    "strata:thermal_vent",
     "strata:polished_bedded_limestone",
     "strata:bedded_limestone_bricks",
     "strata:chiseled_bedded_limestone",

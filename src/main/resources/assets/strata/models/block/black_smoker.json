@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "strata:block/black_smoker_top",
+    "bottom": "strata:block/black_smoker",
+    "side": "strata:block/black_smoker"
+  }
+}

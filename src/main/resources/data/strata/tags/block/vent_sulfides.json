@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "xpotato_core:pyrite_ore",
+      "required": false
+    },
+    {
+      "id": "xpotato_core:deepslate_pyrite_ore",
+      "required": false
+    },
+    {
+      "id": "xpotato_core:chalcopyrite_ore",
+      "required": false
+    },
+    {
+      "id": "xpotato_core:deepslate_chalcopyrite_ore",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "strata:block/thermal_vent_top",
+    "bottom": "strata:block/thermal_vent",
+    "side": "strata:block/thermal_vent"
+  }
+}
