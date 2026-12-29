@@ -65,6 +65,29 @@ public final class WetlandTests {
         } finally {
             for(var q:clear) w.setBlock(q,Blocks.AIR.defaultBlockState(),2);
         }
+        // Tick an isolated duck on a level pond. There is no dry target in its search radius.
+        var pond=h.absolutePos(new BlockPos(14,5,14));
+        var water=BlockPos.betweenClosed(pond.offset(-9,-1,-9),pond.offset(9,0,9));
+        var duck=FieldAnimal.Species.MALLARD.type.get().create(w);
+        try {
+            for(var q:water) w.setBlock(q,Blocks.WATER.defaultBlockState(),2);
+            duck.moveTo(pond.getX()+.5,pond.getY()+.74,pond.getZ()+.5,0,0);
+            duck.getRandom().setSeed(421);
+            duck.tickCount=Math.floorMod(-duck.getId(),10);
+            boolean paddle=false;
+            for(int i=0;i<20;i++) {
+                duck.tick();
+                if(duck.isInWater() && !duck.isUnderWater() && !duck.flying()
+                        && duck.getDeltaMovement().horizontalDistanceSqr()>.0004) {
+                    paddle=true;
+                    break;
+                }
+            }
+            h.assertTrue(paddle,"floating mallard must choose a swimming target");
+        } finally {
+            duck.discard();
+            for(var q:water) w.setBlock(q,Blocks.AIR.defaultBlockState(),2);
+        }
         com.mojang.logging.LogUtils.getLogger().info("STRATA_WETLAND_OK mats=7 clearance=3");
         h.succeed();
     }
