@@ -75,7 +75,7 @@ final class Wildlife extends PathfinderMob {
     }
     final Species kind;
     private static final EntityDataAccessor<Boolean> FED=SynchedEntityData.defineId(Wildlife.class,EntityDataSerializers.BOOLEAN);
-    @Override public int getMaxSpawnClusterSize() { return SpawnSettings.max(kind.id); }
+    @Override public int getMaxSpawnClusterSize() { return SpawnSettings.cluster(kind.id,super.getMaxSpawnClusterSize()); }
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(FED,false);

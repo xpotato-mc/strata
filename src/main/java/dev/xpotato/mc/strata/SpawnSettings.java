@@ -79,9 +79,13 @@ public final class SpawnSettings {
         return new SpawnerData(type,p.weight,p.min,p.max);
     }
     static int max(String id) {
-        var p=species.get(id);
-        int count=spec.isLoaded()?p.maxCount.getAsInt():0;
-        return count>0?count:p.max;
+        return cluster(id,species.get(id).max);
+    }
+    // An engine cluster may include multiple rolls. Preserve the original cluster
+    // limit unless the operator explicitly sets a per-species maximum.
+    static int cluster(String id,int fallback) {
+        int count=spec.isLoaded()?species.get(id).maxCount.getAsInt():0;
+        return count>0?count:fallback;
     }
 
     static final class Profile {

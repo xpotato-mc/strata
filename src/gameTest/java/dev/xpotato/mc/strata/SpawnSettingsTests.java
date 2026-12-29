@@ -54,6 +54,15 @@ public final class SpawnSettingsTests {
             for(var row:biome.getMobSettings().getMobs(c).unwrap())
                 h.assertTrue(!categories.containsKey(row.type.getCategory().getName()),"leaked "+row.type);
         }
+        var fish=MarineLife.Species.AYU.type.get().create(w);
+        var bird=FieldAnimal.Species.JAPANESE_TIT.type.get().create(w);
+        h.assertTrue(fish.getMaxSpawnClusterSize()==8 && bird.getMaxSpawnClusterSize()==4,"inherited cluster limits");
+        var ayu=SpawnSettings.species.get("ayu");
+        int fishLimit=ayu.maxCount.getAsInt();
+        try {
+            ayu.maxCount.set(2);
+            h.assertTrue(fish.getMaxSpawnClusterSize()==2 && bird.getMaxSpawnClusterSize()==4,"fish cluster override");
+        } finally { ayu.maxCount.set(fishLimit); }
         var cat=GrasslandAnimal.CATEGORY;
         var rows=reg.getHolderOrThrow(Biomes.SAVANNA).value().getMobSettings().getMobs(cat);
         var zebra=GrasslandAnimal.Species.ZEBRA;
