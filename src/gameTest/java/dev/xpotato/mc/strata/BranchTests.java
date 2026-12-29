@@ -25,13 +25,21 @@ public final class BranchTests {
         var w=h.getLevel();
         var c=new net.minecraft.world.level.ChunkPos(h.absolutePos(BlockPos.ZERO));
         var base=c.getMiddleBlockPosition(150);
+        var owned=new java.util.HashSet<BlockPos>();
+        var saved=new java.util.HashMap<BlockPos,BlockState>();
         var setter=new FoliagePlacer.FoliageSetter() {
-            public void set(BlockPos p,BlockState s) { w.setBlock(p,s,19); }
-            public boolean isSet(BlockPos p) { return false; }
+            public void set(BlockPos p,BlockState s) { saved.putIfAbsent(p,w.getBlockState(p)); w.setBlock(p,s,19); }
+            public boolean isSet(BlockPos p) { return owned.contains(p); }
         };
         for(var log:new Block[]{Blocks.OAK_LOG,Blocks.BIRCH_LOG,Strata.LOG.get(),Blocks.SPRUCE_LOG}) {
             var leaf=Boughs.foliage(log);
             for(int i=0;i<6;i++) w.setBlock(base.above(i),log.defaultBlockState(),19);
+            var cap=base.above(6);
+            owned.add(cap);
+            setter.set(cap,Blocks.AZALEA_LEAVES.defaultBlockState());
+            h.assertTrue(!Boughs.matchesCrown(w,base,log,leaf,setter),"mismatched crown");
+            setter.set(cap,leaf.defaultBlockState());
+            h.assertTrue(Boughs.matchesCrown(w,base,log,leaf,setter),"matching crown");
             var stem=base.above(2);
             var obstacle=stem.north(2);
             w.setBlock(obstacle,leaf.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true),19);
@@ -53,8 +61,17 @@ public final class BranchTests {
             }
             base=base.above(12);
         }
-        h.assertTrue(!Boughs.arm(w,new BlockPos(-1,201,-1),Direction.EAST,Blocks.OAK_LOG,Blocks.OAK_LEAVES,
-                setter::set,setter,false,true,true,true),"boundary");
+        var edge=new BlockPos(-1,201,-8);
+        saved.clear();
+        setter.set(edge,Blocks.OAK_LOG.defaultBlockState());
+        try {
+            h.assertTrue(!Boughs.arm(w,edge,Direction.EAST,Blocks.OAK_LOG,Blocks.OAK_LEAVES,
+                    setter::set,setter,false,true,true,true),"boundary");
+            h.assertTrue(Boughs.arm(w,edge,Direction.WEST,Blocks.OAK_LOG,Blocks.OAK_LEAVES,
+                    setter::set,setter,false,true,true,false),"inward branch");
+        } finally {
+            saved.forEach((p,s)->w.setBlock(p,s,19));
+        }
         natural(h);
         h.succeed();
     }
@@ -81,7 +98,14 @@ public final class BranchTests {
                     if(!s.is(Blocks.BIRCH_LOG) || s.getValue(RotatedPillarBlock.AXIS)==Direction.Axis.Y) continue;
                     var d=s.getValue(RotatedPillarBlock.AXIS)==Direction.Axis.X?Direction.EAST:Direction.NORTH;
                     if(!ForestFloor.sameChunk(p,p.relative(d)) || !ForestFloor.sameChunk(p,p.relative(d.getOpposite()))) continue;
-                    if(chunk.getBlockState(p.relative(d)).equals(s) && chunk.getBlockState(p.relative(d.getOpposite())).equals(s)) {
+                    var trunk=Blocks.BIRCH_LOG.defaultBlockState();
+                    var a=p.relative(d,2);
+                    var b=p.relative(d.getOpposite(),2);
+                    boolean connected=(ForestFloor.sameChunk(p,a) && chunk.getBlockState(a).equals(trunk)
+                            && chunk.getBlockState(a.below()).equals(trunk))
+                            || (ForestFloor.sameChunk(p,b) && chunk.getBlockState(b).equals(trunk)
+                            && chunk.getBlockState(b.below()).equals(trunk));
+                    if(connected && chunk.getBlockState(p.relative(d)).equals(s) && chunk.getBlockState(p.relative(d.getOpposite())).equals(s)) {
                         System.out.println("STRATA_BRANCH_OK birch="+p+" chunks="+chunks);
                         return;
                     }

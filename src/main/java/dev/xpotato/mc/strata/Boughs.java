@@ -48,7 +48,24 @@ public final class Boughs {
         long hash=Mth.getSeed(base)^world.getSeed();
         hash=(hash^(hash>>>27))*0x94d049bb133111ebL;
         if(((hash>>>16)&7)>=4) return;
-        grow(world,base,log,leaf,logs,leaves,hash,RiverNavigation.NESTS.get());
+        if(matchesCrown(world,base,log,leaf,leaves))
+            grow(world,base,log,leaf,logs,leaves,hash,RiverNavigation.NESTS.get());
+    }
+
+    // Azaleas and third-party trees may share the trunk, but not the crown.
+    static boolean matchesCrown(WorldGenLevel world,BlockPos base,Block log,Block leaf,
+            FoliagePlacer.FoliageSetter leaves) {
+        int top=0;
+        while(top<24 && world.getBlockState(base.above(top)).is(log)) top++;
+        for(int y=top+1;y>=Math.max(2,top-4);y--) {
+            var center=base.above(y);
+            if(leaves.isSet(center) && world.getBlockState(center).is(leaf)) return true;
+            for(var side:Direction.Plane.HORIZONTAL) {
+                var p=center.relative(side);
+                if(leaves.isSet(p) && world.getBlockState(p).is(leaf)) return true;
+            }
+        }
+        return false;
     }
 
     static int grow(WorldGenLevel world,BlockPos base,Block log,Block leaf,
