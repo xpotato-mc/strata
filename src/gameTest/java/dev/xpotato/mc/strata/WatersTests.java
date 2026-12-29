@@ -65,7 +65,7 @@ public final class WatersTests {
         int species=0;
         for(var water:Waters.values()) {
             for(var k:MarineLife.Species.values()) {
-                boolean found=water.candidates().stream().anyMatch(s->s.type==k.type.get() && s.getWeight().asInt()==k.weight);
+                boolean found=water.candidates().stream().anyMatch(s->s.type==k.type.get() && s.getWeight().asInt()==SpawnSettings.species.get(k.id).weight);
                 h.assertTrue(found==k.inhabits(water),"spawn list "+water+" "+k);
                 if(found) species++;
             }

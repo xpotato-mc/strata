@@ -60,7 +60,7 @@ final class RiverNavigation {
     static final ModConfigSpec.BooleanValue NESTS=CONFIG.comment("Allow occasional twig nests on new tree forks.").define("treeNests",true);
     static final ModConfigSpec.BooleanValue BREEDING=CONFIG.comment("Allow woodland birds to nest in tree hollows.").define("hollowBreeding",true);
     static final ModConfigSpec.BooleanValue BIRDS=CONFIG.comment("Allow natural bird spawns. Forest birds also require spawnWoodlandLife.").define("spawnBirds",true);
-    static final ModConfigSpec.BooleanValue INSECTS=CONFIG.comment("Allow insects in the ambient mob category.").define("spawnInsects",true);
+    static final ModConfigSpec.BooleanValue INSECTS=CONFIG.comment("Allow forest beetles and wetland insects.").define("spawnInsects",true);
     static final ModConfigSpec.BooleanValue REGIONAL_LIFE=CONFIG.comment("Spawn fauna of grasslands, wetlands, mountains, tundra, deserts and caves.").define("spawnRegionalLife",true);
     static final ModConfigSpec.BooleanValue GRASSLAND=CONFIG.comment("Allow natural spawning in the dedicated grassland category.").define("spawnGrasslandLife",true);
     static final ModConfigSpec.BooleanValue REGIONAL_FEED=CONFIG.comment("Enable foraging and hunting for all six regional groups.").define("regionalForaging",true);

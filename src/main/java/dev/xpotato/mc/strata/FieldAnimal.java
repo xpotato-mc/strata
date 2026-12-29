@@ -52,7 +52,7 @@ final class FieldAnimal extends PathfinderMob {
         }
         boolean insect() { return this==DRAGONFLY || this==FIREFLY; }
         boolean flies() { return this!=EURASIAN_OTTER; }
-        MobCategory category() { return insect()?MobCategory.AMBIENT:MobCategory.CREATURE; }
+        MobCategory category() { return insect()?SpawnSettings.SMALL:habitat==Habitat.WOODS?SpawnSettings.WOODLAND:SpawnSettings.REGIONAL; }
         boolean enabled() {
             if(habitat==Habitat.WOODS && !RiverNavigation.woodlandLife()) return false;
             return insect()?RiverNavigation.INSECTS.get():flies()?RiverNavigation.BIRDS.get():RiverNavigation.freshwater();
@@ -67,6 +67,7 @@ final class FieldAnimal extends PathfinderMob {
     }
 
     private static final EntityDataAccessor<Boolean> FLYING=SynchedEntityData.defineId(FieldAnimal.class,EntityDataSerializers.BOOLEAN);
+    @Override public int getMaxSpawnClusterSize() { return SpawnSettings.max(kind.id); }
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(FLYING,false);

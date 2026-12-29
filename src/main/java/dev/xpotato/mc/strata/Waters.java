@@ -41,14 +41,14 @@ enum Waters {
         for(var water:values()) {
             var list=new ArrayList<SpawnerData>();
             for(var k:MarineLife.Species.values()) if(k.inhabits(water))
-                list.add(new SpawnerData(k.type.get(),k.weight,k.min,k.max));
+                list.add(SpawnSettings.base(k.id,k.type.get()));
             water.spawners=List.copyOf(list);
         }
         var bands=new ArrayList<List<SpawnerData>>();
         for(int depth:new int[]{32,48,56,69}) {
             var band=new ArrayList<SpawnerData>();
             for(var k:MarineLife.Species.values()) if(k.inhabits(DEEP) && depthAllowed(k,depth))
-                band.add(new SpawnerData(k.type.get(),k.weight,k.min,k.max));
+                band.add(SpawnSettings.base(k.id,k.type.get()));
             bands.add(List.copyOf(band));
         }
         deepBands=List.copyOf(bands);
@@ -56,7 +56,7 @@ enum Waters {
 
     // Resolve only on spawn attempts. No per-tick scan and no reads in other columns.
     static void spawns(LevelEvent.PotentialSpawns e) {
-        if(e.getMobCategory()!=MobCategory.WATER_AMBIENT || !(e.getLevel() instanceof ServerLevel w)) return;
+        if(e.getMobCategory()!=SpawnSettings.AQUATIC || !(e.getLevel() instanceof ServerLevel w)) return;
         var p=e.getPos();
         var water=resolve(w,p);
         if(water==null || !water.enabled()) return;

@@ -22,25 +22,25 @@ import net.minecraft.tags.FluidTags;
 final class GrasslandAnimal extends PathfinderMob {
     static final MobCategory CATEGORY=MobCategory.valueOf("STRATA_GRASSLAND");
     enum Species {
-        BISON(1.6f,1.8f,38,.23,3,0x654331,0x382723),
-        EUROPEAN_HARE(.5f,.7f,5,.34,2,0xa87e59,0xeee0cd),
-        RED_FOX(.65f,.75f,10,.31,1,0xc45226,0xffe9ce),
-        ZEBRA(1.25f,1.8f,22,.31,4,0xeae5da,0x272426),
-        THOMSONS_GAZELLE(.8f,1.22f,12,.36,4,0xc99559,0x342721),
-        GIRAFFE(1.45f,4.2f,34,.27,2,0xeac17b,0x985227),
-        AFRICAN_ELEPHANT(2.45f,3.15f,60,.19,2,0x928a80,0xe7debe),
-        LION(1.2f,1.32f,26,.31,2,0xc38a45,0x704127),
-        SPOTTED_HYENA(.96f,1.1f,18,.32,2,0x9c7951,0x503b2c),
-        CHEETAH(.95f,1.12f,16,.4,1,0xd9a355,0x2b241e);
+        BISON(1.6f,1.8f,38,.23,0x654331,0x382723),
+        EUROPEAN_HARE(.5f,.7f,5,.34,0xa87e59,0xeee0cd),
+        RED_FOX(.65f,.75f,10,.31,0xc45226,0xffe9ce),
+        ZEBRA(1.25f,1.8f,22,.31,0xeae5da,0x272426),
+        THOMSONS_GAZELLE(.8f,1.22f,12,.36,0xc99559,0x342721),
+        GIRAFFE(1.45f,4.2f,34,.27,0xeac17b,0x985227),
+        AFRICAN_ELEPHANT(2.45f,3.15f,60,.19,0x928a80,0xe7debe),
+        LION(1.2f,1.32f,26,.31,0xc38a45,0x704127),
+        SPOTTED_HYENA(.96f,1.1f,18,.32,0x9c7951,0x503b2c),
+        CHEETAH(.95f,1.12f,16,.4,0xd9a355,0x2b241e);
 
         final String id=name().toLowerCase(Locale.ROOT);
         final float width,height;
-        final int health,max,primary,secondary;
+        final int health,primary,secondary;
         final double speed;
         Supplier<EntityType<GrasslandAnimal>> type;
         Supplier<? extends Item> egg;
-        Species(float w,float h,int hp,double speed,int max,int a,int b) {
-            width=w; height=h; health=hp; this.speed=speed; this.max=max; primary=a; secondary=b;
+        Species(float w,float h,int hp,double speed,int a,int b) {
+            width=w; height=h; health=hp; this.speed=speed; primary=a; secondary=b;
         }
         boolean predator() { return this==RED_FOX || this==LION || this==SPOTTED_HYENA || this==CHEETAH; }
         boolean hunts(Species other) {
@@ -77,17 +77,18 @@ final class GrasslandAnimal extends PathfinderMob {
         super(type,w);
         this.kind=kind;
     }
-    @Override public int getMaxSpawnClusterSize() { return kind.max; }
-    @Override public boolean isMaxGroupSizeReached(int size) { return size>=kind.max; }
+    @Override public int getMaxSpawnClusterSize() { return SpawnSettings.max(kind.id); }
+    @Override public boolean isMaxGroupSizeReached(int size) { return size>=SpawnSettings.max(kind.id); }
     @Override public boolean removeWhenFarAway(double distance) { return distance>128*128 && getSpawnType()==MobSpawnType.NATURAL; }
 
     static boolean room(Species k,Iterable<GrasslandAnimal> animals) {
+        if(SpawnSettings.local.getAsInt()==0 || k.predator() && SpawnSettings.predators.getAsInt()==0) return false;
         int total=0,same=0,hunters=0;
         for(var a:animals) {
             if(!a.isAlive()) continue;
-            if(++total>=CATEGORY.getMaxInstancesPerChunk()) return false;
-            if(a.kind==k && ++same>=k.max) return false;
-            if(k.predator() && a.kind.predator() && ++hunters>=2) return false;
+            if(++total>=SpawnSettings.local.getAsInt()) return false;
+            if(a.kind==k && ++same>=SpawnSettings.max(k.id)) return false;
+            if(k.predator() && a.kind.predator() && ++hunters>=SpawnSettings.predators.getAsInt()) return false;
         }
         return true;
     }
@@ -95,7 +96,7 @@ final class GrasslandAnimal extends PathfinderMob {
         return RiverNavigation.REGIONAL_LIFE.get() && RiverNavigation.GRASSLAND.get()
                 && w.hasChunkAt(p) && w.getBlockState(p.below()).is(Blocks.GRASS_BLOCK)
                 && w.canSeeSky(p) && w.getRawBrightness(p,0)>=9
-                && room(k,w.getLevel().getEntitiesOfClass(GrasslandAnimal.class,new AABB(p).inflate(48,16,48)));
+                && room(k,w.getLevel().getEntitiesOfClass(GrasslandAnimal.class,new AABB(p).inflate(SpawnSettings.radius.getAsInt(),SpawnSettings.vertical.getAsInt(),SpawnSettings.radius.getAsInt())));
     }
     private boolean mobile() {
         return isAlive() && !isNoAi() && !isLeashed() && !isPassenger() && !isVehicle();

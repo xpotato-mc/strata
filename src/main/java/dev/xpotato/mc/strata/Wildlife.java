@@ -64,12 +64,18 @@ final class Wildlife extends PathfinderMob {
         boolean insect() { return beetle() || prey && this!=LEMMING; }
         boolean ambient() { return beetle() || prey || range==Range.CAVERN; }
         boolean beetle() { return this==RHINOCEROS_BEETLE || this==SAWTOOTH_STAG_BEETLE; }
-        MobCategory category() { return marine()?MobCategory.WATER_AMBIENT:ambient()?MobCategory.AMBIENT:MobCategory.CREATURE; }
+        MobCategory category() {
+            if(marine()) return SpawnSettings.AQUATIC;
+            if(ambient()) return SpawnSettings.SMALL;
+            if(this==JAPANESE_SEROW || range==Range.ALPINE || range==Range.TUNDRA) return SpawnSettings.ALPINE;
+            return woodland()?SpawnSettings.WOODLAND:SpawnSettings.REGIONAL;
+        }
         boolean marine() { return this==SEA_URCHIN || this==VENT_CRAB; }
         boolean shore() { return this==FIDDLER_CRAB || this==MUDSKIPPER; }
     }
     final Species kind;
     private static final EntityDataAccessor<Boolean> FED=SynchedEntityData.defineId(Wildlife.class,EntityDataSerializers.BOOLEAN);
+    @Override public int getMaxSpawnClusterSize() { return SpawnSettings.max(kind.id); }
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(FED,false);

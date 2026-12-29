@@ -37,7 +37,7 @@ public final class ForageTests {
                 h.assertTrue(list.stream().anyMatch(e->e.type==type),"forest "+k);
                 h.assertTrue(biomes.getHolderOrThrow(Biomes.DESERT).value().getMobSettings().getMobs(k.category())
                         .unwrap().stream().noneMatch(e->e.type==type),"desert "+k);
-                h.assertTrue(type.getCategory()==(k.beetle()?MobCategory.AMBIENT:MobCategory.CREATURE),"budget "+k);
+                h.assertTrue(type.getCategory()==(k.beetle()?SpawnSettings.SMALL:SpawnSettings.WOODLAND),"budget "+k);
                 h.assertTrue(Wildlife.habitat(k,w,p,w.getSeaLevel()),"soil "+k);
             }
             h.assertTrue(ForestForage.acorns(RED_SQUIRREL) && ForestForage.acorns(LARGE_JAPANESE_FIELD_MOUSE)

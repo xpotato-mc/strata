@@ -95,6 +95,7 @@ public final class Strata {
         TropicalShelf.register(bus);
         ITEMS.registerSimpleBlockItem("coral_sand",CORAL_SAND);
         RiverNavigation.register(mod);
+        SpawnSettings.register(mod);
         ITEMS.registerSimpleBlockItem("ubame_oak_log",LOG);
         ITEMS.registerSimpleBlockItem("ubame_oak_planks",PLANKS);
         ITEMS.registerSimpleBlockItem("ubame_oak_leaves",LEAVES);

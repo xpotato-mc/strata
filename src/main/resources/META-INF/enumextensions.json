@@ -1,8 +1,76 @@
 {
-  "entries": [{
-    "enum": "net/minecraft/world/entity/MobCategory",
-    "name": "STRATA_GRASSLAND",
-    "constructor": "(Ljava/lang/String;IZZI)V",
-    "parameters": ["strata:grassland", 6, true, true, 128]
-  }]
+  "entries": [
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "STRATA_GRASSLAND",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "strata:grassland",
+        6,
+        true,
+        true,
+        128
+      ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "STRATA_WOODLAND",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "strata:woodland",
+        6,
+        true,
+        true,
+        128
+      ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "STRATA_ALPINE",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "strata:alpine",
+        4,
+        true,
+        true,
+        128
+      ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "STRATA_REGIONAL",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "strata:regional",
+        5,
+        true,
+        true,
+        128
+      ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "STRATA_SMALL",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "strata:small",
+        6,
+        true,
+        false,
+        128
+      ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "STRATA_AQUATIC",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "strata:aquatic",
+        10,
+        true,
+        false,
+        128
+      ]
+    }
+  ]
 }

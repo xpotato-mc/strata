@@ -63,44 +63,35 @@ public final class FieldTests {
         h.succeed();
     }
 
-    // Use the real generation entry point and biome weights in a flat test chunk.
-    // Select rolls for each species to test eligibility, not encounter frequency.
+    // Field animals now use live category selection. Exercise the NeoForge list and placement hooks.
     private static void generation(GameTestHelper h) {
         var w=h.getLevel();
         var biomes=w.registryAccess().registryOrThrow(Registries.BIOME);
-        var cell=new net.minecraft.world.level.ChunkPos(30,30);
-        w.getChunk(cell.x,cell.z);
-        int y=w.getMinBuildHeight()+3;
-        var bounds=new net.minecraft.world.phys.AABB(cell.getMinBlockX(),y-1,cell.getMinBlockZ(),
-                cell.getMaxBlockX()+1,y+6,cell.getMaxBlockZ()+1);
-        for(int x=1;x<16;x+=4) for(int z=0;z<16;z++)
-            w.setBlock(cell.getBlockAt(x,y,z),Blocks.WATER.defaultBlockState(),2);
+        var p=h.absolutePos(new BlockPos(5,28,5));
+        var soil=w.getBlockState(p.below());
+        var bank=w.getBlockState(p.below().east());
         int matched=0;
-        for(var k:FieldAnimal.Species.values()) {
-            // Ambient spawns have a separate live cap and are not populated during worldgen.
-            if(k.insect()) {
-                h.assertTrue(k.type.get().getCategory()==MobCategory.AMBIENT,"insect mob cap");
-                continue;
+        try {
+            w.setBlock(p.below(),Blocks.GRASS_BLOCK.defaultBlockState(),2);
+            w.setBlock(p.below().east(),Blocks.WATER.defaultBlockState(),2);
+            for(var k:FieldAnimal.Species.values()) {
+                var key=k.habitat==FieldAnimal.Habitat.WOODS?Biomes.FOREST:k==MALLARD || k==RED_CROWNED_CRANE || k==FIREFLY
+                        ?Biomes.SWAMP:k==BLACK_TAILED_GULL?Biomes.BEACH:k==BROWN_DIPPER?Region.GORGE_BIOME:Biomes.RIVER;
+                var mobs=biomes.getHolderOrThrow(key).value().getMobSettings();
+                var type=k.type.get();
+                for(var c:new MobCategory[]{MobCategory.CREATURE,MobCategory.AMBIENT})
+                    h.assertTrue(mobs.getMobs(c).unwrap().stream().noneMatch(s->s.type==type),"vanilla pool "+k);
+                var list=net.neoforged.neoforge.event.EventHooks.getPotentialSpawns(w,k.category(),p,mobs.getMobs(k.category()));
+                var random=net.minecraft.util.RandomSource.create(1234);
+                boolean drawn=false;
+                for(int i=0;i<512 && !drawn;i++) drawn=list.getRandom(random).orElseThrow().type==type;
+                h.assertTrue(drawn && SpawnPlacements.checkSpawnRules(type,w,MobSpawnType.NATURAL,p,random),"placement "+k);
+                matched++;
             }
-            var key=k.habitat==FieldAnimal.Habitat.WOODS?Biomes.FOREST:k==MALLARD || k==RED_CROWNED_CRANE?Biomes.SWAMP:k==BLACK_TAILED_GULL?Biomes.BEACH:k==BROWN_DIPPER?Region.GORGE_BIOME:k==FIREFLY?Biomes.SWAMP:Biomes.RIVER;
-            var biome=biomes.getHolderOrThrow(key);
-            var mobs=biome.value().getMobSettings();
-            var list=mobs.getMobs(MobCategory.CREATURE);
-            boolean found=false;
-            for(int seed=0;seed<50000 && !found;seed++) {
-                long roll=seed*0x9e3779b97f4a7c15L;
-                var rng=net.minecraft.util.RandomSource.create(roll);
-                if(rng.nextFloat()>=mobs.getCreatureProbability() || list.getRandom(rng).orElseThrow().type!=k.type.get()) continue;
-                net.minecraft.world.level.NaturalSpawner.spawnMobsForChunkGeneration(w,biome,cell,net.minecraft.util.RandomSource.create(roll));
-                for(var mob:w.getEntitiesOfClass(Mob.class,bounds)) {
-                    if(mob.getType()==k.type.get()) found=true;
-                    mob.discard();
-                }
-            }
-            h.assertTrue(found,"worldgen placement "+k);
-            if(found) matched++;
+        } finally {
+            w.setBlock(p.below(),soil,2);
+            w.setBlock(p.below().east(),bank,2);
         }
-        h.assertTrue(matched==10,"non-ambient generation");
         com.mojang.logging.LogUtils.getLogger().info("FIELD_PLACEMENT_OK matched={}",matched);
     }
 }

@@ -38,7 +38,7 @@ public final class HerdTests {
                 for(var c:MobCategory.values()) {
                     var rows=settings.getMobs(c).unwrap().stream().filter(e->e.type==type).toList();
                     h.assertTrue(rows.size()==(present && c==cat?1:0),"table "+k+" "+biome+" "+c);
-                    if(!rows.isEmpty()) h.assertTrue(rows.get(0).maxCount==k.max,"cluster "+k);
+                    if(!rows.isEmpty()) h.assertTrue(rows.get(0).maxCount==SpawnSettings.max(k.id),"cluster "+k);
                 }
             }
         }
