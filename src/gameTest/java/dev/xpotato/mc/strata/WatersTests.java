@@ -52,6 +52,8 @@ public final class WatersTests {
                 && HAWKSBILL.inhabits(INSHORE) && RED_STINGRAY.inhabits(INSHORE)
                 && bed(RED_STINGRAY,Strata.CORAL_SAND.get().defaultBlockState())
                 && !bed(RED_STINGRAY,Blocks.STONE.defaultBlockState()),"marine niches");
+        h.assertTrue(DEEP.candidates(0).isEmpty() && DEEP.candidates(31).isEmpty()
+                && tagged(reg.getHolderOrThrow(Biomes.DEEP_OCEAN),31)!=DEEP,"shallow summit");
         for(int depth:new int[]{32,47,48,55,56,68,69,110}) {
             var list=DEEP.candidates(depth);
             for(var k:MarineLife.Species.values()) if(k.inhabits(DEEP)) {

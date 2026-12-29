@@ -324,10 +324,14 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
         @Override public void renderToBuffer(PoseStack pose,VertexConsumer consumer,int light,int overlay,int color) {
             if(glow!=null) for(var part:glow) part.visible=false;
             root.render(pose,consumer,light,overlay,color);
-            if(glow!=null) for(var part:glow) {
+            if(glow==null) return;
+            pose.pushPose();
+            root.translateAndRotate(pose);
+            for(var part:glow) {
                 part.visible=true;
                 part.render(pose,consumer,0xF000F0,overlay,color);
             }
+            pose.popPose();
         }
     }
 }

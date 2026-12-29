@@ -27,7 +27,9 @@ enum Waters {
     private List<SpawnerData> spawners=List.of();
     private static List<List<SpawnerData>> deepBands=List.of();
     List<SpawnerData> candidates(int depth) {
-        return this==DEEP?deepBands.get(depth<48?0:depth<56?1:depth<=68?2:3):spawners;
+        if(this!=DEEP) return spawners;
+        if(depth<32 || deepBands.isEmpty()) return List.of();
+        return deepBands.get(depth<48?0:depth<56?1:depth<=68?2:3);
     }
     Waters(String id,boolean fresh) {
         tag=TagKey.create(Registries.BIOME,ResourceLocation.parse("strata:"+id));
@@ -36,7 +38,6 @@ enum Waters {
     boolean enabled() { return fresh?RiverNavigation.freshwater():RiverNavigation.marineLife(); }
     List<SpawnerData> candidates() { return spawners; }
     static void prepare() {
-
         for(var water:values()) {
             var list=new ArrayList<SpawnerData>();
             for(var k:MarineLife.Species.values()) if(k.inhabits(water))
