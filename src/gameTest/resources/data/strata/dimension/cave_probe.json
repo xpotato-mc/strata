@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:overworld",
+  "generator": {
+    "type": "strata:continents",
+    "layout": 20,
+    "biome_source": {
+      "type": "strata:tropical_shelf",
+      "base": {
+        "type": "minecraft:multi_noise",
+        "preset": "minecraft:overworld"
+      },
+      "lagoon": "strata:lagoon",
+      "reef": "strata:coral_reef",
+      "regions": {
+        "gorge": "strata:mist_gorge",
+        "montane": "strata:montane_forest",
+        "woods": "strata:autumn_woods",
+        "marsh": "strata:salt_marsh",
+        "kelp": "strata:kelp_forest",
+        "vent": "strata:vent_field"
+      },
+      "inland": {
+        "lake": "strata:upland_lake",
+        "stream": "strata:mountain_stream",
+        "delta": "strata:river_delta"
+      }
+    },
+    "settings": "minecraft:large_biomes"
+  }
+}

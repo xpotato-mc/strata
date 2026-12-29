@@ -69,7 +69,7 @@ final class GalleryTests {
                 last.setBlockState(obstacle,Blocks.STONE.defaultBlockState(),false);
                 h.assertTrue(site.place(area),"gallery "+dir);
                 verify(h,site,area);
-                if(previous!=null) for(int t=-21;t<=21;t++) for(int s=-7;s<=7;s++) for(int y=-16;y<=5;y++) {
+                if(previous!=null) for(int t=-21;t<=21;t++) for(int s=-7;s<=7;s++) for(int y=-16;y<=10;y++) {
                     var p=site.at(t,s,y);
                     h.assertTrue(previous.read(p).equals(area.read(p)),"order "+p);
                 }
@@ -90,15 +90,52 @@ final class GalleryTests {
             plans++;
             var area=new Area();
             area.add(center);
-            for(int t:new int[]{-16,16}) {
-                var p=site.at(t,0,0);
+            for(var d:Direction.Plane.HORIZONTAL) {
+                var p=site.origin().relative(d,16);
                 area.add(TerrainProbe.run(h,g,state,p.getX(),p.getZ(),Landform.Kind.BASE));
             }
-            if(!site.place(area)) continue;
+            site=site.tryDirections(area);
+            if(site==null) continue;
             verify(h,site,area);
             com.mojang.logging.LogUtils.getLogger().info("KARST_OK {} probes={} writes={}",site,probes,area.writes);
+            decorated(h);
             return;
         }
         h.assertTrue(false,"no gallery "+probes+" "+plans);
+    }
+
+    static void decorated(GameTestHelper h) {
+        var key=net.minecraft.resources.ResourceKey.create(Registries.DIMENSION,
+                net.minecraft.resources.ResourceLocation.parse("strata:cave_probe"));
+        var world=h.getLevel().getServer().getLevel(key);
+        h.assertTrue(world!=null,"gallery test dimension");
+        var state=world.getChunkSource().randomState();
+        var g=(Continents)world.getChunkSource().getGenerator();
+        long seed=world.getSeed();
+        var rng=new java.util.Random(20027);
+        int attempts=0;
+        for(int n=0;n<150000 && attempts<6;n++) {
+            int x=rng.nextInt(-4096,4096),z=rng.nextInt(-4096,4096);
+            if(!KarstGallery.owner(seed,x,z)) continue;
+            var p=new ChunkPos(x,z).getMiddleBlockPosition(0);
+            if(Geology.zone(Landform.network(Landform.single(state.sampler(),p.getX(),p.getZ())))!=Geology.KARST) continue;
+            var center=TerrainProbe.run(h,g,state,p.getX(),p.getZ(),Landform.Kind.BASE);
+            var site=KarstGallery.plan(center,seed);
+            if(site==null) continue;
+            attempts++;
+            world.getChunk(x,z);
+            if(!world.getBlockState(site.origin().below(11)).is(Blocks.WATER)) continue;
+            for(var d:Direction.Plane.HORIZONTAL) {
+                var trial=new KarstGallery(site.origin(),d,site.bend());
+                var outlet=trial.at(17,trial.meander(17),-11);
+                if(!world.getBlockState(outlet).is(Blocks.WATER) || !world.canSeeSky(outlet.above())) continue;
+                var area=new Area();
+                for(int t:new int[]{-16,0,16}) area.add(world.getChunkAt(trial.at(t,0,0)));
+                verify(h,trial,area);
+                com.mojang.logging.LogUtils.getLogger().info("KARST_LIVE seed={} site={} attempts={}",seed,trial,attempts);
+                return;
+            }
+        }
+        h.assertTrue(false,"decorated gallery missing "+attempts+" seed="+seed);
     }
 }

@@ -29,21 +29,31 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
         if(!center.getBlockState(p.atY(y-5)).is(Geology.KARST.block.get())
                 || !center.getBlockState(p.atY(y-6)).is(Geology.KARST.block.get())) return null;
         long hash=Cavern.sample(seed,pos.x,pos.z);
-        return new KarstGallery(p.atY(y),Direction.from2DDataValue((int)(hash>>>16)&3),(hash&1)==0?1:-1);
+        return new KarstGallery(p.atY(y-4),Direction.from2DDataValue((int)(hash>>>16)&3),(hash&1)==0?1:-1);
     }
 
     static boolean generate(WorldGenLevel world,ChunkAccess center) {
         if(!(world instanceof WorldGenRegion region)) return false;
         var plan=plan(center,world.getSeed());
         if(plan==null) return false;
-        return plan.place(new Access() {
+        var area=new Access() {
             public ChunkAccess get(int x,int z) {
                 if(!region.hasChunk(x,z)) return null;
                 return region.getChunk(x,z,ChunkStatus.CARVERS,false);
             }
             public boolean writable(BlockPos p) { return region.ensureCanWrite(p); }
             public void set(BlockPos p,BlockState b) { region.setBlock(p,b,2); }
-        });
+        };
+        return plan.tryDirections(area)!=null;
+    }
+
+    KarstGallery tryDirections(Access area) {
+        Direction d=axis;
+        for(int i=0;i<4;i++,d=d.getClockWise()) {
+            var trial=new KarstGallery(origin,d,bend);
+            if(trial.place(area)) return trial;
+        }
+        return null;
     }
 
     interface Access {
@@ -68,7 +78,7 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
         return -12-(int)Math.round(3*Landform.ramp(10,0,Math.abs(t))*Landform.ramp(5,0,d));
     }
     private int roof(int t,int s) {
-        if((t-17)*(t-17)+(s-meander(t))*(s-meander(t))<=5) return 5;
+        if((t-17)*(t-17)+(s-meander(t))*(s-meander(t))<=5) return 10;
         return -8+(int)Math.round(5*Landform.ramp(12,0,Math.abs(t)))-Math.abs(s)/3;
     }
 
@@ -79,7 +89,7 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
             var p=at(16*(i-1),0,0);
             var chunk=access.get(p.getX()>>4,p.getZ()>>4);
             if(chunk==null || !chunk.getPos().equals(new net.minecraft.world.level.ChunkPos(p))
-                    || !chunk.getAllReferences().isEmpty() || !chunk.getAllStarts().isEmpty()) return false;
+                    || !chunk.getAllReferences().isEmpty() || chunk.getAllStarts().values().stream().anyMatch(start->start.isValid())) return false;
             parts[i]=chunk;
         }
         for(int t=-20;t<=20;t++) {
@@ -89,13 +99,13 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
                 int base=floor(t,s),cap=roof(t,s);
                 var col=at(t,s,0);
                 if(!access.writable(col.above(base+1)) || !access.writable(col.above(cap))) return false;
-                if(cap>0 && Math.abs(chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,col.getX(),col.getZ())-origin.getY())>4)
-                    return false;
+                int surface=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,col.getX(),col.getZ())-origin.getY();
+                if(cap>0 && (surface< -3 || surface>8)) return false;
                 for(int h=base;h<=cap;h++) {
                     var q=col.above(h);
                     var block=chunk.getBlockState(q);
-                    if(!Underground.host(block) && !(cap>0 && h>=-4 && (block.isAir() || block.is(Blocks.GRASS_BLOCK)
-                            || block.is(Blocks.DIRT) || block.is(Blocks.SHORT_GRASS) || block.is(Blocks.SNOW)))) return false;
+                    if(!Underground.host(block) && !(cap>0 && h>=surface-5 && ((block.isAir() && h>surface) || block.is(Blocks.GRASS_BLOCK)
+                            || block.is(Blocks.DIRT) || block.is(Blocks.SHORT_GRASS) || block.is(Blocks.SNOW) || block.is(Blocks.SNOW_BLOCK)))) return false;
                     if(h==base) continue;
                     if((block.is(Blocks.GRANITE) && chunk.getBlockState(q.below()).is(Blocks.ANDESITE))
                             || (block.is(Blocks.ANDESITE) && chunk.getBlockState(q.above()).is(Blocks.GRANITE))) return false;
@@ -106,7 +116,8 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
                     for(Direction d:Direction.Plane.HORIZONTAL) {
                         var adj=q.relative(d);
                         var b=part(parts,adj).getBlockState(adj);
-                        if(!b.getFluidState().isEmpty() || h<=-11 && !b.blocksMotion()) return false;
+                        if(!b.getFluidState().isEmpty() || h<=-11 && !b.blocksMotion()
+                                || b.getBlock() instanceof FallingBlock) return false;
                     }
                 }
             }
@@ -116,7 +127,7 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
             var col=at(t,s,0);
             boolean spire=cap<0 && base==-11 && cap-base>=6 && (t*7+s*3)%5==0;
             for(int h=base+1;h<=cap;h++) {
-                var b=(h<=-11?Blocks.WATER:Blocks.CAVE_AIR).defaultBlockState();
+                var b=(h<=-11?Blocks.WATER:cap>0?Blocks.AIR:Blocks.CAVE_AIR).defaultBlockState();
                 if(spire && (h==base+1 || h==cap)) b=Blocks.DRIPSTONE_BLOCK.defaultBlockState();
                 if(spire && (h==base+2 || h==cap-1)) b=Blocks.POINTED_DRIPSTONE.defaultBlockState()
                         .setValue(PointedDripstoneBlock.TIP_DIRECTION,h==base+2?Direction.UP:Direction.DOWN);
