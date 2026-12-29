@@ -53,7 +53,7 @@ public final class GorgeTests {
             }
             count++;
         }
-        h.assertTrue(count==11,"update biome audit for "+count+" biomes");
+        h.assertTrue(count==16,"update biome audit for "+count+" biomes");
         var p=h.absolutePos(new BlockPos(6,28,6));
         w.setBlock(p,Blocks.STONE.defaultBlockState(),2);
         var q=p.east(2);

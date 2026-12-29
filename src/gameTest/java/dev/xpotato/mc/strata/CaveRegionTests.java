@@ -85,6 +85,23 @@ public final class CaveRegionTests {
             if(b.equals(caves.volcanic())) h.assertTrue(c.getBlockState(p.below()).is(Blocks.SMOOTH_BASALT),"tube");
             if(b.equals(caves.limestone())) h.assertTrue(c.getBlockState(p.above()).is(Blocks.POINTED_DRIPSTONE),"limestone");
         }
+        // Noise and surface passes at seed 42. These sites were found by searching natural
+        // openings, independently of the flat fixtures. No world chunks are requested here.
+        record Site(BlockPos point,net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome,
+                    net.minecraft.world.level.block.Block marker) {}
+        for(var site:java.util.List.of(
+                new Site(new BlockPos(120230,-31,58104),caves.crystal(),Blocks.AMETHYST_BLOCK),
+                new Site(new BlockPos(-110682,-8,21286),caves.limestone(),Blocks.POINTED_DRIPSTONE),
+                new Site(new BlockPos(67702,17,69782),caves.fungal(),Blocks.MYCELIUM),
+                new Site(new BlockPos(67990,-11,-35646),caves.lake(),Geology.KARST.block.get()),
+                new Site(new BlockPos(-71879,-42,53521),caves.volcanic(),Blocks.SMOOTH_BASALT))) {
+            var q=site.point();
+            var chunk=TerrainProbe.run(h,gen,state,q.getX(),q.getZ(),Landform.Kind.BASE);
+            h.assertTrue(chunk.getNoiseBiome(q.getX()>>2,q.getY()>>2,q.getZ()>>2).equals(site.biome())
+                    && !chunk.getBlockState(q).is(site.marker()),"natural base "+q);
+            CaveFeatures.decorate(chunk,42L,caves);
+            h.assertTrue(chunk.getBlockState(q).is(site.marker()),"natural decoration "+q);
+        }
         System.out.println("STRATA_CAVE_REGIONS_OK");
         h.succeed();
     }

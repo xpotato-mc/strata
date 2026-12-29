@@ -19,6 +19,9 @@ final class RegionalFauna {
         return s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(Blocks.CALCITE) || s.is(Blocks.DRIPSTONE_BLOCK)
                 || s.is(Blocks.TUFF) || s.is(Blocks.GRAVEL);
     }
+    private static boolean caveRock(BlockState s) {
+        return stone(s) || s.is(Geology.KARST.block.get()) || s.is(Blocks.BASALT) || s.is(Blocks.SMOOTH_BASALT);
+    }
     static boolean substrate(Wildlife.Range r,BlockState s) {
         return switch(r) {
             case MEADOW -> s.is(BlockTags.DIRT);
@@ -26,7 +29,7 @@ final class RegionalFauna {
             case ALPINE -> stone(s) || s.is(BlockTags.DIRT);
             case TUNDRA -> s.is(Blocks.SNOW_BLOCK) || s.is(BlockTags.DIRT);
             case DUNES -> s.is(BlockTags.SAND) || s.is(BlockTags.TERRACOTTA) || s.is(Blocks.SANDSTONE);
-            case CAVERN -> s.is(Geology.KARST.block.get()) || stone(s) || s.is(Blocks.MOSS_BLOCK) || s.is(Blocks.CLAY);
+            case CAVERN -> caveRock(s) || s.is(Blocks.MOSS_BLOCK) || s.is(Blocks.CLAY);
         };
     }
     static boolean habitat(Wildlife.Species k,ServerLevelAccessor w,BlockPos p,int sea) {
@@ -45,7 +48,7 @@ final class RegionalFauna {
         if(!(feet.isAir() || thinSnow(feet) || feet.is(Blocks.SHORT_GRASS) || feet.is(Blocks.FERN))
                 || !feet.getFluidState().isEmpty() || !below.getFluidState().isEmpty()
                 || !substrate(k.range,below) || !(below.is(Blocks.MUD) || below.isFaceSturdy(w,floor,Direction.UP))) return false;
-        if(k==CAVE_GROUND_BEETLE && !(stone(below) || below.is(Geology.KARST.block.get()))) return false;
+        if(k==CAVE_GROUND_BEETLE && !caveRock(below)) return false;
         int sky=w.getBrightness(LightLayer.SKY,p);
         return conditions(k.range,p.getY()-sea,sky,k.range==Wildlife.Range.CAVERN?w.getBrightness(LightLayer.BLOCK,p):0,
                 k.range==Wildlife.Range.MARSH && WildPlants.waterside(w,p.below()));

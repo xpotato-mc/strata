@@ -27,7 +27,7 @@ Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を�
 [草原とサバンナの群れ・独立した出現枠](tools/regions-042.md)
 
 [ヨシ原・泥炭地・浮島と水鳥](tools/regions-041.md)
-[専用バイオーム11地域の実装状況](tools/biome-audit.md)
+[専用バイオーム16地域の実装状況](tools/biome-audit.md)
 
 ### 大陸と深海のワールドを作る
 

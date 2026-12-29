@@ -4,7 +4,8 @@
     "minecraft:lush_caves",
     "minecraft:dripstone_caves",
     "strata:limestone_caves",
-    "strata:crystal_vault"
+    "strata:crystal_vault",
+    "strata:lava_tubes"
   ],
   "spawners": [
     {

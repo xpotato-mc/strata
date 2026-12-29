@@ -93,7 +93,7 @@ function wildlife({json,pixels,a,d,names}) {
   ["fennec", "フェネック", "Fennec Fox", "d6a263 eec389 fff0cd 362321 ad6950", ["minecraft:desert", "minecraft:badlands", "minecraft:eroded_badlands"], 2],
   ["desert_locust", "サバクトビバッタ", "Desert Locust", "b98b32 dcbc54 f2dd8b 281d17 885438", ["minecraft:desert", "minecraft:badlands", "minecraft:eroded_badlands"], 3],
   ["cave_salamander", "洞窟サンショウウオ", "Cave Salamander", "84534c b77a62 edc892 201718 4e383c", ["minecraft:lush_caves", "minecraft:dripstone_caves","strata:fungal_caves","strata:subterranean_lake"], 1],
-  ["cave_ground_beetle","メクラチビゴミムシ","Cave Ground Beetle","bb7445 ffdaa1 e5af77 78462e 915832",["minecraft:lush_caves","minecraft:dripstone_caves","strata:limestone_caves","strata:crystal_vault"],1],
+  ["cave_ground_beetle","メクラチビゴミムシ","Cave Ground Beetle","bb7445 ffdaa1 e5af77 78462e 915832",["minecraft:lush_caves","minecraft:dripstone_caves","strata:limestone_caves","strata:crystal_vault","strata:lava_tubes"],1],
   ["greater_horseshoe_bat","キクガシラコウモリ","Greater Horseshoe Bat","705243 a7896c 402e2d 20181d dbab88",["minecraft:dripstone_caves","strata:limestone_caves","strata:crystal_vault"],2],
   ["little_brown_bat","トビイロホオヒゲコウモリ","Little Brown Bat","483637 88655a 30252d 17151a c7917a",["minecraft:lush_caves","strata:fungal_caves","strata:subterranean_lake"],2],
   ["cave_cricket", "カマドウマ", "Cave Cricket", "846045 b1855e d5ab7a 211610 533424", ["minecraft:lush_caves", "minecraft:dripstone_caves","strata:fungal_caves","strata:limestone_caves"], 1],

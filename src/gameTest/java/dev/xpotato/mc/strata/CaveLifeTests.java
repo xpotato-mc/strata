@@ -44,6 +44,9 @@ public final class CaveLifeTests {
             w.setBlock(p,Blocks.AIR.defaultBlockState(),2);
             w.setBlock(p.below(),Blocks.CALCITE.defaultBlockState(),2);
             h.assertTrue(fits.test(beetle,p) && !fits.test(large,p),"floor");
+            w.setBlock(p.below(),Blocks.SMOOTH_BASALT.defaultBlockState(),2);
+            h.assertTrue(fits.test(beetle,p),"cooled lava tube");
+            w.setBlock(p.below(),Blocks.CALCITE.defaultBlockState(),2);
             h.assertTrue(fits.test(large,p.above(3)) && fits.test(small,p.above(3)),"roost");
             w.setBlock(p,Blocks.WATER.defaultBlockState(),2);
             h.assertTrue(fits.test(olm,p) && !fits.test(fish,p) && !fits.test(beetle,p),"carbonate bed");
