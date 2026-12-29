@@ -246,7 +246,10 @@ final class FieldAnimal extends PathfinderMob {
             var s=server.getBlockState(at);
             if(s.is(Strata.HOLLOW.get()) && Hollow.attending(this,at)) {
                 boolean holding=Hollow.resident(s.getValue(Hollow.BROOD))==kind && Hollow.enabled(server,kind);
-                if(!holding && (tickCount+getId())%20==0) holding=Hollow.settle(server,this,at,s);
+                if((tickCount+getId())%20==0) {
+                    if(s.getValue(Hollow.BROOD)!=0) Hollow.ensureTick(server,at,s);
+                    else holding=Hollow.settle(server,this,at,s);
+                }
                 if(holding && getLastHurtByMob()==null) {
                     target=null;
                     entityData.set(FLYING,false);

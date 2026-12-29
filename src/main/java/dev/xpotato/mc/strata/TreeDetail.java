@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.shapes.*;
 
-/** Facing points out of the supporting log. No block entities or scheduled ticks. */
+/** Facing points out of the supporting log. Only occupied hollows schedule work. */
 class TreeDetail extends Block {
     static final DirectionProperty FACE=BlockStateProperties.HORIZONTAL_FACING;
     enum Kind { TWIG, DEAD, HOLLOW }

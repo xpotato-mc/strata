@@ -43,11 +43,25 @@ public final class BroodTests {
             h.assertTrue(!Hollow.settle(w,parent,p,empty),"disabled");
             rule.set(true,null);
             h.assertTrue(Hollow.settle(w,parent,p,empty),"pair");
+            h.assertTrue(w.getBlockTicks().hasScheduledTick(p,hollow),"scheduled incubation");
             for(int step=7;step<=12;step++) {
                 var state=w.getBlockState(p);
                 h.assertTrue(state.getValue(Hollow.BROOD)==step,"step "+step);
+                if(step==12) {
+                    var old=w.getBlockState(p.north());
+                    try {
+                        w.setBlock(p.north(),Blocks.STONE.defaultBlockState(),2);
+                        hollow.tick(state,w,p,w.random);
+                        state=w.getBlockState(p);
+                        h.assertTrue(state.getValue(Hollow.BROOD)==21,"blocked exit");
+                    } finally {
+                        w.setBlock(p.north(),old,2);
+                    }
+                }
                 hollow.tick(state,w,p,w.random);
+                var advanced=w.getBlockState(p);
                 hollow.tick(state,w,p,w.random);
+                h.assertTrue(w.getBlockState(p).equals(advanced),"stale callback");
             }
             var young=w.getEntitiesOfClass(FieldAnimal.class,box,a->a.youngTicks>0);
             h.assertTrue(young.size()==1 && w.getBlockState(p).getValue(Hollow.BROOD)==Hollow.REST,"one fledgling");

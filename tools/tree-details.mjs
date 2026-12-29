@@ -34,7 +34,7 @@ export function treeDetails({json,pixels,a,d,ns,hash}) {
           const brood=Array.from({length:18},(_,k)=>k+1).filter(n=>{
             const age=(n-1)%6;
             return step===0 || (step===1?age>=1 && age<=3:age>=4);
-          }).join("|");
+          }).join("|")+(step===1?"":"|20|21|22");
           multipart.push({when:{facing,brood},apply:{model:model+"_"+step,y:j*90}});
         }
       }

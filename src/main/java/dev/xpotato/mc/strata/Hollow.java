@@ -14,7 +14,7 @@ import static dev.xpotato.mc.strata.FieldAnimal.Species.*;
 
 /** Only occupied entrances schedule work. Species IDs are save data, not enum ordinals. */
 final class Hollow extends TreeDetail {
-    static final IntegerProperty BROOD=IntegerProperty.create("brood",0,19);
+    static final IntegerProperty BROOD=IntegerProperty.create("brood",0,22);
     static final int REST=19, INTERVAL=200;
     Hollow() {
         super(Kind.HOLLOW);
@@ -25,6 +25,7 @@ final class Hollow extends TreeDetail {
         b.add(BROOD);
     }
     static FieldAnimal.Species resident(int value) {
+        if(value>REST && value<=22) value=(value-REST)*6;
         if(value<=0 || value>=REST) return null;
         return value<=6?GREAT_SPOTTED_WOODPECKER:value<=12?JAPANESE_TIT:URAL_OWL;
     }
@@ -55,9 +56,18 @@ final class Hollow extends TreeDetail {
     static boolean attending(FieldAnimal b,BlockPos p) {
         return adult(b) && b.blockPosition().equals(p) && b.position().distanceToSqr(Vec3.atBottomCenterOf(p).add(0,.25,0))<.11;
     }
+    static void ensureTick(ServerLevel w,BlockPos p,BlockState state) {
+        int n=state.getValue(BROOD);
+        if(n>0 && !w.getBlockTicks().hasScheduledTick(p,state.getBlock()))
+            w.scheduleTick(p,state.getBlock(),n==REST?24000:INTERVAL);
+    }
+    @Override protected void onPlace(BlockState s,net.minecraft.world.level.Level level,BlockPos p,BlockState old,boolean moved) {
+        super.onPlace(s,level,p,old,moved);
+        if(level instanceof ServerLevel w) ensureTick(w,p,s);
+    }
     static void change(ServerLevel w,BlockPos p,BlockState state,int next) {
         if(!w.getBlockState(p).equals(state) || !w.setBlock(p,state.setValue(BROOD,next),2)) return;
-        if(next>0) w.scheduleTick(p,state.getBlock(),next==REST?24000:INTERVAL);
+        ensureTick(w,p,state.setValue(BROOD,next));
     }
     static boolean settle(ServerLevel w,FieldAnimal bird,BlockPos p,BlockState s) {
         if(!attending(bird,p) || !enabled(w,bird.kind)) return false;
@@ -65,12 +75,13 @@ final class Hollow extends TreeDetail {
         if(n!=0) return resident(n)==bird.kind;
         var back=p.relative(s.getValue(FACE).getOpposite());
         if(!w.hasChunkAt(back) || !suitable(bird.kind,w.getBiome(p).value().getBaseTemperature(),w.getBlockState(back).getBlock())) return false;
+        boolean mate=false;
         int count=0;
         for(var other:w.getEntitiesOfClass(FieldAnimal.class,new AABB(p).inflate(12),a->a.kind==bird.kind)) {
             if(++count>=6) return false;
+            if(other!=bird && adult(other) && other.distanceToSqr(bird)<=64) mate=true;
         }
-        if(w.getEntitiesOfClass(FieldAnimal.class,new AABB(p).inflate(8),
-                a->a!=bird && a.kind==bird.kind && adult(a)).isEmpty()) return false;
+        if(!mate) return false;
         change(w,p,s,start(bird.kind));
         return true;
     }
@@ -84,13 +95,16 @@ final class Hollow extends TreeDetail {
             change(w,p,s,0);
             return;
         }
-        if(n%6!=0) {
+        if(n<REST && n%6!=0) {
             change(w,p,s,n+1);
             return;
         }
         var exit=p.relative(s.getValue(FACE));
-        if(!w.hasChunkAt(exit) || !w.isEmptyBlock(exit) || !w.isEmptyBlock(exit.above())
-                || w.getEntitiesOfClass(FieldAnimal.class,new AABB(p).inflate(12),a->a.kind==k).size()>=6) {
+        if(!w.hasChunkAt(exit) || !w.isEmptyBlock(exit) || !w.isEmptyBlock(exit.above())) {
+            change(w,p,s,n>REST?REST:REST+n/6);
+            return;
+        }
+        if(w.getEntitiesOfClass(FieldAnimal.class,new AABB(p).inflate(12),a->a.kind==k).size()>=6) {
             change(w,p,s,REST);
             return;
         }
@@ -98,8 +112,11 @@ final class Hollow extends TreeDetail {
         if(child==null) { change(w,p,s,REST); return; }
         child.setPos(Vec3.atBottomCenterOf(exit).add(0,.45,0));
         child.fledge(24000);
+        if(!w.noCollision(child) || !w.isUnobstructed(child)) {
+            change(w,p,s,n>REST?REST:REST+n/6);
+            return;
+        }
         change(w,p,s,REST);
-        if(w.getBlockState(p).is(this) && w.getBlockState(p).getValue(BROOD)==REST
-                && w.noCollision(child) && w.isUnobstructed(child)) w.addFreshEntity(child);
+        if(w.getBlockState(p).is(this) && w.getBlockState(p).getValue(BROOD)==REST) w.addFreshEntity(child);
     }
 }
