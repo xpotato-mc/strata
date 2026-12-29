@@ -33,6 +33,7 @@ public final class SpawnSurvey {
     private MobCategory target;
     private net.minecraft.server.level.ServerPlayer observer;
     private int visibleSamples;
+    private final java.util.Set<Integer> seen=new java.util.HashSet<>();
 
     @GameTest(templateNamespace="strata",template="channel",timeoutTicks=5400)
     public static void population(GameTestHelper h) {
@@ -78,6 +79,12 @@ public final class SpawnSurvey {
                 int phase=(tick-1)/WINDOW;
                 var timings=server.getTickTimesNanos();
                 survey.durations[slot]=timings[(server.getTickCount()-1)%timings.length];
+                // Second enabled window follows the dry bank at four blocks per second.
+                if(survey.observer!=null && phase==2) {
+                    double z=808.5+Math.abs((slot+300)%1200-600)*.2-60;
+                    player.teleportTo(808.5,w.getMinBuildHeight()+4,z);
+                    w.getChunkSource().move(player);
+                }
                 if(tick%20==0) survey.sample(w);
                 if(slot!=WINDOW-1) return;
                 survey.report(h,phase);
@@ -133,6 +140,7 @@ public final class SpawnSurvey {
         old.forEach(Mob::discard);
         peaks.clear();
         visibleSamples=0;
+        seen.clear();
         samples=vanillaSum=addedSum=maxChunks=0;
         minChunks=Integer.MAX_VALUE;
     }
@@ -151,7 +159,10 @@ public final class SpawnSurvey {
             var id=BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
             if(id.getNamespace().equals("strata")) {
                 added++;
-                if(observer!=null && mob.distanceToSqr(observer)<=32*32 && observer.hasLineOfSight(mob)) visible=true;
+                if(observer!=null && mob.distanceToSqr(observer)<=32*32 && observer.hasLineOfSight(mob)) {
+                    visible=true;
+                    seen.add(mob.getId());
+                }
                 if(mob.getType().getCategory()==target) sawTarget=true;
             } else if(id.getNamespace().equals("minecraft") && mob.getType().getCategory()==(observer==null?MobCategory.CREATURE:MobCategory.AMBIENT)) {
                 vanilla++;
@@ -168,7 +179,7 @@ public final class SpawnSurvey {
 
     private void report(GameTestHelper h,int phase) {
         Arrays.sort(durations);
-        if(observer!=null) System.out.println("STRATA_CAVE_SIGHT phase="+phase+" visible="+visibleSamples+"/"+samples);
+        if(observer!=null) System.out.println("STRATA_CAVE_SIGHT phase="+phase+" visible="+visibleSamples+"/"+samples+" distinct="+seen.size());
         System.out.printf(Locale.ROOT,"STRATA_POPULATION phase=%d enabled=%s samples=%d chunks=%d..%d vanilla=%.2f strata=%.2f mspt50=%.3f mspt95=%.3f peaks=%s%n",
                 phase,ENABLED[phase],samples,minChunks,maxChunks,vanillaSum/(double)samples,addedSum/(double)samples,
                 durations[WINDOW/2-1]/1e6,durations[WINDOW*95/100-1]/1e6,peaks);
