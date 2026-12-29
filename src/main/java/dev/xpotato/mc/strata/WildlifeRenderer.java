@@ -43,6 +43,74 @@ public final class WildlifeRenderer extends MobRenderer<Wildlife,WildlifeRendere
         }
         Body(Wildlife.Species k) {
             switch(k) {
+                case FIELD_GRASSHOPPER, MARSH_CRICKET, ALPINE_GRASSHOPPER, DESERT_LOCUST, CAVE_CRICKET -> {
+                    boolean cricket=k==Wildlife.Species.CAVE_CRICKET || k==Wildlife.Species.MARSH_CRICKET;
+                    box(0,0,1.55f,0,1.6f,1.4f,cricket?3:4);
+                    box(1,0,2,-1.6f,1.7f,1.5f,1.5f);
+                    box(2,0,2,.6f,1.7f,.45f,3);
+                    for(int s:new int[]{-1,1}) {
+                        box(3,.7f*s,2.3f,-2.15f,.5f,.6f,.4f);
+                        box(4,.55f*s,2.8f,-2.4f,.18f,.2f,cricket?3:1.4f);
+                        box(1,s*1.1f,1.8f,1,.6f,1.5f,1.8f);
+                    }
+                    for(int s:new int[]{-1,1}) for(int n=-1;n<=1;n++)
+                        box(4,1.2f*s,.65f,1.5f*n,.55f,1.3f,n==1?2:.6f);
+                    count=6;
+                }
+                case ROCK_PTARMIGAN -> {
+                    box(0,0,4,0,5,5,7);
+                    box(2,0,6.8f,-2.5f,4,4,4);
+                    box(3,0,6,-4.9f,1.5f,1,1.6f);
+                    box(3,0,5,4,3,1,2);
+                    for(int s:new int[]{-1,1}) {
+                        box(1,s*2.6f,4.6f,.4f,1,3,6);
+                        box(3,s*1.8f,7,-3.9f,.6f,.7f,.55f);
+                        box(4,s*1.8f,7.6f,-3.9f,.8f,.5f,.5f);
+                    }
+                    for(int s:new int[]{-1,1}) box(2,s*1.3f,1,0,1,2,1);
+                    count=2;
+                }
+                case TREE_FROG, CAVE_SALAMANDER -> {
+                    boolean frog=k==Wildlife.Species.TREE_FROG;
+                    box(0,0,1.6f,0,3,2,frog?3:5);
+                    box(2,0,1,-1,3,.9f,3);
+                    box(1,0,2,-1.9f,3.6f,1.8f,2.3f);
+                    if(!frog) {
+                        box(0,0,1.4f,4.2f,1.4f,1,4);
+                        for(int n=-1;n<=1;n++) box(2,n*.62f,2.6f,n+1,.75f,.2f,.6f);
+                    }
+                    for(int s:new int[]{-1,1}) {
+                        box(3,s*1.2f,frog?3:2.45f,-2.6f,.75f,.8f,.7f);
+                        box(4,s*1.6f,1.8f,-1,.5f,.55f,2.6f);
+                    }
+                    for(int s:new int[]{-1,1}) for(int n:new int[]{-1,1})
+                        box(0,1.8f*s,.7f,n*1.3f,n>0 && frog?1.5f:.75f,1.4f,1.7f);
+                    count=4;
+                }
+                case FENNEC, STOAT, HEDGEHOG, LEMMING -> {
+                    boolean fox=k==Wildlife.Species.FENNEC,stoat=k==Wildlife.Species.STOAT;
+                    boolean spines=k==Wildlife.Species.HEDGEHOG;
+                    float r=fox?1:stoat?.65f:spines?.8f:.55f;
+                    float longBody=stoat?6:3.5f;
+                    box(0,0,3.5f*r,0,5*r,4*r,longBody*2*r);
+                    box(2,0,2*r,0,4.5f*r,1.4f*r,longBody*1.9f*r);
+                    box(1,0,4.6f*r,-longBody*r,4*r,3.8f*r,4*r);
+                    box(2,0,4*r,-(longBody+2)*r,2.6f*r,1.8f*r,2*r);
+                    box(3,0,4.3f*r,-(longBody+3)*r,r,r,.7f*r);
+                    if(fox || stoat) {
+                        box(1,0,3*r,(longBody+2)*r,fox?2.6f:1.3f,fox?2.8f:1.2f,5*r);
+                        box(3,0,3*r,(longBody+5)*r,1.4f,1.4f,1.5f);
+                    }
+                    if(spines) for(int n=-2;n<=2;n++) box(4,0,4.4f,n,4,1.6f,.7f);
+                    for(int s:new int[]{-1,1}) {
+                        box(3,s*1.35f*r,5*r,-(longBody+2)*r,.65f*r,.75f*r,.6f*r);
+                        box(0,s*1.6f*r,(fox?7.7f:6.5f)*r,-longBody*r,2*r,(fox?4:1.4f)*r,r);
+                        if(fox) box(4,s*1.6f,7.9f,-longBody-.55f,1.2f,2.7f,.25f);
+                    }
+                    for(int s:new int[]{-1,1}) for(int n:new int[]{-1,1})
+                        box(4,s*1.6f*r,1.1f*r,n*(longBody-1)*r,1.1f*r,2.2f*r,1.4f*r);
+                    count=4;
+                }
                 case FIDDLER_CRAB, VENT_CRAB -> {
                     boolean large=k==Wildlife.Species.FIDDLER_CRAB;
                     box(0,0,2.5f,0,6,2.5f,4);
@@ -180,6 +248,11 @@ public final class WildlifeRenderer extends MobRenderer<Wildlife,WildlifeRendere
                     part.yRot=wave*.23f;
                     part.x=wave*.55f;
                 } else if(animal.kind.beetle()) part.yRot=Mth.sin(walk*2+i*3.14f)*Math.min(1,speed)*.7f;
+                else if(animal.kind.range!=null) {
+                    float phase=count==4?(i==0 || i==3?1:-1):i%2==0?1:-1;
+                    part.xRot=phase*Mth.cos(walk*(count==6?1.6f:.9f))*Math.min(speed,1f)*.65f;
+                    part.z=part.getInitialPose().z+part.yScale*.45f*Mth.sin(part.xRot);
+                }
                 else if(animal.kind.woodland()) {
                     part.xRot=Mth.cos(walk*.66f)*Math.min(speed,1f)*.7f*(i==0 || i==3?1:-1);
                     float stride=animal.kind==Wildlife.Species.RACCOON_DOG?.68f:1;

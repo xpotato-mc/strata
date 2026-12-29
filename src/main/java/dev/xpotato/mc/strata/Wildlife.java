@@ -23,7 +23,20 @@ import net.neoforged.neoforge.event.entity.*;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 final class Wildlife extends PathfinderMob {
+    enum Range { MEADOW, MARSH, ALPINE, TUNDRA, DUNES, CAVERN }
     enum Species {
+        HEDGEHOG(0.45f,0.38f,0x64503e,0x998468,Range.MEADOW,false),
+        FIELD_GRASSHOPPER(0.24f,0.18f,0x768939,0x9eb548,Range.MEADOW,true),
+        TREE_FROG(0.3f,0.25f,0x629949,0x97cf53,Range.MARSH,false),
+        MARSH_CRICKET(0.23f,0.17f,0x514734,0x897143,Range.MARSH,true),
+        ROCK_PTARMIGAN(0.45f,0.55f,0xc2b7a5,0x77624b,Range.ALPINE,false),
+        ALPINE_GRASSHOPPER(0.22f,0.16f,0x756747,0xa29666,Range.ALPINE,true),
+        STOAT(0.32f,0.32f,0xeeeae0,0xccbda9,Range.TUNDRA,false),
+        LEMMING(0.29f,0.24f,0x937144,0xdb9c54,Range.TUNDRA,true),
+        FENNEC(0.47f,0.58f,0xd6a263,0xeec389,Range.DUNES,false),
+        DESERT_LOCUST(0.27f,0.19f,0xb98b32,0xdcbc54,Range.DUNES,true),
+        CAVE_SALAMANDER(0.36f,0.19f,0x84534c,0xb77a62,Range.CAVERN,false),
+        CAVE_CRICKET(0.28f,0.22f,0x846045,0xb1855e,Range.CAVERN,true),
         FIDDLER_CRAB(.45f,.28f,0xc35a31,0xffe094), MUDSKIPPER(.42f,.22f,0x68583a,0x64d1d3),
         RED_SQUIRREL(.38f,.46f,0x98461c,0xf2dfbb), SEA_URCHIN(.32f,.28f,0x30223b,0x986794),
         SIKA_DEER(.85f,1.42f,0x955029,0xffedd4), JAPANESE_SEROW(.85f,1.22f,0x514c46,0xb6aca0),
@@ -36,13 +49,22 @@ final class Wildlife extends PathfinderMob {
         final int primary,secondary;
         Supplier<EntityType<Wildlife>> type;
         Supplier<Item> egg;
+        final Range range;
+        final boolean prey;
         Species(float width,float height,int primary,int secondary) {
+            this(width,height,primary,secondary,null,false);
+        }
+        Species(float width,float height,int primary,int secondary,Range range,boolean prey) {
+            this.range=range; this.prey=prey;
             id=name().toLowerCase(Locale.ROOT);
             this.width=width; this.height=height; this.primary=primary; this.secondary=secondary;
         }
-        boolean woodland() { return !marine() && !shore(); }
+        boolean woodland() { return range==null && !marine() && !shore(); }
+        boolean terrestrial() { return range!=null || woodland(); }
+        boolean insect() { return beetle() || prey && this!=LEMMING; }
+        boolean ambient() { return beetle() || prey || range==Range.CAVERN; }
         boolean beetle() { return this==RHINOCEROS_BEETLE || this==SAWTOOTH_STAG_BEETLE; }
-        MobCategory category() { return marine()?MobCategory.WATER_AMBIENT:beetle()?MobCategory.AMBIENT:MobCategory.CREATURE; }
+        MobCategory category() { return marine()?MobCategory.WATER_AMBIENT:ambient()?MobCategory.AMBIENT:MobCategory.CREATURE; }
         boolean marine() { return this==SEA_URCHIN || this==VENT_CRAB; }
         boolean shore() { return this==FIDDLER_CRAB || this==MUDSKIPPER; }
     }
@@ -55,10 +77,10 @@ final class Wildlife extends PathfinderMob {
     int fedTicks;
     boolean fed() { return entityData.get(FED); }
     void eat() {
-        fedTicks=kind.beetle()?600:1200;
+        fedTicks=kind.insect()?600:1200;
         entityData.set(FED,true);
         heal(1);
-        playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT,.3f,kind.beetle()?1.7f:1.1f);
+        playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT,.3f,kind.insect()?1.7f:1.1f);
     }
     @Override public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag data) {
         super.addAdditionalSaveData(data);
@@ -81,12 +103,12 @@ final class Wildlife extends PathfinderMob {
         return super.mobInteract(player,hand);
     }
     @Override public boolean removeWhenFarAway(double distance) {
-        return kind.woodland()?kind.beetle() && getSpawnType()==MobSpawnType.NATURAL:super.removeWhenFarAway(distance);
+        return kind.terrestrial()?kind.ambient() && getSpawnType()==MobSpawnType.NATURAL:super.removeWhenFarAway(distance);
     }
     Wildlife(EntityType<? extends Wildlife> type,Level level,Species species) {
         super(type,level);
         kind=species;
-        if(!kind.woodland()) {
+        if(!kind.terrestrial()) {
             navigation=new AmphibiousPathNavigation(this,level);
             setPathfindingMalus(PathType.WATER,0);
         }
@@ -94,7 +116,7 @@ final class Wildlife extends PathfinderMob {
             goalSelector.addGoal(3,new RandomStrollGoal(this,1,kind.shore()?60:100));
             goalSelector.addGoal(4,new RandomLookAroundGoal(this));
         }
-        if(kind.woodland()) {
+        if(kind.terrestrial()) {
             goalSelector.addGoal(0,new FloatGoal(this));
             goalSelector.addGoal(1,new PanicGoal(this,1.6));
             goalSelector.addGoal(2,new ForestForage(this));
@@ -123,6 +145,7 @@ final class Wildlife extends PathfinderMob {
         }
     }
     static boolean habitat(Species k,ServerLevelAccessor w,BlockPos p,int sea) {
+        if(k.range!=null) return RegionalFauna.habitat(k,w,p,sea);
         var below=w.getBlockState(p.below());
         if(k.marine()) {
             int depth=sea-p.getY();
@@ -152,10 +175,10 @@ final class Wildlife extends PathfinderMob {
         types.register(bus);
         bus.addListener((EntityAttributeCreationEvent e)->{
             for(var k:Species.values()) e.put(k.type.get(),Mob.createMobAttributes()
-                    .add(Attributes.MAX_HEALTH,k==Species.WILD_BOAR?18:k==Species.SIKA_DEER || k==Species.JAPANESE_SEROW?14:k.beetle()?2:k==Species.RACCOON_DOG?8:4).add(Attributes.MOVEMENT_SPEED,k.beetle()?.12:k.woodland()?.3:.16).build());
+                    .add(Attributes.MAX_HEALTH,k==Species.WILD_BOAR?18:k==Species.SIKA_DEER || k==Species.JAPANESE_SEROW?14:k.insect()?2:k==Species.RACCOON_DOG?8:4).add(Attributes.MOVEMENT_SPEED,k.insect()?.14:k.range!=null?.23:k.woodland()?.3:.16).build());
         });
         bus.addListener((RegisterSpawnPlacementsEvent e)->{
-            for(var k:Species.values()) e.register(k.type.get(),k.marine()?SpawnPlacementTypes.IN_WATER:SpawnPlacementTypes.ON_GROUND,
+            for(var k:Species.values()) e.register(k.type.get(),k.marine()?SpawnPlacementTypes.IN_WATER:k.range!=null?SpawnPlacementTypes.NO_RESTRICTIONS:SpawnPlacementTypes.ON_GROUND,
                     Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,(type,w,reason,p,r)->habitat(k,w,p,w.getSeaLevel()),
                     RegisterSpawnPlacementsEvent.Operation.REPLACE);
         });

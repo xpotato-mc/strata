@@ -30,15 +30,23 @@ final class ForestForage extends Goal {
         return s.is(Strata.LITTER.get()) || s.is(Strata.MAPLE.get()) || s.is(Strata.GINKGO.get());
     }
     static boolean food(Wildlife.Species k,BlockState s) {
+        if(k.range!=null) return RegionalFauna.food(k,s);
         if(k.beetle()) return s.is(BlockTags.LOGS);
         if(k==SIKA_DEER || k==JAPANESE_SEROW) return s.is(Blocks.SHORT_GRASS) || s.is(Blocks.FERN);
         return (acorns(k) || k==RACCOON_DOG) && litter(s);
     }
+    static boolean hunter(Wildlife.Species k) {
+        if(k.range!=null) return !k.prey && RiverNavigation.REGIONAL_HUNT.get();
+        return (k==RACCOON_DOG || k==WILD_BOAR) && RiverNavigation.PREDATION.get();
+    }
+    static boolean hunts(Wildlife.Species hunter,Wildlife.Species prey) {
+        return hunter(hunter) && (hunter.range==null?prey.beetle():prey.prey && prey.range==hunter.range);
+    }
     static boolean edible(Wildlife hunter,Wildlife bug) {
-        return (hunter.kind==RACCOON_DOG || hunter.kind==WILD_BOAR) && bug.kind.beetle()
+        return hunts(hunter.kind,bug.kind)
                 && bug.getSpawnType()==MobSpawnType.NATURAL && bug.isAlive() && !bug.hasCustomName()
                 && !bug.isPersistenceRequired() && !bug.isLeashed() && !bug.isPassenger() && !bug.isVehicle()
-                && !bug.isNoAi() && !bug.isInvulnerable() && RiverNavigation.PREDATION.get();
+                && !bug.isNoAi() && !bug.isInvulnerable();
     }
     private boolean visible(Vec3 end,BlockPos allowed) {
         var w=mob.level();
@@ -63,10 +71,11 @@ final class ForestForage extends Goal {
             var floor=p.below();
             var ground=w.getBlockState(floor);
             if(!(ground.is(BlockTags.DIRT) || ground.is(BlockTags.LOGS) || ground.is(Blocks.STONE)
-                    || ground.is(Blocks.GRAVEL)) || !ground.getFluidState().isEmpty()
-                    || !ground.isFaceSturdy(w,floor,net.minecraft.core.Direction.UP)) return false;
+                    || ground.is(Blocks.GRAVEL) || animal.kind.range!=null && RegionalFauna.substrate(animal.kind.range,ground)) || !ground.getFluidState().isEmpty()
+                    || !(ground.is(Blocks.MUD) || ground.isFaceSturdy(w,floor,net.minecraft.core.Direction.UP))) return false;
             var s=w.getBlockState(p);
             if(!(s.isAir() || litter(s) || s.is(Blocks.SHORT_GRASS) || s.is(Blocks.FERN)
+                    || animal.kind.range!=null && (RegionalFauna.thinSnow(s) || RegionalFauna.food(animal.kind,s))
                     || animal.kind.beetle() && p.equals(to) && s.is(BlockTags.LOGS))) return false;
             if(bounds.maxY>p.getY()+1 && !w.isEmptyBlock(p.above())) return false;
         }
@@ -74,16 +83,17 @@ final class ForestForage extends Goal {
     }
     private boolean ready() {
         return mob.fedTicks==0 && !mob.isLeashed() && !mob.isPassenger() && !mob.isInWater()
-                && RiverNavigation.FORAGE.get();
+                && (mob.kind.range==null?RiverNavigation.FORAGE.get():RiverNavigation.REGIONAL_FEED.get());
     }
     @Override public boolean canUse() {
         if(mob.tickCount<next || !ready()) return false;
         next=mob.tickCount+100+mob.getRandom().nextInt(80);
         var w=mob.level();
+        if(!RegionalFauna.active(mob.kind,w.isDay())) return false;
         if((mob.kind==RACCOON_DOG || mob.kind==LARGE_JAPANESE_FIELD_MOUSE || mob.kind.beetle()) && w.isDay()) return false;
         prey=null;
         source=null;
-        if((mob.kind==RACCOON_DOG || mob.kind==WILD_BOAR) && RiverNavigation.PREDATION.get()) {
+        if(hunter(mob.kind)) {
             double best=16;
             for(var bug:w.getEntitiesOfClass(Wildlife.class,mob.getBoundingBox().inflate(4,1,4),a->edible(mob,a))) {
                 double dist=mob.distanceToSqr(bug);
@@ -91,6 +101,7 @@ final class ForestForage extends Goal {
             }
             if(prey!=null) return true;
         }
+        if(mob.kind.range!=null && !mob.kind.prey && mob.kind!=ROCK_PTARMIGAN) return false;
         var at=mob.blockPosition();
         for(int i=0;i<13;i++) {
             var p=i==0?at:at.offset(mob.getRandom().nextInt(7)-3,0,mob.getRandom().nextInt(7)-3);
@@ -125,7 +136,7 @@ final class ForestForage extends Goal {
         }
         remaining=0;
         if(!visible(end,source)) return;
-        if(prey==null || (edible(mob,prey) && prey.hurt(mob.damageSources().mobAttack(mob),3) && !prey.isAlive())) mob.eat();
+        if(prey==null || (edible(mob,prey) && prey.hurt(mob.damageSources().mobAttack(mob),prey.kind==LEMMING?4:3) && !prey.isAlive())) mob.eat();
     }
     @Override public void stop() { checked=null; prey=null; source=null; }
 }
