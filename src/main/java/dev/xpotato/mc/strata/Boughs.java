@@ -14,17 +14,27 @@ import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
 /** An optional side crown on a live tree placement. No searches through existing forests. */
 public final class Boughs {
     private Boughs() {}
-    static Block foliage(Block log) {
-        if(log==Blocks.OAK_LOG) return Blocks.OAK_LEAVES;
-        if(log==Blocks.DARK_OAK_LOG) return Blocks.DARK_OAK_LEAVES;
-        if(log==Blocks.BIRCH_LOG) return Blocks.BIRCH_LEAVES;
-        if(log==Blocks.SPRUCE_LOG) return Blocks.SPRUCE_LEAVES;
-        if(log==Blocks.ACACIA_LOG) return Blocks.ACACIA_LEAVES;
-        if(log==Blocks.CHERRY_LOG) return Blocks.CHERRY_LEAVES;
-        if(log==Blocks.JUNGLE_LOG) return Blocks.JUNGLE_LEAVES;
-        if(log==Strata.LOG.get()) return Strata.LEAVES.get();
-        for(var wood:RegionalTrees.WOODS.values()) if(log==wood.log().get()) return wood.leaves().get();
-        return null;
+    // Lazy holder: the deferred registers must already be bound before resolving blocks.
+    private static final class Palette {
+        static final java.util.Map<Block,Block> TYPES=new java.util.IdentityHashMap<>();
+        static {
+            TYPES.put(Blocks.OAK_LOG,Blocks.OAK_LEAVES);
+            TYPES.put(Blocks.DARK_OAK_LOG,Blocks.DARK_OAK_LEAVES);
+            TYPES.put(Blocks.BIRCH_LOG,Blocks.BIRCH_LEAVES);
+            TYPES.put(Blocks.SPRUCE_LOG,Blocks.SPRUCE_LEAVES);
+            TYPES.put(Blocks.ACACIA_LOG,Blocks.ACACIA_LEAVES);
+            TYPES.put(Blocks.CHERRY_LOG,Blocks.CHERRY_LEAVES);
+            TYPES.put(Blocks.JUNGLE_LOG,Blocks.JUNGLE_LEAVES);
+            TYPES.put(Strata.LOG.get(),Strata.LEAVES.get());
+            for(var wood:RegionalTrees.WOODS.values()) TYPES.put(wood.log().get(),wood.leaves().get());
+        }
+    }
+    static Block foliage(Block log) { return Palette.TYPES.get(log); }
+
+    static boolean eligible(int height,long hash) {
+        // Keep the expected wood bonus small, particularly on short trunks.
+        int eighths=height<4?0:height<=5?1:height<=8?2:4;
+        return ((hash>>>16)&7)<eighths;
     }
 
     public static void decorate(WorldGenRegion world,BlockPos base,BiConsumer<BlockPos,BlockState> logs,
@@ -37,7 +47,7 @@ public final class Boughs {
         if(!(vanilla?RiverNavigation.VANILLA_BOUGHS:RiverNavigation.STRATA_BOUGHS).get()) return;
         long hash=Mth.getSeed(base)^world.getSeed();
         hash=(hash^(hash>>>27))*0x94d049bb133111ebL;
-        if(((hash>>>16)&3)==0) return;
+        if(((hash>>>16)&7)>=4) return;
         grow(world,base,log,leaf,logs,leaves,hash,RiverNavigation.NESTS.get());
     }
 
@@ -45,7 +55,7 @@ public final class Boughs {
             BiConsumer<BlockPos,BlockState> logs,FoliagePlacer.FoliageSetter leaves,long hash,boolean nests) {
         int height=0;
         while(height<24 && world.getBlockState(base.above(height)).is(log)) height++;
-        if(height<4 || base.getY()+height+2>=world.getMaxBuildHeight()) return 0;
+        if(!eligible(height,hash) || base.getY()+height+2>=world.getMaxBuildHeight()) return 0;
         boolean needle=log==Blocks.SPRUCE_LOG || log==RegionalTrees.WOODS.get(RegionalTrees.Tree.SUGI).log().get()
                 || log==RegionalTrees.WOODS.get(RegionalTrees.Tree.LARCH).log().get()
                 || log==RegionalTrees.WOODS.get(RegionalTrees.Tree.SILVER_FIR).log().get();
@@ -58,7 +68,7 @@ public final class Boughs {
             if(arm(world,base.above(dy),dir,log,leaf,logs,leaves,needle,fork,
                     ((hash>>>29)&1)==0,nests && fork && ((hash>>>32)&3)==0)) {
                 placed++;
-                if(height<8 || placed==2 || ((hash>>>39)&1)==0) break;
+                if(height<10 || placed==2 || ((hash>>>39)&3)!=0) break;
                 turn++; // leave a gap between whorls
             }
         }
@@ -77,14 +87,12 @@ public final class Boughs {
         var approach=tip.relative(dir);
         if(!ForestFloor.sameChunk(stem,approach) || !ForestFloor.sameChunk(stem,spur.relative(side))
                 || !world.getBlockState(stem).is(log)) return false;
-        // Only the trunk path may replace foliage, and only this tree's own leaves.
+        // Do not invalidate the foliage positions used later by tree decorators.
         // Reserve a two-block-high landing and a clear entrance from outside.
         for(int i=1;i<=2;i++) if(!world.isEmptyBlock(tip.above(i)) || !world.isEmptyBlock(approach.above(i))) return false;
         for(int i=1;i<=length;i++) {
             var p=stem.relative(dir,i);
-            var s=world.getBlockState(p);
-            if(!world.ensureCanWrite(p) || !(s.isAir() || (s.is(leaf) && leaves.isSet(p)
-                    && !s.getValue(LeavesBlock.PERSISTENT) && s.getFluidState().isEmpty()))) return false;
+            if(!world.isEmptyBlock(p) || !world.ensureCanWrite(p)) return false;
             for(Direction d:Direction.values()) {
                 var q=p.relative(d);
                 if(!ForestFloor.sameChunk(stem,q) || (!q.equals(stem) && world.getBlockState(q).is(net.minecraft.tags.BlockTags.LOGS))) return false;

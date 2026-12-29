@@ -86,7 +86,7 @@ final class FieldAnimal extends PathfinderMob {
     }
 
     private Vec3 target;
-    private int remaining,rest,misses;
+    private int remaining,rest,misses,perchCooldown;
     FieldAnimal(EntityType<? extends FieldAnimal> type,Level world,Species kind) {
         super(type,world);
         this.kind=kind;
@@ -130,9 +130,9 @@ final class FieldAnimal extends PathfinderMob {
                 BlockPos.containing(box.maxX,box.maxY,box.maxZ));
     }
 
-    // Once per rest cycle, at most 25 columns. Never request a chunk for a perch.
+    // At most once per 80 ticks, at most 25 columns. Never request a chunk for a perch.
     Vec3 perch() {
-        if(kind.habitat!=Habitat.WOODS && kind!=Species.COMMON_KINGFISHER) return null;
+        if(!kind.flies() || (kind.habitat!=Habitat.WOODS && kind!=Species.COMMON_KINGFISHER)) return null;
         Vec3 best=null;
         double score=Double.POSITIVE_INFINITY;
         var origin=blockPosition();
@@ -163,7 +163,8 @@ final class FieldAnimal extends PathfinderMob {
 
     private Vec3 choose(boolean alarm,Vec3 away,boolean resting) {
         var origin=blockPosition();
-        if(!alarm && (resting || random.nextBoolean())) {
+        if(!alarm && perchCooldown==0 && (resting || random.nextBoolean())) {
+            perchCooldown=80;
             var branch=perch();
             if(branch!=null) return branch;
         }
@@ -208,6 +209,7 @@ final class FieldAnimal extends PathfinderMob {
             return;
         }
         if(rest>0) rest--;
+        if(perchCooldown>0) perchCooldown--;
         if(target==null && (tickCount+getId())%10==0) {
             var player=level().getNearestPlayer(getX(),getY(),getZ(),kind.insect()?1.5:4,true);
             boolean scared=player!=null && !player.isShiftKeyDown();

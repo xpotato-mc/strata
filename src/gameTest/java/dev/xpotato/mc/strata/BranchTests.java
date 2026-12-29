@@ -17,6 +17,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class BranchTests {
     @GameTest(templateNamespace="strata",template="channel")
     public static void branches(GameTestHelper h) {
+        for(int height:new int[]{3,4,6,10}) {
+            int count=0;
+            for(int i=0;i<8;i++) if(Boughs.eligible(height,(long)i<<16)) count++;
+            h.assertTrue(count==(height==3?0:height==4?1:height==6?2:4),"wood budget");
+        }
         var w=h.getLevel();
         var c=new net.minecraft.world.level.ChunkPos(h.absolutePos(BlockPos.ZERO));
         var base=c.getMiddleBlockPosition(150);
