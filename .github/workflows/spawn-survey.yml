@@ -1,0 +1,37 @@
+name: Natural spawn survey
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'src/gameTest/java/**/SpawnSurvey.java'
+      - '.github/workflows/spawn-survey.yml'
+permissions:
+  contents: read
+jobs:
+  sample:
+    strategy:
+      fail-fast: false
+      matrix:
+        biome: [plains, forest, savanna]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      STRATA_SPAWN_SURVEY: ${{ matrix.biome }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          set -o pipefail
+          ./gradlew --no-daemon runGameTestServer | tee survey.log
+          grep -F STRATA_SURVEY_OK survey.log
+          test "$(grep -c 'STRATA_POPULATION phase=' survey.log)" -eq 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spawn-${{ matrix.biome }}
+          path: survey.log
