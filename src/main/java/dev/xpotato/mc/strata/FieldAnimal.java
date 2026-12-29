@@ -141,21 +141,33 @@ final class FieldAnimal extends PathfinderMob {
             if(!loaded(Vec3.atBottomCenterOf(p))) continue;
             for(int y=0;y<5;y++,p=p.below()) {
                 var support=level().getBlockState(p);
-                var axis=net.minecraft.world.level.block.RotatedPillarBlock.AXIS;
-                if(!support.is(BlockTags.LOGS) || !support.hasProperty(axis)
-                        || support.getValue(axis)==Direction.Axis.Y) continue;
-                var surface=level().getBlockState(p.above());
-                boolean nest=surface.is(Strata.NEST.get());
-                if(!(surface.isAir() || nest) || !level().isEmptyBlock(p.above(2))) continue;
-                var end=Vec3.atBottomCenterOf(p.above()).add(0,nest?.25:0,0);
+                boolean hollow=support.is(Strata.HOLLOW.get());
+                boolean twig=support.is(Strata.TWIG.get());
+                Vec3 end;
+                int cost;
+                if(hollow || twig) {
+                    if(hollow && kind.habitat!=Habitat.WOODS) continue;
+                    if(!level().isEmptyBlock(p.above())) continue;
+                    end=Vec3.atBottomCenterOf(p).add(0,hollow?.25:11.0/16,0);
+                    cost=hollow?0:64;
+                } else {
+                    var axis=net.minecraft.world.level.block.RotatedPillarBlock.AXIS;
+                    if(!support.is(BlockTags.LOGS) || !support.hasProperty(axis)
+                            || support.getValue(axis)==Direction.Axis.Y) continue;
+                    var surface=level().getBlockState(p.above());
+                    boolean nest=surface.is(Strata.NEST.get());
+                    if(!(surface.isAir() || nest) || !level().isEmptyBlock(p.above(2))) continue;
+                    end=Vec3.atBottomCenterOf(p.above()).add(0,nest?.25:0,0);
+                    cost=nest?32:64;
+                }
                 double distance=end.distanceToSqr(position());
-                if(distance<.09 || distance+(nest?0:32)>=score) continue;
+                if(distance<.09 || distance+cost>=score) continue;
                 if(kind==Species.COMMON_KINGFISHER && !waterEdge(level(),p)) continue;
                 if(level().clip(new net.minecraft.world.level.ClipContext(getEyePosition(),end.add(0,.2,0),
                         net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,this))
                         .getType()!=net.minecraft.world.phys.HitResult.Type.MISS) continue;
                 best=end;
-                score=distance+(nest?0:32);
+                score=distance+cost;
             }
         }
         return best;
@@ -245,7 +257,9 @@ final class FieldAnimal extends PathfinderMob {
             target=null;
             if(kind.flies()) {
                 var below=blockPosition().below();
-                boolean land=level().hasChunkAt(below) && (level().getBlockState(below).is(BlockTags.LEAVES)
+                var feet=level().getBlockState(blockPosition());
+                boolean land=feet.is(Strata.TWIG.get()) || feet.is(Strata.HOLLOW.get())
+                        || level().hasChunkAt(below) && (level().getBlockState(below).is(BlockTags.LEAVES)
                         || level().getBlockState(below).isFaceSturdy(level(),below,Direction.UP));
                 entityData.set(FLYING,!land);
                 setDeltaMovement(Vec3.ZERO);

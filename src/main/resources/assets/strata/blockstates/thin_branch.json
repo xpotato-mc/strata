@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "strata:block/thin_branch",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "strata:block/thin_branch",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "strata:block/thin_branch",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "strata:block/thin_branch",
+      "y": 270
+    }
+  }
+}

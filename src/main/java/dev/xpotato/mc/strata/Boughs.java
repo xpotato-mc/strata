@@ -74,6 +74,24 @@ public final class Boughs {
         return false;
     }
 
+    enum Age { YOUNG, MATURE, OLD }
+    static Age age(int height,long hash) {
+        int roll=(int)(hash>>>44)&7;
+        if(height<5 || height<8 && roll==7) return Age.YOUNG;
+        if(height>=6 && roll<(height>=9?4:2)) return Age.OLD;
+        return Age.MATURE;
+    }
+
+    static boolean attach(WorldGenLevel world,BlockPos stem,Direction dir,Block log,Block detail) {
+        var p=stem.relative(dir);
+        var entry=p.relative(dir);
+        if(!ForestFloor.sameChunk(stem,entry) || !world.getBlockState(stem).is(log)
+                || !world.isEmptyBlock(p) || !world.isEmptyBlock(p.above())
+                || !world.isEmptyBlock(entry) || !world.ensureCanWrite(p)) return false;
+        var s=detail.defaultBlockState().setValue(TreeDetail.FACE,dir);
+        return s.canSurvive(world,p) && world.setBlock(p,s,19);
+    }
+
     static int grow(WorldGenLevel world,BlockPos base,Block log,Block leaf,
             BiConsumer<BlockPos,BlockState> logs,FoliagePlacer.FoliageSetter leaves,long hash,boolean nests) {
         int height=0;
@@ -82,17 +100,36 @@ public final class Boughs {
         boolean needle=log==Blocks.SPRUCE_LOG || log==RegionalTrees.WOODS.get(RegionalTrees.Tree.SUGI).log().get()
                 || log==RegionalTrees.WOODS.get(RegionalTrees.Tree.LARCH).log().get()
                 || log==RegionalTrees.WOODS.get(RegionalTrees.Tree.SILVER_FIR).log().get();
+        var age=age(height,hash);
+        boolean details=RiverNavigation.DETAILS.get();
         int first=(int)(hash>>>22)&3,placed=0;
         int y=Math.max(2,height-(needle?5:4)-(int)((hash>>>25)&1));
+        if(details && age==Age.YOUNG) {
+            for(int i=0;i<4;i++) if(attach(world,base.above(y),ForestFloor.direction((first+i)&3),log,Strata.TWIG.get())) return 1;
+            return 0;
+        }
         for(int turn=0;turn<4;turn++) {
             var dir=ForestFloor.direction((first+turn)&3);
             int dy=placed==0?y:y+2;
             boolean fork=!needle && height>=5 && placed==0;
             if(arm(world,base.above(dy),dir,log,leaf,logs,leaves,needle,fork,
                     ((hash>>>29)&1)==0,nests && fork && ((hash>>>32)&3)==0)) {
+                if(details && !needle)
+                    attach(world,base.above(dy).relative(dir,3),dir,log,Strata.TWIG.get());
                 placed++;
-                if(height<10 || placed==2 || ((hash>>>39)&3)!=0) break;
+                if(age!=Age.OLD || height<10 || placed==2 || ((hash>>>39)&3)!=0) break;
                 turn++; // leave a gap between whorls
+            }
+        }
+        if(details && age==Age.OLD) {
+            int lower=Math.max(2,y-2);
+            for(int i=0;i<4;i++) {
+                var side=ForestFloor.direction((first+2+i)&3);
+                if(attach(world,base.above(lower),side,log,Strata.HOLLOW.get())) break;
+            }
+            for(int i=0;i<4;i++) {
+                var side=ForestFloor.direction((first+1+i)&3);
+                if(attach(world,base.above(lower+1),side,log,Strata.DEAD.get())) break;
             }
         }
         return placed;

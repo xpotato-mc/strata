@@ -44,9 +44,15 @@ public final class Strata {
         return block;
     }
     static final Supplier<Block> LITTER=litter("leaf_litter"), MAPLE=litter("maple_litter"), GINKGO=litter("ginkgo_litter");
+    static final Supplier<Block> TWIG=BLOCKS.register("thin_branch",()->new TreeDetail(TreeDetail.Kind.TWIG));
+    static final Supplier<Block> DEAD=BLOCKS.register("dead_branch",()->new TreeDetail(TreeDetail.Kind.DEAD));
+    static final Supplier<Block> HOLLOW=BLOCKS.register("tree_hollow",()->new TreeDetail(TreeDetail.Kind.HOLLOW));
     static final Supplier<Block> NEST=BLOCKS.register("twig_nest",TwigNest::new);
     static final Supplier<Item> ACORN=ITEMS.registerSimpleItem("acorn");
     public Strata(IEventBus bus,ModContainer mod) {
+        ITEMS.registerSimpleBlockItem("thin_branch",TWIG);
+        ITEMS.registerSimpleBlockItem("dead_branch",DEAD);
+        ITEMS.registerSimpleBlockItem("tree_hollow",HOLLOW);
         ITEMS.registerSimpleBlockItem("twig_nest",NEST);
         MarineLife.register(bus,ITEMS);
         Wildlife.register(bus,ITEMS);
@@ -79,6 +85,7 @@ public final class Strata {
             if(e.getTabKey()==CreativeModeTabs.NATURAL_BLOCKS) {
                 e.accept(ACORN.get());
                 e.accept(NEST.get());
+                e.accept(TWIG.get()); e.accept(DEAD.get()); e.accept(HOLLOW.get());
                 e.accept(CORAL_SAND.get());
                 e.accept(LITTER.get()); e.accept(MAPLE.get()); e.accept(GINKGO.get());
                 for(var plant:WildPlants.PLANTS.values()) e.accept(plant.get());

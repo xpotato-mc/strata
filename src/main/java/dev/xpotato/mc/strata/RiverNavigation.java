@@ -52,6 +52,7 @@ final class RiverNavigation {
     static boolean freshwater() { return FRESH.get(); }
     static final ModConfigSpec.BooleanValue VANILLA_BOUGHS=CONFIG.comment("Add perching branches to newly generated vanilla trees.").define("vanillaBranches",true);
     static final ModConfigSpec.BooleanValue STRATA_BOUGHS=CONFIG.comment("Add perching branches to newly generated Strata trees.").define("regionalBranches",true);
+    static final ModConfigSpec.BooleanValue DETAILS=CONFIG.comment("Generate thin branches, dead limbs and hollow entrances.").define("treeDetails",true);
     static final ModConfigSpec.BooleanValue NESTS=CONFIG.comment("Allow occasional twig nests on new tree forks.").define("treeNests",true);
     static final ModConfigSpec.BooleanValue BIRDS=CONFIG.comment("Allow natural bird spawns. Forest birds also require spawnWoodlandLife.").define("spawnBirds",true);
     static final ModConfigSpec.BooleanValue INSECTS=CONFIG.comment("Allow dragonflies and fireflies in the ambient mob category.").define("spawnInsects",true);

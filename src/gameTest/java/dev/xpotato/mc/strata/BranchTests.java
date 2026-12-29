@@ -72,8 +72,47 @@ public final class BranchTests {
         } finally {
             saved.forEach((p,s)->w.setBlock(p,s,19));
         }
+        details(h,c.getMiddleBlockPosition(218));
         natural(h);
         h.succeed();
+    }
+
+    private static void details(GameTestHelper h,BlockPos base) {
+        var w=h.getLevel();
+        var log=Blocks.OAK_LOG;
+        h.assertTrue(Boughs.age(4,0)==Boughs.Age.YOUNG && Boughs.age(6,3L<<44)==Boughs.Age.MATURE
+                && Boughs.age(9,0)==Boughs.Age.OLD,"age bands");
+        var leaves=new FoliagePlacer.FoliageSetter() {
+            public void set(BlockPos p,BlockState s) { w.setBlock(p,s,19); }
+            public boolean isSet(BlockPos p) { return false; }
+        };
+        for(int i=0;i<4;i++) leaves.set(base.above(i),log.defaultBlockState());
+        var stem=base.above(2);
+        Boughs.grow(w,base,log,Blocks.OAK_LEAVES,leaves::set,leaves,0,true);
+        var bird=FieldAnimal.Species.JAPANESE_TIT.type.get().create(w);
+        bird.setPos(Vec3.atBottomCenterOf(stem.north(2).above()));
+        h.assertTrue(w.getBlockState(stem.north()).is(Strata.TWIG.get())
+                && Vec3.atBottomCenterOf(stem.north()).add(0,11.0/16,0).equals(bird.perch()),"slender perch");
+        for(var d:Direction.Plane.HORIZONTAL) {
+            var p=stem.relative(d);
+            if(d!=Direction.NORTH) h.assertTrue(Boughs.attach(w,stem,d,log,Strata.TWIG.get()),"attach "+d);
+            var s=w.getBlockState(p);
+            h.assertTrue(s.getValue(TreeDetail.FACE)==d && !s.is(net.minecraft.tags.BlockTags.LOGS)
+                    && s.getCollisionShape(w,p).max(Direction.Axis.Y)==11.0/16,"shape "+d);
+        }
+        w.setBlockAndUpdate(stem,Blocks.AIR.defaultBlockState());
+        for(var d:Direction.Plane.HORIZONTAL) h.assertTrue(w.isEmptyBlock(stem.relative(d)),"floating twig "+d);
+        for(int i=0;i<6;i++) leaves.set(base.above(i),log.defaultBlockState());
+        Boughs.grow(w,base,log,Blocks.OAK_LEAVES,leaves::set,leaves,0,false);
+        var hole=stem.south();
+        var dead=stem.above().east();
+        h.assertTrue(w.getBlockState(hole).is(Strata.HOLLOW.get()) && w.getBlockState(dead).is(Strata.DEAD.get()),"old tree");
+        bird.setPos(Vec3.atBottomCenterOf(hole.south().above()));
+        h.assertTrue(Vec3.atBottomCenterOf(hole).add(0,.25,0).equals(bird.perch()),"hollow ledge");
+        w.setBlockAndUpdate(stem,Blocks.AIR.defaultBlockState());
+        w.setBlockAndUpdate(stem.above(),Blocks.AIR.defaultBlockState());
+        h.assertTrue(w.isEmptyBlock(hole) && w.isEmptyBlock(dead),"unsupported details");
+        System.out.println("STRATA_DETAIL_OK");
     }
 
     private static void natural(GameTestHelper h) {

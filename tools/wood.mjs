@@ -1,3 +1,4 @@
+import {treeDetails} from "./tree-details.mjs";
 import {masonry} from "./masonry.mjs";
 import {carpentry} from "./carpentry.mjs";
 import {geology} from "./geology.mjs";
@@ -121,6 +122,7 @@ json(a+"models/block/twig_nest",{parent:"minecraft:block/block",textures:{partic
 json(a+"models/item/twig_nest",{parent:nest});
 json(d+"loot_table/blocks/twig_nest",{type:"minecraft:block",pools:[{rolls:1,
   entries:[{type:"minecraft:item",name:ns+"twig_nest"}],conditions:[{condition:"minecraft:survives_explosion"}]}]});
+const details=treeDetails({json,pixels,a,d,ns,hash});
 const wild=flora({pixels,json,ns,a,d,m});
 const woods=forests({pixels,json,ns,a,d,base,hash});
 geology({json,pixels,a,d,names:woods.names,hash});
@@ -136,13 +138,13 @@ for(const [code,stem,names] of [["ja_jp","ウバメガシの",["原木","板材"
   [log,plank,leaf,sap].forEach((b,i)=>l["block.strata."+b]=stem+names[i]);
   l["block.strata.riverbed"]=code==="ja_jp"?"河床の砂利":"Riverbed Gravel";
   l["generator.strata.continents"]=code==="ja_jp"?"Strata 大陸と深海":"Strata Continents";
-  json(a+"lang/"+code,{"block.strata.twig_nest":code==="ja_jp"?"小枝の巣":"Twig Nest",...l,...wild.names[code],...woods.names[code]});
+  json(a+"lang/"+code,{"block.strata.twig_nest":code==="ja_jp"?"小枝の巣":"Twig Nest",...l,...details.names[code],...wild.names[code],...woods.names[code]});
 }
 const all=[id,...trees.map(t=>t[0])];
 stands({base,json,d,all,ns});
 for(const [tag,suffix] of [["logs_that_burn","_log"],["planks","_planks"],["leaves","_leaves"],["saplings","_sapling"],["mineable/axe","_log"],["mineable/hoe","_leaves"]]){
   for(const type of tag.includes("/")?["block"]:["block","item"])
-    json("data/minecraft/tags/"+type+"/"+tag,{values:[...(tag==="mineable/axe"?join.axe:tag==="logs_that_burn"?join.logs:[]),...(tag==="mineable/axe"?["strata:net_rack","strata:wooden_gear","strata:mill_wheel","strata:wind_sail"]:[]),...all.flatMap(t=>tag==="mineable/axe"?[ns+t+suffix,ns+t+"_planks"]:[ns+t+suffix])]});
+    json("data/minecraft/tags/"+type+"/"+tag,{values:[...(tag==="mineable/axe"?[...join.axe,...details.axe]:tag==="logs_that_burn"?join.logs:[]),...(tag==="mineable/axe"?["strata:net_rack","strata:wooden_gear","strata:mill_wheel","strata:wind_sail"]:[]),...all.flatMap(t=>tag==="mineable/axe"?[ns+t+suffix,ns+t+"_planks"]:[ns+t+suffix])]});
 }
 for(const type of ["block","item"])json("data/c/tags/"+type+"/logs/ubame_oak",{values:[ns+log,ns+"stripped_"+log,ns+id+"_wood",ns+"stripped_"+id+"_wood"]});
 json(d+"recipe/"+plank,{type:"minecraft:crafting_shapeless",ingredients:[{item:ns+log}],result:{id:ns+plank,count:4}});
