@@ -43,8 +43,9 @@ final class AlpineAnimal extends PathfinderMob {
     }
     final Species kind;
     private static final EntityDataAccessor<Boolean> GLIDING=SynchedEntityData.defineId(AlpineAnimal.class,EntityDataSerializers.BOOLEAN);
-    private Vec3 heading;
-    private int remaining;
+    private Vec3 heading,perch;
+    private static final int CIRCUIT=64;
+    private int remaining,restUntil;
 
     AlpineAnimal(EntityType<AlpineAnimal> type,Level w,Species kind) {
         super(type,w);
@@ -135,27 +136,37 @@ final class AlpineAnimal extends PathfinderMob {
     void launch(Direction d) {
         navigation.stop();
         heading=Vec3.atLowerCornerOf(d.getNormal());
-        remaining=64;
+        perch=position();
+        remaining=CIRCUIT;
         entityData.set(GLIDING,true);
         setDeltaMovement(heading.scale(.34).add(0,.18,0));
     }
     private void land() {
         entityData.set(GLIDING,false);
         remaining=0;
+        restUntil=tickCount+200;
     }
     void glideStep() {
-        var next=BlockPos.containing(position().add(heading.scale(1.25)));
-        if(--remaining<=0 || onGround() || horizontalCollision || !open(level(),next)
-                || !open(level(),next.above()) || !level().hasChunkAt(BlockPos.containing(position().add(heading.scale(3))))) {
+        // Descend out of the cliff, bank, recover height and approach the same ledge.
+        // Track the curve with bounded velocity so a collision cannot teleport the eagle.
+        double t=(CIRCUIT-remaining+1)*Math.PI/CIRCUIT;
+        Vec3 side=new Vec3(-heading.z,0,heading.x);
+        Vec3 aim=perch.add(heading.scale(7*Math.sin(t))).add(side.scale(2.2*Math.sin(2*t)))
+                .add(0,.37-.95*Math.sin(2*t),0);
+        Vec3 delta=aim.subtract(position());
+        Vec3 forward=delta.multiply(1,0,1).normalize();
+        var next=BlockPos.containing(position().add(forward.scale(1.25)));
+        if(--remaining<0 || onGround() || horizontalCollision || !open(level(),next)
+                || !open(level(),next.above()) || !level().hasChunkAt(BlockPos.containing(position().add(forward.scale(3))))) {
             land();
             setDeltaMovement(0,Math.min(0,getDeltaMovement().y),0);
             return;
         }
-        float yaw=(float)Math.toDegrees(Math.atan2(-heading.x,heading.z));
+        float yaw=(float)Math.toDegrees(Math.atan2(-forward.x,forward.z));
         setYRot(yaw);
         setYBodyRot(yaw);
         setYHeadRot(yaw);
-        setDeltaMovement(heading.scale(.34).add(0,-.055,0));
+        setDeltaMovement(delta.lengthSqr()>.45*.45?delta.normalize().scale(.45):delta);
         fallDistance=0;
     }
     @Override public boolean causeFallDamage(float distance,float multiplier,net.minecraft.world.damagesource.DamageSource source) {
@@ -169,7 +180,7 @@ final class AlpineAnimal extends PathfinderMob {
         }
         if(gliding()) { glideStep(); return; }
         if((tickCount+getId())%60!=0 || !onGround() || !navigation.isDone()) return;
-        if(kind==Species.GOLDEN_EAGLE && level().isDay()) {
+        if(kind==Species.GOLDEN_EAGLE && level().isDay() && tickCount>=restUntil) {
             var d=ledge(level(),blockPosition());
             if(d!=null) { launch(d); return; }
         }

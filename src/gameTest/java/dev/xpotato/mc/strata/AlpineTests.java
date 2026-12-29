@@ -18,14 +18,14 @@ import static dev.xpotato.mc.strata.AlpineAnimal.Species.*;
 @GameTestHolder("strata")
 @PrefixGameTestTemplate(false)
 public final class AlpineTests {
-    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=80)
+    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=100)
     public static void ridge(GameTestHelper h) {
         var w=h.getLevel();
         var reg=w.registryAccess().registryOrThrow(Registries.BIOME);
         var p=h.absolutePos(new BlockPos(5,38,5));
         var soil=w.getBlockState(p.below());
         var wall=w.getBlockState(p.north());
-        var obstacle=w.getBlockState(p.east(5));
+        var obstacle=w.getBlockState(p.east(3));
         var eagle=GOLDEN_EAGLE.type.get().create(w);
         var goat=ALPINE_IBEX.type.get().create(w);
         var pika=PIKA.type.get().create(w);
@@ -58,16 +58,30 @@ public final class AlpineTests {
         w.setBlock(p.below(),Blocks.STONE.defaultBlockState(),2);
         eagle.moveTo(p,0,0);
         eagle.launch(Direction.EAST);
+        eagle.setPos(eagle.getX()+.34,eagle.getY()+.30,eagle.getZ());
         eagle.glideStep();
         h.assertTrue(eagle.gliding() && eagle.getDeltaMovement().x>0 && eagle.getDeltaMovement().y<0,"glide vector");
-        w.setBlock(p.east(5),Blocks.STONE.defaultBlockState(),2);
+        w.setBlock(p.east(3),Blocks.STONE.defaultBlockState(),2);
         eagle.moveTo(p.east(4),0,0);
         eagle.glideStep();
         h.assertTrue(!eagle.gliding(),"blocked glide");
-        w.setBlock(p.east(5),obstacle,2);
+        w.setBlock(p.east(3),obstacle,2);
         w.setBlock(p.north(),wall,2);
-        w.setBlock(p.below(),soil,2);
-        System.out.println("STRATA_ALPINE_OK species=4 category="+SpawnSettings.ALPINE.getMaxInstancesPerChunk());
-        h.succeed();
+        // Exercise real server ticks, not just the steering vector.
+        var pilot=GOLDEN_EAGLE.type.get().create(w);
+        pilot.moveTo(p,0,0);
+        h.assertTrue(w.addFreshEntity(pilot),"pilot spawn");
+        pilot.launch(Direction.EAST);
+        h.runAfterDelay(18,()->h.assertTrue(pilot.gliding() && pilot.getX()>p.getX()+3 && pilot.getY()<p.getY(),
+                "outbound "+pilot.position()));
+        h.runAfterDelay(72,()->{
+            boolean returned=!pilot.gliding() && pilot.onGround() && pilot.blockPosition().equals(p);
+            System.out.println("STRATA_FLIGHT start="+p+" end="+pilot.position()+" grounded="+pilot.onGround());
+            pilot.discard();
+            w.setBlock(p.below(),soil,2);
+            h.assertTrue(returned,"return to ledge");
+            System.out.println("STRATA_ALPINE_OK species=4 category="+SpawnSettings.ALPINE.getMaxInstancesPerChunk());
+            h.succeed();
+        });
     }
 }

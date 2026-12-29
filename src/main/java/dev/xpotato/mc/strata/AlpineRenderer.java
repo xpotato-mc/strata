@@ -112,7 +112,10 @@ public final class AlpineRenderer extends MobRenderer<AlpineAnimal,AlpineRendere
                     boolean tip=(i&1)==1;
                     float[] size=scales.get(scales.size()-4+i);
                     part.x=spread?side*(tip?17:9):part.getInitialPose().x;
-                    part.y=spread?16:part.getInitialPose().y;
+                    float bank=spread?Mth.sin(age*.12f)*.12f:0;
+                    float beat=spread && animal.getDeltaMovement().y>0?Mth.sin(age*.9f)*.18f:0;
+                    part.zRot=bank+side*beat;
+                    part.y=spread?16+part.x*part.zRot:part.getInitialPose().y;
                     part.z=spread?(tip?2:0):part.getInitialPose().z;
                     part.xScale=spread?(tip?6:11):size[0];
                     part.yScale=spread?1.4f:size[1];
