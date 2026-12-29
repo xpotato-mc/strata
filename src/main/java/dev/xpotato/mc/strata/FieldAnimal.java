@@ -130,8 +130,43 @@ final class FieldAnimal extends PathfinderMob {
                 BlockPos.containing(box.maxX,box.maxY,box.maxZ));
     }
 
+    // Once per rest cycle, at most 25 columns. Never request a chunk for a perch.
+    Vec3 perch() {
+        if(kind.habitat!=Habitat.WOODS && kind!=Species.COMMON_KINGFISHER) return null;
+        Vec3 best=null;
+        double score=Double.POSITIVE_INFINITY;
+        var origin=blockPosition();
+        for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) {
+            var p=origin.offset(x,2,z);
+            if(!loaded(Vec3.atBottomCenterOf(p))) continue;
+            for(int y=0;y<5;y++,p=p.below()) {
+                var support=level().getBlockState(p);
+                var axis=net.minecraft.world.level.block.RotatedPillarBlock.AXIS;
+                if(!support.is(BlockTags.LOGS) || !support.hasProperty(axis)
+                        || support.getValue(axis)==Direction.Axis.Y) continue;
+                var surface=level().getBlockState(p.above());
+                boolean nest=surface.is(Strata.NEST.get());
+                if(!(surface.isAir() || nest) || !level().isEmptyBlock(p.above(2))) continue;
+                var end=Vec3.atBottomCenterOf(p.above()).add(0,nest?.25:0,0);
+                double distance=end.distanceToSqr(position());
+                if(distance<.09 || distance+(nest?0:32)>=score) continue;
+                if(kind==Species.COMMON_KINGFISHER && !waterEdge(level(),p)) continue;
+                if(level().clip(new net.minecraft.world.level.ClipContext(getEyePosition(),end.add(0,.2,0),
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,this))
+                        .getType()!=net.minecraft.world.phys.HitResult.Type.MISS) continue;
+                best=end;
+                score=distance+(nest?0:32);
+            }
+        }
+        return best;
+    }
+
     private Vec3 choose(boolean alarm,Vec3 away,boolean resting) {
         var origin=blockPosition();
+        if(!alarm && (resting || random.nextBoolean())) {
+            var branch=perch();
+            if(branch!=null) return branch;
+        }
         int radius=kind.insect()?3:kind.flies()?7:4;
         Vec3 fallback=null;
         for(int i=0;i<6;i++) {

@@ -108,6 +108,19 @@ json(d+"neoforge/biome_modifier/"+id,{type:"neoforge:add_features",biomes:"#stra
 json("data/neoforge/loot_modifiers/global_loot_modifiers",{replace:false,entries:["strata:oak_drops"]});
 json(d+"loot_modifiers/oak_drops",{type:"strata:oak_drops",conditions:[{condition:"minecraft:any_of",terms:
   ["oak_leaves","dark_oak_leaves"].map(b=>({condition:"neoforge:loot_table_id",loot_table_id:"minecraft:blocks/"+b}))}]});
+pixels("block/twig_nest",wood,(x,y)=>{
+  const thread=(y*3+Math.floor(x/3)+(x>9?2:0))%7;
+  return 1+((x+2*y)%11<2?4:thread<2?1:thread<5?3:2)+(hash(x,y)>214?1:0);
+});
+const nest=ns+"block/twig_nest";
+json(a+"blockstates/twig_nest",{variants:{"":{model:nest}}});
+json(a+"models/block/twig_nest",{parent:"minecraft:block/block",textures:{particle:nest,twig:nest},
+  elements:[[[2,0,2],[14,2,14]],[[2,2,2],[14,4,4]],[[2,2,12],[14,4,14]],
+    [[2,2,4],[4,4,12]],[[12,2,4],[14,4,12]]].map(([from,to])=>({from,to,
+      faces:Object.fromEntries(["down","up","north","south","west","east"].map(k=>[k,{texture:"#twig"}]))}))});
+json(a+"models/item/twig_nest",{parent:nest});
+json(d+"loot_table/blocks/twig_nest",{type:"minecraft:block",pools:[{rolls:1,
+  entries:[{type:"minecraft:item",name:ns+"twig_nest"}],conditions:[{condition:"minecraft:survives_explosion"}]}]});
 const wild=flora({pixels,json,ns,a,d,m});
 const woods=forests({pixels,json,ns,a,d,base,hash});
 geology({json,pixels,a,d,names:woods.names,hash});
@@ -123,7 +136,7 @@ for(const [code,stem,names] of [["ja_jp","ウバメガシの",["原木","板材"
   [log,plank,leaf,sap].forEach((b,i)=>l["block.strata."+b]=stem+names[i]);
   l["block.strata.riverbed"]=code==="ja_jp"?"河床の砂利":"Riverbed Gravel";
   l["generator.strata.continents"]=code==="ja_jp"?"Strata 大陸と深海":"Strata Continents";
-  json(a+"lang/"+code,{...l,...wild.names[code],...woods.names[code]});
+  json(a+"lang/"+code,{"block.strata.twig_nest":code==="ja_jp"?"小枝の巣":"Twig Nest",...l,...wild.names[code],...woods.names[code]});
 }
 const all=[id,...trees.map(t=>t[0])];
 stands({base,json,d,all,ns});

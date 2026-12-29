@@ -44,8 +44,10 @@ public final class Strata {
         return block;
     }
     static final Supplier<Block> LITTER=litter("leaf_litter"), MAPLE=litter("maple_litter"), GINKGO=litter("ginkgo_litter");
+    static final Supplier<Block> NEST=BLOCKS.register("twig_nest",TwigNest::new);
     static final Supplier<Item> ACORN=ITEMS.registerSimpleItem("acorn");
     public Strata(IEventBus bus,ModContainer mod) {
+        ITEMS.registerSimpleBlockItem("twig_nest",NEST);
         MarineLife.register(bus,ITEMS);
         Wildlife.register(bus,ITEMS);
         FieldAnimal.register(bus,ITEMS);
@@ -76,6 +78,7 @@ public final class Strata {
         bus.addListener((BuildCreativeModeTabContentsEvent e)->{
             if(e.getTabKey()==CreativeModeTabs.NATURAL_BLOCKS) {
                 e.accept(ACORN.get());
+                e.accept(NEST.get());
                 e.accept(CORAL_SAND.get());
                 e.accept(LITTER.get()); e.accept(MAPLE.get()); e.accept(GINKGO.get());
                 for(var plant:WildPlants.PLANTS.values()) e.accept(plant.get());
