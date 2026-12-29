@@ -48,6 +48,28 @@ final class ForestForage extends Goal {
         var hit=w.clip(new ClipContext(from,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mob));
         return hit.getType()==HitResult.Type.MISS || hit.getBlockPos().equals(allowed);
     }
+    // Conservative flat-ground corridor. Check the full bounding rectangle once
+    // for a new destination, then only the next step while moving.
+    private BlockPos checked;
+    static boolean safeRoute(Wildlife animal,Vec3 end) {
+        var w=animal.level();
+        var from=animal.blockPosition();
+        var to=BlockPos.containing(end.x,from.getY(),end.z);
+        if(Math.abs(to.getX()-from.getX())>5 || Math.abs(to.getZ()-from.getZ())>5) return false;
+        for(var p:BlockPos.betweenClosed(from,to)) {
+            if(!w.hasChunkAt(p)) return false;
+            var floor=p.below();
+            var ground=w.getBlockState(floor);
+            if(!(ground.is(BlockTags.DIRT) || ground.is(BlockTags.LOGS) || ground.is(Blocks.STONE)
+                    || ground.is(Blocks.GRAVEL)) || !ground.getFluidState().isEmpty()
+                    || !ground.isFaceSturdy(w,floor,net.minecraft.core.Direction.UP)) return false;
+            var s=w.getBlockState(p);
+            if(!(s.isAir() || litter(s) || s.is(Blocks.SHORT_GRASS) || s.is(Blocks.FERN)
+                    || animal.kind.beetle() && p.equals(to) && s.is(BlockTags.LOGS))) return false;
+            if(animal.getBbHeight()>1 && !w.isEmptyBlock(p.above())) return false;
+        }
+        return true;
+    }
     private boolean ready() {
         return mob.fedTicks==0 && !mob.isLeashed() && !mob.isPassenger() && !mob.isInWater()
                 && RiverNavigation.FORAGE.get();
@@ -92,6 +114,10 @@ final class ForestForage extends Goal {
         var end=prey==null?Vec3.atCenterOf(source):prey.getEyePosition();
         mob.getLookControl().setLookAt(end.x,end.y,end.z);
         if(mob.position().distanceToSqr(end)>1.35) {
+            var dest=BlockPos.containing(end);
+            var ahead=mob.position().add(end.subtract(mob.position()).normalize());
+            if(!safeRoute(mob,dest.equals(checked)?ahead:end)) { remaining=0; return; }
+            checked=dest;
             mob.getMoveControl().setWantedPosition(end.x,mob.getY(),end.z,1.05);
             return;
         }
@@ -99,5 +125,5 @@ final class ForestForage extends Goal {
         if(!visible(end,source)) return;
         if(prey==null || (edible(mob,prey) && prey.hurt(mob.damageSources().mobAttack(mob),3) && !prey.isAlive())) mob.eat();
     }
-    @Override public void stop() { prey=null; source=null; }
+    @Override public void stop() { checked=null; prey=null; source=null; }
 }

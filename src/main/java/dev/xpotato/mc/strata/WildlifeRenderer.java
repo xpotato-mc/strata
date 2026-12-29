@@ -183,7 +183,8 @@ public final class WildlifeRenderer extends MobRenderer<Wildlife,WildlifeRendere
                 else if(animal.kind.woodland()) {
                     part.xRot=Mth.cos(walk*.66f)*Math.min(speed,1f)*.7f*(i==0 || i==3?1:-1);
                     float stride=animal.kind==Wildlife.Species.RACCOON_DOG?.68f:1;
-                    part.z=((i%2==0?-5:5)+3*Mth.sin(part.xRot))*stride;
+                    float swing=animal.kind==Wildlife.Species.SIKA_DEER || animal.kind==Wildlife.Species.JAPANESE_SEROW?4:3;
+                    part.z=((i%2==0?-5:5)+swing*Mth.sin(part.xRot))*stride;
                 }
                 else part.yRot=wave*.26f;
             }

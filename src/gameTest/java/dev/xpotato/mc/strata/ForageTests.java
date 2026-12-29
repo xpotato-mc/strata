@@ -48,6 +48,27 @@ public final class ForageTests {
             var litter=Strata.MAPLE.get().defaultBlockState();
             w.setBlock(p,litter,2);
             boar.setPos(Vec3.atBottomCenterOf(p).add(0,.0625,0));
+            var q=p.east();
+            var oldFloor=w.getBlockState(q.below());
+            var oldFeet=w.getBlockState(q);
+            var oldHead=w.getBlockState(q.above());
+            try {
+                var end=Vec3.atCenterOf(q);
+                w.setBlock(q.above(),Blocks.AIR.defaultBlockState(),2);
+                w.setBlock(q,Blocks.AIR.defaultBlockState(),2);
+                w.setBlock(q.below(),Blocks.AIR.defaultBlockState(),2);
+                h.assertTrue(!ForestForage.safeRoute(boar,end),"cliff");
+                w.setBlock(q.below(),Blocks.DIRT.defaultBlockState(),2);
+                h.assertTrue(ForestForage.safeRoute(boar,end),"flat");
+                for(var danger:new net.minecraft.world.level.block.Block[]{Blocks.LAVA,Blocks.FIRE,Blocks.SWEET_BERRY_BUSH}) {
+                    w.setBlock(q,danger.defaultBlockState(),2);
+                    h.assertTrue(!ForestForage.safeRoute(boar,end),"avoid "+danger);
+                }
+            } finally {
+                w.setBlock(q.below(),oldFloor,2);
+                w.setBlock(q,oldFeet,2);
+                w.setBlock(q.above(),oldHead,2);
+            }
             var forage=new ForestForage(boar);
             h.assertTrue(forage.canUse(),"litter");
             forage.start();
@@ -59,7 +80,7 @@ public final class ForageTests {
             w.setBlock(p,Blocks.AIR.defaultBlockState(),2);
             bug.setPos(Vec3.atBottomCenterOf(p).add(.55,0,0));
             bug.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.SPAWN_EGG,null);
-            h.assertTrue(!ForestForage.edible(boar,bug),"egg protection");
+            h.assertTrue(bug.getSpawnType()==MobSpawnType.SPAWN_EGG && !ForestForage.edible(boar,bug),"egg protection");
             bug.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.NATURAL,null);
             bug.setCustomName(Component.literal("protected"));
             h.assertTrue(!ForestForage.edible(boar,bug),"named");
