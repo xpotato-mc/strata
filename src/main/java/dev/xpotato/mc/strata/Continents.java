@@ -147,9 +147,11 @@ final class Continents extends NoiseBasedChunkGenerator {
     }
 
     @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel w,ChunkAccess chunk,StructureManager structures) {
+        // Excavate after carvers but before local ore decoration. Never skip vanilla features.
+        boolean gallery=layout>=20 && RiverNavigation.caverns() && RiverNavigation.groundwater()
+                && KarstGallery.generate(w,chunk);
         super.applyBiomeDecoration(w,chunk,structures);
-        if(layout>=20 && RiverNavigation.caverns() && RiverNavigation.groundwater()
-                && KarstGallery.generate(w,chunk)) return;
+        if(gallery) return;
         // A successful cavity owns this structure-free chunk's remaining geology pass.
         // In particular, no later spring or waterfall gallery can breach its checked shell.
         if(layout>=19 && cavern(chunk,w.getSeed(),RiverNavigation.caverns(),RiverNavigation.groundwater(),RiverNavigation.SPRINGS.get())!=null)

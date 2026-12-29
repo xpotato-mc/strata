@@ -26,6 +26,7 @@ neoForge {
         client { client(); loadedMods = [neoForge.mods.strata] }
         gameTestServer {
             type = 'gameTestServer'
+            systemProperty 'strata.traceGallery', 'true'
             gameDirectory = file('build/gametest')
             loadedMods = [neoForge.mods.strata_tests]
         }
