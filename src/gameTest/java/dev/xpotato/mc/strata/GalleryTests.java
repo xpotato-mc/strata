@@ -60,7 +60,7 @@ final class GalleryTests {
                 area.denied=site.at(20,2,-8);
                 h.assertTrue(!site.place(area) && area.writes==0,"read-only neighbor");
                 area.denied=null;
-                var obstacle=site.at(20,0,-10);
+                var obstacle=site.at(20,site.meander(20),-10);
                 var last=area.chunks.get(new ChunkPos(obstacle));
                 for(var b:java.util.List.of(Blocks.IRON_ORE,Blocks.WATER,Blocks.LAVA,Blocks.OAK_PLANKS)) {
                     last.setBlockState(obstacle,b.defaultBlockState(),false);
