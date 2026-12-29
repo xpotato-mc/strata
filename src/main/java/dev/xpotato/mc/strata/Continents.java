@@ -41,7 +41,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     final Holder<NoiseGeneratorSettings> base;
     final int layout;
     private Continents(BiomeSource source,Holder<NoiseGeneratorSettings> settings,int layout) {
-        super(layout>=16 && source instanceof TropicalShelf shelf?shelf.withRelief(layout>=17,layout>=24):source,layout>=2?Basins.expand(settings,layout):settings);
+        super(source instanceof TropicalShelf shelf?shelf.forLayout(layout):source,layout>=2?Basins.expand(settings,layout):settings);
         this.base=settings;
         this.layout=layout;
     }
@@ -162,12 +162,12 @@ final class Continents extends NoiseBasedChunkGenerator {
         super.applyBiomeDecoration(w,chunk,structures);
         if(enabled) KarstGallery.skylight(w,chunk,gallery);
         if(gallery) return;
-        if(layout>=24 && RiverNavigation.caverns() && getBiomeSource() instanceof TropicalShelf shelf && shelf.caves.isPresent())
-            CaveFeatures.decorate(chunk,w.getSeed(),shelf.caves.get());
         // A successful cavity owns this structure-free chunk's remaining geology pass.
         // In particular, no later spring or waterfall gallery can breach its checked shell.
         if(layout>=19 && cavern(chunk,w.getSeed(),RiverNavigation.caverns(),RiverNavigation.groundwater(),RiverNavigation.SPRINGS.get())!=null)
             return;
+        if(layout>=24 && RiverNavigation.caverns() && getBiomeSource() instanceof TropicalShelf shelf && shelf.caves.isPresent())
+            CaveFeatures.decorate(chunk,w.getSeed(),shelf.caves.get());
         if(layout>=18) groundwater(chunk,w.getLevel().getChunkSource().randomState(),RiverNavigation.groundwater());
         if(layout>=14 && RiverNavigation.SPRINGS.get() && chunk.getAllReferences().isEmpty())
             Springs.surface(w,chunk.getPos());

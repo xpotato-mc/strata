@@ -39,6 +39,7 @@ public final class TerrainTests {
         h.assertTrue(((TropicalShelf)abyss.getBiomeSource()).caves.isEmpty(),"layout 23 ignores future fields");
         json.getAsJsonObject().getAsJsonObject("biome_source").remove("caves");
         abyss=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
+        h.assertTrue(abyss.layout==23 && ((TropicalShelf)abyss.getBiomeSource()).caves.isEmpty(),"layout 23 without caves");
         json.getAsJsonObject().addProperty("layout",22);
         var valleys=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
         h.assertTrue(valleys.layout==22,"preserve valley layout");

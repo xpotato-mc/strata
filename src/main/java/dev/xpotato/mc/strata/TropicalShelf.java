@@ -45,8 +45,8 @@ final class TropicalShelf extends BiomeSource {
         this(base,lagoon,reef,inland,regions,caves,false,false);
     }
     private final boolean relief,cataracts;
-    TropicalShelf withRelief(boolean falls,boolean underground) {
-        return new TropicalShelf(base,lagoon,reef,inland,regions,underground?caves:Optional.empty(),true,falls);
+    TropicalShelf forLayout(int layout) {
+        return new TropicalShelf(base,lagoon,reef,inland,regions,layout>=24?caves:Optional.empty(),layout>=16,layout>=17);
     }
     private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions,Optional<CaveRegions> caves,boolean relief,boolean falls) {
         this.caves=caves;
