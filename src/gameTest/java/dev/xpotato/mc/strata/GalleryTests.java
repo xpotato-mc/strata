@@ -85,7 +85,7 @@ final class GalleryTests {
         }
         var rng=new java.util.Random(20027);
         int probes=0,plans=0;
-        for(int i=0;i<150000 && probes<20;i++) {
+        for(int sample=0;sample<150000 && probes<20;sample++) {
             int x=rng.nextInt(-4096,4096),z=rng.nextInt(-4096,4096);
             if(!KarstGallery.owner(42,x,z)) continue;
             int a=16*x+8,b=16*z+8;
