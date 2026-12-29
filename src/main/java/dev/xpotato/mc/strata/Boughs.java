@@ -89,19 +89,26 @@ public final class Boughs {
                 || !world.isEmptyBlock(p) || !world.isEmptyBlock(p.above())
                 || !world.isEmptyBlock(entry) || !world.ensureCanWrite(p)) return false;
         var s=detail.defaultBlockState().setValue(TreeDetail.FACE,dir);
+        // Base foliage is complete at doPlace RETURN. Details are neither logs
+        // nor leaves: adding them to either setter would alter leaf distances.
         return s.canSurvive(world,p) && world.setBlock(p,s,19);
     }
 
     static int grow(WorldGenLevel world,BlockPos base,Block log,Block leaf,
             BiConsumer<BlockPos,BlockState> logs,FoliagePlacer.FoliageSetter leaves,long hash,boolean nests) {
+        return grow(world,base,log,leaf,logs,leaves,hash,nests,RiverNavigation.DETAILS.get());
+    }
+
+    // Counts main limbs, including the single slender perch on young trees.
+    static int grow(WorldGenLevel world,BlockPos base,Block log,Block leaf,
+            BiConsumer<BlockPos,BlockState> logs,FoliagePlacer.FoliageSetter leaves,long hash,boolean nests,boolean details) {
         int height=0;
         while(height<24 && world.getBlockState(base.above(height)).is(log)) height++;
         if(!eligible(height,hash) || base.getY()+height+2>=world.getMaxBuildHeight()) return 0;
         boolean needle=log==Blocks.SPRUCE_LOG || log==RegionalTrees.WOODS.get(RegionalTrees.Tree.SUGI).log().get()
                 || log==RegionalTrees.WOODS.get(RegionalTrees.Tree.LARCH).log().get()
                 || log==RegionalTrees.WOODS.get(RegionalTrees.Tree.SILVER_FIR).log().get();
-        var age=age(height,hash);
-        boolean details=RiverNavigation.DETAILS.get();
+        var age=details?age(height,hash):Age.MATURE;
         int first=(int)(hash>>>22)&3,placed=0;
         int y=Math.max(2,height-(needle?5:4)-(int)((hash>>>25)&1));
         if(details && age==Age.YOUNG) {
@@ -113,11 +120,9 @@ public final class Boughs {
             int dy=placed==0?y:y+2;
             boolean fork=!needle && height>=5 && placed==0;
             if(arm(world,base.above(dy),dir,log,leaf,logs,leaves,needle,fork,
-                    ((hash>>>29)&1)==0,nests && fork && ((hash>>>32)&3)==0)) {
-                if(details && !needle)
-                    attach(world,base.above(dy).relative(dir,3),dir,log,Strata.TWIG.get());
+                    ((hash>>>29)&1)==0,nests && fork && ((hash>>>32)&3)==0,details)) {
                 placed++;
-                if(age!=Age.OLD || height<10 || placed==2 || ((hash>>>39)&3)!=0) break;
+                if((details && age!=Age.OLD) || height<10 || placed==2 || ((hash>>>39)&3)!=0) break;
                 turn++; // leave a gap between whorls
             }
         }
@@ -137,7 +142,7 @@ public final class Boughs {
 
     static boolean arm(WorldGenLevel world,BlockPos stem,Direction dir,Block log,Block leaf,
             BiConsumer<BlockPos,BlockState> logs,FoliagePlacer.FoliageSetter leaves,
-            boolean needle,boolean fork,boolean left,boolean nest) {
+            boolean needle,boolean fork,boolean left,boolean nest,boolean details) {
         int length=needle?2:3;
         Direction side=left?dir.getCounterClockWise():dir.getClockWise();
         if(needle && ForestFloor.sameChunk(stem,stem.relative(dir,3))
@@ -174,6 +179,7 @@ public final class Boughs {
             for(var q:new BlockPos[]{spur.above(2),spur.above().relative(side),spur.above().relative(dir.getOpposite())})
                 if(world.isEmptyBlock(q) && world.ensureCanWrite(q)) leaves.set(q,leaf.defaultBlockState());
         }
+        if(details && !needle) attach(world,tip,dir,log,Strata.TWIG.get());
         if(nest) world.setBlock(tip.above(),Strata.NEST.get().defaultBlockState(),19);
         return true;
     }

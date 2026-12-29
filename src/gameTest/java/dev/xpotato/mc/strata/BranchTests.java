@@ -43,7 +43,7 @@ public final class BranchTests {
             var stem=base.above(2);
             var obstacle=stem.north(2);
             w.setBlock(obstacle,leaf.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true),19);
-            h.assertTrue(!Boughs.arm(w,stem,Direction.NORTH,log,leaf,setter::set,setter,false,true,true,true)
+            h.assertTrue(!Boughs.arm(w,stem,Direction.NORTH,log,leaf,setter::set,setter,false,true,true,true,false)
                     && w.isEmptyBlock(stem.north()),"protected leaf or partial write");
             w.setBlock(obstacle,Blocks.AIR.defaultBlockState(),19);
             h.assertTrue(Boughs.grow(w,base,log,leaf,setter::set,setter,0,true)==1,"growth "+log);
@@ -66,13 +66,21 @@ public final class BranchTests {
         setter.set(edge,Blocks.OAK_LOG.defaultBlockState());
         try {
             h.assertTrue(!Boughs.arm(w,edge,Direction.EAST,Blocks.OAK_LOG,Blocks.OAK_LEAVES,
-                    setter::set,setter,false,true,true,true),"boundary");
+                    setter::set,setter,false,true,true,true,false),"boundary");
             h.assertTrue(Boughs.arm(w,edge,Direction.WEST,Blocks.OAK_LOG,Blocks.OAK_LEAVES,
-                    setter::set,setter,false,true,true,false),"inward branch");
+                    setter::set,setter,false,true,true,false,false),"inward branch");
         } finally {
             saved.forEach((p,s)->w.setBlock(p,s,19));
         }
-        details(h,c.getMiddleBlockPosition(218));
+        var site=c.getMiddleBlockPosition(218);
+        saved.clear();
+        for(var p:BlockPos.betweenClosed(site.offset(-5,0,-5),site.offset(5,12,5)))
+            saved.put(p.immutable(),w.getBlockState(p));
+        try {
+            details(h,site);
+        } finally {
+            saved.forEach((p,s)->{ if(!w.getBlockState(p).equals(s)) w.setBlock(p,s,19); });
+        }
         natural(h);
         h.succeed();
     }
@@ -112,6 +120,9 @@ public final class BranchTests {
         w.setBlockAndUpdate(stem,Blocks.AIR.defaultBlockState());
         w.setBlockAndUpdate(stem.above(),Blocks.AIR.defaultBlockState());
         h.assertTrue(w.isEmptyBlock(hole) && w.isEmptyBlock(dead),"unsupported details");
+        for(int i=0;i<10;i++) leaves.set(base.above(i),log.defaultBlockState());
+        int count=Boughs.grow(w,base,log,Blocks.OAK_LEAVES,leaves::set,leaves,6L<<44,false,false);
+        h.assertTrue(count==2 && w.isEmptyBlock(base.above(6).north(4)),"legacy arms with details off");
         System.out.println("STRATA_DETAIL_OK");
     }
 
