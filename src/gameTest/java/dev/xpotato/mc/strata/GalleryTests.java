@@ -57,6 +57,10 @@ final class GalleryTests {
                     if(i==1) h.assertTrue(!site.place(area) && area.writes==0,"missing neighbor");
                     area.add(chunk);
                 }
+                var neighbor=(ProtoChunk)area.chunks.get(new ChunkPos(site.at(16,0,0)));
+                neighbor.setPersistedStatus(ChunkStatus.INITIALIZE_LIGHT);
+                h.assertTrue(!site.place(area) && area.writes==0,"protected completed neighbor");
+                neighbor.setPersistedStatus(ChunkStatus.NOISE);
                 area.denied=site.at(20,2,-8);
                 h.assertTrue(!site.place(area) && area.writes==0,"read-only neighbor");
                 area.denied=null;
@@ -127,7 +131,6 @@ final class GalleryTests {
             if(site==null) continue;
             attempts++;
             world.getChunk(x,z);
-            com.mojang.logging.LogUtils.getLogger().info("KARST_PROBE {} {} {}",x,z,world.getBlockState(site.origin().below(11)));
             for(int shift:new int[]{0,3,-3}) for(var d:Direction.Plane.HORIZONTAL) {
                 var trial=new KarstGallery(site.origin().above(shift),d,site.bend());
                 if(!world.getBlockState(trial.origin().below(11)).is(Blocks.WATER)) continue;
@@ -136,6 +139,23 @@ final class GalleryTests {
                 var area=new Area();
                 for(int t:new int[]{-16,0,16}) area.add(world.getChunkAt(trial.at(t,0,0)));
                 verify(h,trial,area);
+                var reverse=h.getLevel().getServer().getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION,
+                        net.minecraft.resources.ResourceLocation.parse("strata:reverse_probe")));
+                h.assertTrue(reverse!=null && reverse.getSeed()==seed,"second test world");
+                var other=new Area();
+                for(int offset:new int[]{16,0,-16}) other.add(reverse.getChunkAt(trial.at(offset,0,0)));
+                verify(h,trial,other);
+                for(int u=-20;u<=20;u++) for(int v=-6;v<=6;v++) for(int y=-15;y<=-2;y++) {
+                    var at=trial.at(u,v,y);
+                    for(var generated:new Area[]{area,other}) {
+                        if(!generated.read(at).isAir()) continue;
+                        for(var direction:Direction.values()) {
+                            var near=generated.read(at.relative(direction));
+                            h.assertTrue(near.getFluidState().isEmpty() || near.is(Blocks.WATER) && direction==Direction.DOWN,
+                                    "exposed fluid "+at+" "+direction);
+                        }
+                    }
+                }
                 com.mojang.logging.LogUtils.getLogger().info("KARST_LIVE seed={} site={} attempts={}",seed,trial,attempts);
                 return;
             }

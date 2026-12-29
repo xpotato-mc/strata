@@ -36,7 +36,6 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
         if(!(world instanceof WorldGenRegion region)) return false;
         var plan=plan(center,world.getSeed());
         if(plan==null) return false;
-        if(Boolean.getBoolean("strata.traceGallery")) com.mojang.logging.LogUtils.getLogger().info("KARST_PLAN {}",plan);
         var area=new Access() {
             public ChunkAccess get(int x,int z) {
                 if(!region.hasChunk(x,z)) return null;
@@ -85,20 +84,16 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
         return -8+(int)Math.round(5*Landform.ramp(12,0,Math.abs(t)))-Math.abs(s)/3;
     }
 
-    private boolean skip(String reason) {
-        if(Boolean.getBoolean("strata.traceGallery")) com.mojang.logging.LogUtils.getLogger().info("KARST_SKIP {} {}",axis,reason);
-        return false;
-    }
-
     boolean place(Access access) {
         // Resolve the complete footprint before any write. The one-block shell also fits.
         ChunkAccess[] parts=new ChunkAccess[3];
         for(int i=0;i<3;i++) {
             var p=at(16*(i-1),0,0);
             var chunk=access.get(p.getX()>>4,p.getZ()>>4);
+            // FEATURES is within the vanilla decoration window. After that, the column is read-only.
             if(chunk==null || chunk.isUpgrading() || chunk.getPersistedStatus().isAfter(ChunkStatus.FEATURES)
                     || !chunk.getPos().equals(new net.minecraft.world.level.ChunkPos(p))
-                    || !chunk.getAllReferences().isEmpty() || chunk.getAllStarts().values().stream().anyMatch(start->start.isValid())) return skip("chunk "+i);
+                    || !chunk.getAllReferences().isEmpty() || chunk.getAllStarts().values().stream().anyMatch(start->start.isValid())) return false;
             parts[i]=chunk;
         }
         // Retain mineral inclusions outside the navigation corridor as solid pillars.
@@ -109,31 +104,31 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
             for(int s=-halfWidth(t);s<=halfWidth(t);s++) {
                 int base=floor(t,s),cap=roof(t,s);
                 var col=at(t,s,0);
-                if(!access.writable(col.above(base+1)) || !access.writable(col.above(cap))) return skip("bounds");
+                if(!access.writable(col.above(base+1)) || !access.writable(col.above(cap))) return false;
                 int surface=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,col.getX(),col.getZ())-origin.getY();
-                if(cap>0 && (surface< -3 || surface>8)) return skip("altitude "+surface);
+                if(cap>0 && (surface< -3 || surface>8)) return false;
                 for(int h=base;h<=cap;h++) {
                     var q=col.above(h);
                     var block=chunk.getBlockState(q);
                     if(block.is(MineTimbers.ORES)) {
-                        if(s==meander(t) || t> -20 && s==meander(t-1) || cap>0) return skip("ore in channel");
+                        if(s==meander(t) || t> -20 && s==meander(t-1) || cap>0) return false;
                         pillar[(t+20)*13+s+6]=true;
                         continue;
                     }
                     if(!block.is(Blocks.DIRT) && !block.is(Blocks.GRAVEL) && !Underground.host(block) && !(cap>0 && h>=surface-5 && ((block.isAir() && h>surface) || block.is(Blocks.GRASS_BLOCK)
-                            || block.is(Blocks.DIRT) || block.is(Blocks.SHORT_GRASS) || block.is(Blocks.SNOW) || block.is(Blocks.SNOW_BLOCK)))) return skip("obstacle "+block+" h="+h);
+                            || block.is(Blocks.DIRT) || block.is(Blocks.SHORT_GRASS) || block.is(Blocks.SNOW) || block.is(Blocks.SNOW_BLOCK)))) return false;
                     if(h==base) continue;
                     if((block.is(Blocks.GRANITE) && chunk.getBlockState(q.below()).is(Blocks.ANDESITE))
-                            || (block.is(Blocks.ANDESITE) && chunk.getBlockState(q.above()).is(Blocks.GRANITE))) return skip("marker");
+                            || (block.is(Blocks.ANDESITE) && chunk.getBlockState(q.above()).is(Blocks.GRANITE))) return false;
                     if(h==cap) {
                         var above=chunk.getBlockState(q.above());
-                        if(!above.getFluidState().isEmpty() || above.getBlock() instanceof FallingBlock || cap<0 && !above.blocksMotion()) return skip("cap");
+                        if(!above.getFluidState().isEmpty() || above.getBlock() instanceof FallingBlock || cap<0 && !above.blocksMotion()) return false;
                     }
                     for(Direction d:Direction.Plane.HORIZONTAL) {
                         var adj=q.relative(d);
                         var b=part(parts,adj).getBlockState(adj);
                         if(!b.getFluidState().isEmpty() || h<=-11 && !b.blocksMotion()
-                                || b.getBlock() instanceof FallingBlock && !part(parts,adj).getBlockState(adj.below()).blocksMotion()) return skip("side "+b);
+                                || b.getBlock() instanceof FallingBlock && !part(parts,adj).getBlockState(adj.below()).blocksMotion()) return false;
                     }
                 }
             }
