@@ -14,6 +14,8 @@ Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を�
 [沿岸と外洋の生き物・アマモ場と漂着物](tools/regions-038.md)
 [深海の熱水噴出孔と硫化鉱床](tools/regions-039.md)
 [深海の生き物と海底峡谷・海山](tools/regions-040.md)
+[山岳と寒冷地の動物4種](tools/regions-044.md)
+
 [動物の出現設定と専用枠](tools/regions-043.md)
 
 [草原とサバンナの群れ・独立した出現枠](tools/regions-042.md)

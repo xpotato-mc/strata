@@ -1,5 +1,6 @@
 import {wetlands} from "./wetlands.mjs";
 import {grasslands} from "./grasslands.mjs";
+import {highlands} from "./highlands.mjs";
 import {vents} from "./vents.mjs";
 import {treeDetails} from "./tree-details.mjs";
 import {masonry} from "./masonry.mjs";
@@ -132,6 +133,7 @@ geology({json,pixels,a,d,names:woods.names,hash});
 vents({json,pixels,a,d,names:woods.names,hash});
 wetlands({json,pixels,a,d,names:woods.names,hash});
 grasslands({json,pixels,a,d,names:woods.names});
+highlands({json,pixels,a,d,names:woods.names});
 const join=joinery({json,pixels,a,d,ns,names:woods.names,hash});
 carpentry({json,pixels,a,d,ns,names:woods.names,hash,axe:join.axe});
 marine({json,pixels,a,d,names:woods.names});
