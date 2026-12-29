@@ -1,6 +1,7 @@
 package dev.xpotato.mc.strata;
 
 import java.util.Locale;
+import net.minecraft.nbt.CompoundTag;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -72,8 +73,20 @@ final class FieldAnimal extends PathfinderMob {
     }
 
     final Species kind;
+    // Like passive livestock, retain birds and otters between visits. Ambient
+    // insects follow the vanilla distance rules and can repopulate at runtime.
+    @Override public boolean removeWhenFarAway(double distanceSquared) { return kind.insect(); }
+    @Override public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if(flying()) tag.putBoolean("StrataFlying",true);
+    }
+    @Override public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        entityData.set(FLYING,kind.flies() && tag.getBoolean("StrataFlying"));
+    }
+
     private Vec3 target;
-    private int remaining,rest;
+    private int remaining,rest,misses;
     FieldAnimal(EntityType<? extends FieldAnimal> type,Level world,Species kind) {
         super(type,world);
         this.kind=kind;
@@ -142,7 +155,7 @@ final class FieldAnimal extends PathfinderMob {
                 }
                 if(water) continue;
                 if(branch && kind.habitat==Habitat.WOODS) return pos;
-                if(kind.habitat==Habitat.WATER_EDGE && !waterEdge(level(),p.below())) continue;
+                if(misses<2 && kind.habitat==Habitat.WATER_EDGE && !waterEdge(level(),p.below())) continue;
                 fallback=pos;
                 break;
             }
@@ -166,6 +179,19 @@ final class FieldAnimal extends PathfinderMob {
             boolean active=kind.active(level().getDayTime(),level().isRainingAt(blockPosition()));
             if(scared || rest==0 && (active || flying())) {
                 target=choose(scared,scared?position().subtract(player.position()):Vec3.ZERO,!active);
+                if(target==null && flying()) {
+                    misses=Math.min(3,misses+1);
+                    // Descend toward a visible landing surface in the current column.
+                    // Stay clear of water, including when no bank is in reach.
+                    if(misses>=2) for(int i=1;i<=12;i++) {
+                        var p=blockPosition().below(i);
+                        var state=level().getBlockState(p);
+                        if(state.isAir()) continue;
+                        if(state.isFaceSturdy(level(),p,Direction.UP) || state.is(BlockTags.LEAVES))
+                            target=Vec3.atBottomCenterOf(p.above());
+                        break;
+                    }
+                } else misses=0;
                 remaining=60;
                 rest=kind==Species.GREY_HERON?140:kind.insect()?12:40+random.nextInt(70);
             }

@@ -40,8 +40,15 @@ public final class FieldTests {
             w.setBlock(p.below().east(),Blocks.AIR.defaultBlockState(),2);
             entity.moveTo(p.getX()+.5,p.getY(),p.getZ()+.5,0,0);
             h.assertTrue(entity.loaded(Vec3.atCenterOf(p)) && !entity.loaded(Vec3.atCenterOf(p.east(2000))),"loaded bounds "+k);
+            h.assertTrue(entity.removeWhenFarAway(256*256)==k.insect(),"despawn policy "+k);
             var tag=new CompoundTag();
             h.assertTrue(entity.save(tag) && EntityType.create(tag,w).orElseThrow() instanceof FieldAnimal other && other.kind==k,"save "+k);
+            tag.putBoolean("StrataFlying",true);
+            tag.putBoolean("NoGravity",true);
+            var air=(FieldAnimal)EntityType.create(tag,w).orElseThrow();
+            h.assertTrue(air.flying()==k.flies() && air.isNoGravity(),"flight restore "+k);
+            CompoundTag again=new CompoundTag();
+            h.assertTrue(air.save(again) && again.getBoolean("StrataFlying")==k.flies(),"flight write "+k);
             total++;
         }
         h.assertTrue(URAL_OWL.active(16000,false) && !URAL_OWL.active(2000,false) && JAPANESE_TIT.active(1000,false),"night");
