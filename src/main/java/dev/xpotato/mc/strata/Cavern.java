@@ -107,7 +107,8 @@ record Cavern(Geology rock, BlockPos top, Direction axis, boolean wet) {
             if(ceiling(x,z)>=0 || ceiling(x,z)<-9 || !chunk.getBlockState(p).isAir()
                     || !chunk.getBlockState(at(x,-10,0)).is(Blocks.WATER)
                     || !chunk.getBlockState(p.below()).blocksMotion()) continue;
-            var plant=(x+z)%3==0?Blocks.BROWN_MUSHROOM:Blocks.MOSS_CARPET;
+            // The skylight ends at x=0. Keep fungi at least four steps into shade.
+            var plant=x>=4 && (x+z)%3==0?Blocks.BROWN_MUSHROOM:Blocks.MOSS_CARPET;
             chunk.setBlockState(p,plant.defaultBlockState(),false);
         }
     }

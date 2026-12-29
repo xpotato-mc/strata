@@ -40,7 +40,8 @@ final class CavernTests {
             h.assertTrue(c.carve(chunk),"cavity "+rock);
             c.decorate(chunk);
             if(rock==Geology.KARST) h.assertTrue(chunk.getBlockState(c.at(1,-9,1)).is(Blocks.MOSS_CARPET)==wet
-                    && chunk.getBlockState(c.at(1,-9,-1)).is(Blocks.BROWN_MUSHROOM)==wet,"spring banks");
+                    && chunk.getBlockState(c.at(1,-9,-1)).is(Blocks.MOSS_CARPET)==wet
+                    && chunk.getBlockState(c.at(4,-9,-1)).is(Blocks.BROWN_MUSHROOM)==wet,"spring banks");
             if(!wet) {
                 h.assertTrue(chunk.getBlockState(c.at(-4,-10,0)).getFluidState().isEmpty(),"dry variant");
                 continue;
