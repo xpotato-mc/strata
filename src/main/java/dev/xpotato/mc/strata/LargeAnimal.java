@@ -135,7 +135,7 @@ final class LargeAnimal extends PathfinderMob {
                 restUntil=tickCount+48;
                 nextMeal=tickCount+320;
                 navigation.stop();
-                entityData.set(FEEDING,(byte)(y==2?1:2));
+                entityData.set(FEEDING,(byte)(y==2?-1:2));
                 return true;
             }
         }
@@ -150,13 +150,17 @@ final class LargeAnimal extends PathfinderMob {
         }
     }
     private boolean approachBank() {
+        int attempts=0;
         var p=blockPosition();
         for(int n=2;n<=5;n++) for(var d:Direction.Plane.HORIZONTAL) {
             var q=p.relative(d,n);
             var bank=q.relative(d.getOpposite());
             if(level().getFluidState(q.below()).is(FluidTags.WATER)
                     && level().getBlockState(bank.below()).isFaceSturdy(level(),bank.below(),Direction.UP)
-                    && navigation.moveTo(bank.getX()+.5,bank.getY(),bank.getZ()+.5,.85)) return true;
+                    && level().getBlockState(bank).getCollisionShape(level(),bank).isEmpty()) {
+                if(navigation.moveTo(bank.getX()+.5,bank.getY(),bank.getZ()+.5,.85)) return true;
+                if(++attempts>=2) return false;
+            }
         }
         return false;
     }

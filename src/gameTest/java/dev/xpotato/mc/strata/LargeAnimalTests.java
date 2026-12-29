@@ -53,17 +53,30 @@ public final class LargeAnimalTests {
         cat.moveTo(p,0,0);
         deer.moveTo(p.east(),0,0);
         cat.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.NATURAL,null);
-        deer.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.SPAWN_EGG,null);
-        h.assertTrue(!cat.canHunt(deer),"egg protection");
-        deer.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.NATURAL,null);
-        h.assertTrue(cat.canHunt(deer) && !cat.canHunt(Wildlife.Species.WILD_BOAR.type.get().create(w)),"diet");
+        var boar=Wildlife.Species.WILD_BOAR.type.get().create(w);
+        boar.moveTo(p.west(),0,0);
+        boar.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.NATURAL,null);
         boolean hunt=RiverNavigation.LEOPARD_HUNT.get();
+        boolean forage=RiverNavigation.FORAGE.get();
+        boolean regional=RiverNavigation.REGIONAL_HUNT.get();
         try {
+            RiverNavigation.FORAGE.set(true);
+            RiverNavigation.REGIONAL_HUNT.set(true);
+            RiverNavigation.LEOPARD_HUNT.set(true);
+            deer.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.SPAWN_EGG,null);
+            h.assertTrue(!cat.canHunt(deer),"egg protection");
+            deer.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.NATURAL,null);
+            h.assertTrue(cat.canHunt(deer) && !cat.canHunt(boar),"diet");
             RiverNavigation.LEOPARD_HUNT.set(false);
             h.assertTrue(!cat.canHunt(deer),"predation switch");
-        } finally { RiverNavigation.LEOPARD_HUNT.set(hunt); }
-        deer.setCustomName(Component.literal("test"));
-        h.assertTrue(!cat.canHunt(deer),"name protection");
+            RiverNavigation.LEOPARD_HUNT.set(true);
+            deer.setCustomName(Component.literal("test"));
+            h.assertTrue(!cat.canHunt(deer),"name protection");
+        } finally {
+            RiverNavigation.LEOPARD_HUNT.set(hunt);
+            RiverNavigation.REGIONAL_HUNT.set(regional);
+            RiverNavigation.FORAGE.set(forage);
+        }
         var bush=Blocks.SWEET_BERRY_BUSH.defaultBlockState();
         var ripe=bush.setValue(SweetBerryBushBlock.AGE,3);
         var original=w.getBlockState(p.east());

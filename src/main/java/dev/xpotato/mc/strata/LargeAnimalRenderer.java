@@ -66,7 +66,7 @@ public final class LargeAnimalRenderer extends MobRenderer<LargeAnimal,LargeAnim
         }
         @Override public void setupAnim(LargeAnimal animal,float walk,float speed,float age,float yaw,float pitch) {
             float bend=animal.feedingPose();
-            head.xRot=(1-bend)*Mth.clamp(pitch*.01745f,-.32f,.32f)+bend*(reach+.035f*Mth.sin(age*.45f));
+            head.xRot=(1-Math.abs(bend))*Mth.clamp(pitch*.01745f,-.32f,.32f)+bend*(reach+.035f*Mth.sin(age*.45f));
             head.yRot=Mth.clamp(yaw*.01745f,-.5f,.5f);
             for(int i=0;i<legs.length;i++) {
                 var leg=legs[i];
