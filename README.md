@@ -13,6 +13,7 @@ Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を�
 [川から外洋までの水生動物6種](tools/regions-037.md)
 [沿岸と外洋の生き物・アマモ場と漂着物](tools/regions-038.md)
 [深海の熱水噴出孔と硫化鉱床](tools/regions-039.md)
+[深海の生き物と海底峡谷・海山](tools/regions-040.md)
 [専用バイオーム11地域の実装状況](tools/biome-audit.md)
 
 ### 大陸と深海のワールドを作る

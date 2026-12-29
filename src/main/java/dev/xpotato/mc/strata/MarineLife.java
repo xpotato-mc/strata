@@ -45,6 +45,9 @@ final class MarineLife {
         CRUCIAN_CARP(false,.53f,.42f,0x747961,0xd7ccb0,Waters.LAKE,4,2,4),
         POND_SMELT(false,.38f,.22f,0x84b6be,0xe6f6ed,Waters.LAKE,3,3,6),
         PACIFIC_HERRING(false,.55f,.31f,0x25415c,0xbad8df,Waters.COLD,5,3,6),
+        LANTERNFISH(false,.36f,.23f,0x435169,0x84efdf,Waters.DEEP,3,2,5),
+        PACIFIC_VIPERFISH(false,.62f,.26f,0x344059,0xd6f9dd,Waters.DEEP,1,1,1),
+        GRENADIER(true,.72f,.33f,0x6e7078,0x938f8c,Waters.DEEP,2,1,2),
         FOOTBALLFISH(false,.63f,.55f,0x372d45,0xb5f8d0,Waters.DEEP,2,1,1),
         GIANT_ISOPOD(true,.58f,.27f,0x887988,0xd4bcb6,Waters.DEEP,2,1,2);
         final String id=name().toLowerCase(Locale.ROOT);

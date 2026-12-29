@@ -25,6 +25,10 @@ enum Waters {
     final TagKey<Biome> tag;
     final boolean fresh;
     private List<SpawnerData> spawners=List.of();
+    private static List<List<SpawnerData>> deepBands=List.of();
+    List<SpawnerData> candidates(int depth) {
+        return this==DEEP?deepBands.get(depth<48?0:depth<56?1:depth<=68?2:3):spawners;
+    }
     Waters(String id,boolean fresh) {
         tag=TagKey.create(Registries.BIOME,ResourceLocation.parse("strata:"+id));
         this.fresh=fresh;
@@ -32,12 +36,21 @@ enum Waters {
     boolean enabled() { return fresh?RiverNavigation.freshwater():RiverNavigation.marineLife(); }
     List<SpawnerData> candidates() { return spawners; }
     static void prepare() {
+
         for(var water:values()) {
             var list=new ArrayList<SpawnerData>();
             for(var k:MarineLife.Species.values()) if(k.inhabits(water))
                 list.add(new SpawnerData(k.type.get(),k.weight,k.min,k.max));
             water.spawners=List.copyOf(list);
         }
+        var bands=new ArrayList<List<SpawnerData>>();
+        for(int depth:new int[]{32,48,56,69}) {
+            var band=new ArrayList<SpawnerData>();
+            for(var k:MarineLife.Species.values()) if(k.inhabits(DEEP) && depthAllowed(k,depth))
+                band.add(new SpawnerData(k.type.get(),k.weight,k.min,k.max));
+            bands.add(List.copyOf(band));
+        }
+        deepBands=List.copyOf(bands);
     }
 
     // Resolve only on spawn attempts. No per-tick scan and no reads in other columns.
@@ -45,7 +58,9 @@ enum Waters {
         if(e.getMobCategory()!=MobCategory.WATER_AMBIENT || !(e.getLevel() instanceof ServerLevel w)) return;
         var p=e.getPos();
         var water=resolve(w,p);
-        if(water!=null && water.enabled()) for(var entry:water.spawners) e.addSpawnerData(entry);
+        if(water==null || !water.enabled()) return;
+        int depth=w.getSeaLevel()-p.getY();
+        for(var entry:water.candidates(depth)) e.addSpawnerData(entry);
     }
 
     static Waters resolve(ServerLevel w,BlockPos p) {
@@ -101,7 +116,16 @@ enum Waters {
         var habitat=resolve(w,p);
         return habitat!=null && habitat.enabled() && k.inhabits(habitat) && habitat.column(k,w,p,w.getSeaLevel());
     }
+    static boolean depthAllowed(MarineLife.Species k,int depth) {
+        return switch(k) {
+            case LANTERNFISH -> depth>=32 && depth<=68;
+            case PACIFIC_VIPERFISH -> depth>=56;
+            case GRENADIER -> depth>=48;
+            default -> true;
+        };
+    }
     boolean column(MarineLife.Species k,ServerLevel w,BlockPos p,int sea) {
+        if(!depthAllowed(k,sea-p.getY())) return false;
         if(!w.getBlockState(p).is(Blocks.WATER)) return false;
         var below=w.getBlockState(p.below());
         if(k.bottom?!bed(k,below):!below.is(Blocks.WATER)) return false;

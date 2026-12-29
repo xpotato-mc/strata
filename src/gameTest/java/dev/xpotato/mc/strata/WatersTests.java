@@ -52,6 +52,14 @@ public final class WatersTests {
                 && HAWKSBILL.inhabits(INSHORE) && RED_STINGRAY.inhabits(INSHORE)
                 && bed(RED_STINGRAY,Strata.CORAL_SAND.get().defaultBlockState())
                 && !bed(RED_STINGRAY,Blocks.STONE.defaultBlockState()),"marine niches");
+        for(int depth:new int[]{32,47,48,55,56,68,69,110}) {
+            var list=DEEP.candidates(depth);
+            for(var k:MarineLife.Species.values()) if(k.inhabits(DEEP)) {
+                boolean expected=k==LANTERNFISH?depth<=68:k==PACIFIC_VIPERFISH?depth>=56:k!=GRENADIER || depth>=48;
+                h.assertTrue(list.stream().anyMatch(e->e.type==k.type.get())==expected
+                        && depthAllowed(k,depth)==expected,"depth band "+depth+" "+k);
+            }
+        }
         int species=0;
         for(var water:Waters.values()) {
             for(var k:MarineLife.Species.values()) {
@@ -60,7 +68,7 @@ public final class WatersTests {
                 if(found) species++;
             }
         }
-        h.assertTrue(species==24,"habitat entries including overlaps");
+        h.assertTrue(species==27,"habitat entries including overlaps");
         var p=h.absolutePos(new BlockPos(10,46,3));
         w.setBlock(p.below(),Blocks.GRAVEL.defaultBlockState(),2);
         for(int i=0;i<5;i++) w.setBlock(p.above(i),Blocks.WATER.defaultBlockState(),2);

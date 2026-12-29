@@ -46,6 +46,10 @@ public final class Strata {
         return block;
     }
     static final Supplier<Block> SHELLS=litter("shells"), BURROW=litter("crab_burrow"), DRIFTWOOD=litter("driftwood");
+    static final Supplier<Block> TUBEWORMS=BLOCKS.register("tubeworm_colony",()->new SeagrassBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SEAGRASS)) {
+        @Override public boolean isValidBonemealTarget(net.minecraft.world.level.LevelReader w,net.minecraft.core.BlockPos p,
+                net.minecraft.world.level.block.state.BlockState s) { return false; }
+    });
     static final Supplier<Block> EELGRASS=BLOCKS.register("eelgrass",()->new SeagrassBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SEAGRASS)) {
         @Override public boolean isValidBonemealTarget(net.minecraft.world.level.LevelReader w,net.minecraft.core.BlockPos p,
                 net.minecraft.world.level.block.state.BlockState s) { return false; }
@@ -62,6 +66,7 @@ public final class Strata {
         ITEMS.registerSimpleBlockItem("tree_hollow",HOLLOW);
         ITEMS.registerSimpleBlockItem("twig_nest",NEST);
         ITEMS.registerSimpleBlockItem("eelgrass",EELGRASS);
+        ITEMS.registerSimpleBlockItem("tubeworm_colony",TUBEWORMS);
         ITEMS.registerSimpleBlockItem("thermal_vent",THERMAL);
         ITEMS.registerSimpleBlockItem("black_smoker",SMOKER);
         MarineLife.register(bus,ITEMS);
@@ -96,7 +101,7 @@ public final class Strata {
                 e.accept(ACORN.get());
                 e.accept(NEST.get());
                 e.accept(TWIG.get()); e.accept(DEAD.get()); e.accept(HOLLOW.get());
-                e.accept(THERMAL.get()); e.accept(SMOKER.get());
+                e.accept(TUBEWORMS.get()); e.accept(THERMAL.get()); e.accept(SMOKER.get());
                 e.accept(CORAL_SAND.get());
                 e.accept(SHELLS.get()); e.accept(BURROW.get()); e.accept(DRIFTWOOD.get()); e.accept(EELGRASS.get());
                 e.accept(LITTER.get()); e.accept(MAPLE.get()); e.accept(GINKGO.get());

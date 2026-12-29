@@ -160,6 +160,7 @@ final class Underground extends Feature<NoneFeatureConfiguration> {
         };
         for(int i=0;i<3;i++) w.setBlock(p.above(i),Blocks.BASALT.defaultBlockState(),2);
         w.setBlock(p.above(3),cap.defaultBlockState(),2);
+        if(RiverNavigation.marineLife()) SmokerVent.colonize(w,p);
         return true;
     }
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {

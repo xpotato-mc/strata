@@ -68,12 +68,13 @@ final class Landform {
         if(u!=0) bottom=bottom.mix(node(a+1,b+1),u);
         return route(top.mix(bottom,v));
     }
-    private final boolean eroded,coastal,dunes,inlets;
+    private final boolean eroded,coastal,dunes,inlets,abyss;
     Shape column(int x,int z,int ground,int sea) {
         var p=border(x,z);
         var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z,relief):shape(p,ground,sea,modern);
         var base=coastal?Coasts.profile(p,s,sea,originX+x,originZ+z,dunes):s;
         var result=inlets?Region.inlet(p,base,sea):base;
+        if(abyss) result=Abyss.shape(p,result,sea,originX+x,originZ+z);
         if(fjord!=null) result=fjord.apply(originX+x,originZ+z,p,result,sea);
         if(valley!=null) result=valley.apply(originX+x,originZ+z,result,sea);
         return cataract==null?result:cataract.apply(originX+x,originZ+z,result);
@@ -103,6 +104,7 @@ final class Landform {
         coastal=layout>=5;
         dunes=layout>=6;
         inlets=layout>=7;
+        abyss=layout>=23;
         this.modern=layout>=2;
         climate=sampler;
         originX=x; originZ=z;

@@ -35,9 +35,9 @@ public final class GorgeTests {
                 for(var feature:step) feature.unwrapKey().ifPresent(k->{
                     if(k.location().getNamespace().equals("strata")) features.add(k.location().getPath());
                 });
-            for(int depth:new int[]{-52,2,32}) {
+            for(int depth:new int[]{-52,2,32,56,69}) {
                 var water=Waters.tagged(biome,depth);
-                if(water!=null) for(var entry:water.candidates())
+                if(water!=null) for(var entry:water.candidates(depth))
                     aquatic.add(BuiltInRegistries.ENTITY_TYPE.getKey(entry.type).getPath());
             }
             log.info("STRATA_AUDIT {} static={} water={} features={}",key,animals,aquatic,features);

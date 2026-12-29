@@ -27,6 +27,9 @@ const species=[
  ["crucian_carp","フナ","Crucian Carp","838573 475956 cfc5a2 1d2025 a8ab8e","still_waters"],
  ["pond_smelt","ワカサギ","Pond Smelt","83bac6 407490 e6f7ed 102933 bbb692","still_waters"],
  ["pacific_herring","ニシン","Pacific Herring","859dac 21435c d8e5e9 101a25 527287","cold_waters"],
+ ["lanternfish","ハダカイワシ","Lanternfish","435169 253345 829fa9 081424 84efdf","abyssal_waters"],
+ ["pacific_viperfish","ホウライエソ","Pacific Viperfish","344059 1b2236 98b8ca 060a12 d6f9dd","abyssal_waters"],
+ ["grenadier","ソコダラ","Grenadier","6e7078 494856 a9a49e 161421 938f8c","abyssal_waters"],
  ["footballfish","チョウチンアンコウ","Footballfish","403448 291e39 c7ffd0 101120 f4dece","abyssal_waters"],
  ["giant_isopod","ダイオウグソクムシ","Giant Isopod","887988 594b60 d4bcb6 171420 a98f90","abyssal_waters"]
 ];

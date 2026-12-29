@@ -23,7 +23,7 @@ public final class TerrainTests {
         var presets=reg.registryOrThrow(Registries.WORLD_PRESET);
         var preset=presets.get(ResourceLocation.parse("strata:continents"));
         var generator=preset.overworld().orElseThrow().generator();
-        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==22 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
+        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==23 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
         h.assertTrue(!(presets.get(WorldPresets.NORMAL).overworld().orElseThrow().generator() instanceof Continents),"normal isolation");
         var ops=reg.createSerializationContext(JsonOps.INSTANCE);
         JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,generator).getOrThrow();
@@ -34,6 +34,9 @@ public final class TerrainTests {
             var site=reg.registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.parse("minecraft:"+name));
             h.assertTrue(site!=null && site.biomes().contains(forest),"montane structure "+name);
         }
+        json.getAsJsonObject().addProperty("layout",22);
+        var valleys=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
+        h.assertTrue(valleys.layout==22,"preserve valley layout");
         json.getAsJsonObject().addProperty("layout",21);
         var fjords=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
         h.assertTrue(fjords.layout==21,"preserve fjord layout");
@@ -107,6 +110,7 @@ public final class TerrainTests {
         h.assertTrue(foundForest,"montane surface");
         HarbourTests.check(h,(Continents)generator,state);
         ShelfTests.check(h,(Continents)generator,state);
+        AbyssTests.check(h,(Continents)generator,valleys,state);
         GrottoTests.check(h);
         ValleyTests.check(h,(Continents)generator,fjords,state);
         FjordTests.check(h,(Continents)generator,galleries,state,42L);
@@ -124,6 +128,7 @@ public final class TerrainTests {
             ReliefSurvey.check(h,smallCaves);
             ReliefSurvey.check(h,galleries);
             ReliefSurvey.check(h,fjords);
+            ReliefSurvey.check(h,valleys);
             ReliefSurvey.check(h,(Continents)generator);
             CascadeSites.check(h,(Continents)generator);
         }

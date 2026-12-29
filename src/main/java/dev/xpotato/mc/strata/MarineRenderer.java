@@ -35,6 +35,8 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
         private final java.util.List<float[]> scales=new java.util.ArrayList<>();
         private final ModelPart[] moving=new ModelPart[12];
         private int count;
+        private int glowStart=-1,glowEnd;
+        private ModelPart[] glow;
         // One palette cell per cuboid. Model space uses 16 units per block.
         private void box(int c,float x,float y,float z,float w,float h,float d) {
             mesh.getRoot().addOrReplaceChild("p"+scales.size(),CubeListBuilder.create()
@@ -203,6 +205,35 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
                     for(int s:new int[]{-1,1}) box(4,s*2.1f,3,-1,1,1.8f,2);
                     count=3;
                 }
+                case LANTERNFISH, PACIFIC_VIPERFISH, GRENADIER -> {
+                    boolean longjaw=k==MarineLife.Species.PACIFIC_VIPERFISH;
+                    boolean bottom=k==MarineLife.Species.GRENADIER;
+                    float len=bottom?8:longjaw?9:5, h=bottom?4:2.6f;
+                    box(0,0,2.8f,0,2.6f,h,len);
+                    box(2,0,2.8f-h/2,0,2.3f,.5f,len-.3f);
+                    box(1,0,3+h/2,0,.6f,1.2f,len*.36f);
+                    for(int side:new int[]{-1,1}) {
+                        box(3,side*1.28f,3.3f,1-len/2,.42f,1.35f,1.3f);
+                        box(1,side*1.5f,2.2f,0,.65f,.64f,1.6f);
+                    }
+                    if(bottom) {
+                        box(0,0,2.8f,-4,3.5f,3.4f,2.4f);
+                        box(2,0,1,-5,.34f,1.6f,.34f);
+                    } else {
+                        if(longjaw) {
+                            box(1,0,1.6f,-5.5f,2,.54f,2.8f);
+                            box(1,0,3.5f,-5,2,.54f,1.8f);
+                            for(int s:new int[]{-1,1}) box(4,s*.7f,2.45f,-6.3f,.24f,1.8f,.26f);
+                        }
+                        glowStart=scales.size();
+                        for(int s:new int[]{-1,1}) for(int i=0;i<4;i++)
+                            box(4,s*1.33f,2,(-.28f+i*.18f)*len,.17f,.27f,.34f);
+                        glowEnd=scales.size();
+                    }
+                    for(int i=0;i<3;i++) box(1,0,2.8f,len/2+i*1.22f+.45f,
+                            1.5f-i*.5f,bottom?3-i*1.18f:i==2?2.6f:1.25f,1.62f);
+                    count=3;
+                }
                 case FOOTBALLFISH -> {
                     box(0,0,4,0,6,6,7);
                     box(1,0,3,-3.6f,5,3,.6f);
@@ -248,6 +279,10 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
                 int index=i-scales.size()+count;
                 if(index>=0) moving[index]=part;
             }
+            if(glowStart>=0) {
+                glow=new ModelPart[glowEnd-glowStart];
+                for(int i=0;i<glow.length;i++) glow[i]=root.getChild("p"+(glowStart+i));
+            }
             scales.clear();
         }
         @Override public void setupAnim(MarineAnimal animal,float walk,float speed,float age,float yaw,float pitch) {
@@ -287,7 +322,12 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
             }
         }
         @Override public void renderToBuffer(PoseStack pose,VertexConsumer consumer,int light,int overlay,int color) {
+            if(glow!=null) for(var part:glow) part.visible=false;
             root.render(pose,consumer,light,overlay,color);
+            if(glow!=null) for(var part:glow) {
+                part.visible=true;
+                part.render(pose,consumer,0xF000F0,overlay,color);
+            }
         }
     }
 }

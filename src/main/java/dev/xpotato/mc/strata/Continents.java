@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,22).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,23).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -56,6 +56,7 @@ final class Continents extends NoiseBasedChunkGenerator {
                 :Landform.shape(p,ground,sea,layout>=2);
         var baseShape=layout>=5?Coasts.profile(p,s,sea,x,z,layout>=6):s;
         var result=layout>=7?Region.inlet(p,baseShape,sea):baseShape;
+        if(layout>=23) result=Abyss.shape(p,result,sea,x,z);
         var fjord=layout>=21?Fjord.at(state.sampler(),x,z):null;
         if(fjord!=null) result=fjord.apply(x,z,p,result,sea);
         var valley=layout>=22 && fjord!=null?Fjord.valley(state.sampler(),x,z):null;

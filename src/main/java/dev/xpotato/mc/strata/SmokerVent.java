@@ -54,6 +54,27 @@ final class SmokerVent extends Block {
         return w.ensureCanWrite(p) && w.ensureCanWrite(p.above(3));
     }
 
+    static boolean colony(WorldGenLevel w,BlockPos p) {
+        if(!w.ensureCanWrite(p) || !Underground.host(w.getBlockState(p.below()))) return false;
+        var s=w.getBlockState(p);
+        if(!s.is(Blocks.WATER) || !s.getFluidState().isSource() || !w.getBlockState(p.above()).is(Blocks.WATER)) return false;
+        var worms=Strata.TUBEWORMS.get().defaultBlockState();
+        return worms.canSurvive(w,p) && w.setBlock(p,worms,2);
+    }
+
+    static void colonize(WorldGenLevel w,BlockPos bed) {
+        var cap=w.getBlockState(bed.above(3));
+        if(!cap.is(Strata.SMOKER.get()) && !cap.is(Strata.THERMAL.get())) return;
+        for(int dx=-1;dx<=1;dx++) for(int dz=-1;dz<=1;dz++) {
+            if(dx==0 && dz==0) continue;
+            var q=bed.offset(dx,0,dz);
+            if(!ForestFloor.sameChunk(bed,q)) continue;
+            if(!cap.is(Strata.SMOKER.get()) && dx*dz!=0) continue;
+            int y=w.getHeight(Heightmap.Types.OCEAN_FLOOR,q.getX(),q.getZ());
+            if(Math.abs(y-bed.getY())<=1) colony(w,q.atY(y));
+        }
+    }
+
     // Only called on selected vent-field chunks. Centre +/-4 and two-block satellites stay in this chunk.
     static BlockPos select(WorldGenLevel w,BlockPos center) {
         var best=center;

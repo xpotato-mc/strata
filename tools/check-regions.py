@@ -21,7 +21,7 @@ assets = "assets/strata/"
 prefix = "data/strata/"
 langs = [data(assets+"lang/"+lang) for lang in ("en_us","ja_jp")]
 source = data(prefix+"worldgen/world_preset/continents")["dimensions"]["minecraft:overworld"]["generator"]
-assert source["layout"] == 22
+assert source["layout"] == 23
 for key in source["biome_source"]["regions"].values():
     name = key.split(":")[1]
     assert len(data(prefix+"worldgen/biome/"+name)["features"]) == 11
@@ -145,7 +145,7 @@ for raw in ("bedded_limestone","volcanic_breccia","skarn","spring_sinter"):
             assert loot["functions"][0]["count"]==2
         if size<=3 and not name.endswith("_slab"):
             texture("block/"+name)
-for animal in ("blue_shark","red_stingray","moon_jelly","hawksbill","ayu","japanese_eel","flathead_mullet","yellowfin_goby","brackish_clam","japanese_sardine"):
+for animal in ("lanternfish","pacific_viperfish","grenadier","blue_shark","red_stingray","moon_jelly","hawksbill","ayu","japanese_eel","flathead_mullet","yellowfin_goby","brackish_clam","japanese_sardine"):
     texture("entity/"+animal)
     texture("item/"+animal+"_bucket")
     for lang in langs:
