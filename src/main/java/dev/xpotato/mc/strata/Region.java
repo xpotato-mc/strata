@@ -21,6 +21,7 @@ record Region(Holder<Biome> woods,Holder<Biome> marsh,Holder<Biome> kelp,Holder<
     static ResourceKey<Biome> key(String id) {
         return ResourceKey.create(Registries.BIOME,ResourceLocation.parse("strata:"+id));
     }
+    static final ResourceKey<Biome> GORGE_BIOME=key("mist_gorge");
     static final ResourceKey<Biome> MONTANE=key("montane_forest"), WOODS=key("autumn_woods"), MARSH=key("salt_marsh"),
             DELTA=key("river_delta"), VENT=key("vent_field"), KELP=key("kelp_forest");
     Stream<Holder<Biome>> all() { return Stream.concat(Stream.of(woods,marsh,kelp,vent),Stream.concat(montane.stream(),gorge.stream())); }

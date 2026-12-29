@@ -124,6 +124,8 @@ final class WildPlants extends Feature<NoneFeatureConfiguration> {
         float t=b.getBaseTemperature();
         Species result;
         if(aboveSea>151) return null;
+        if(biome.is(Region.GORGE_BIOME)) return soil==Soil.EARTH?Species.OSTRICH_FERN:
+                wet && soil==Soil.CLAY?Species.CATTAIL:null;
         if(wet && !shade && aboveSea<=2 && (biome.is(Region.MARSH) || biome.is(Region.DELTA))) result=Species.REED;
         else if(aboveSea>=Ecotones.line(biome) && (t<=.8f || biome.is(ALPINE))) {
             if(shade) return null;

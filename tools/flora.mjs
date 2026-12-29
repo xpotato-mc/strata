@@ -143,7 +143,7 @@ export function flora({pixels,json,ns,a,d,m}) {
  };
  for(const [id,biomes] of Object.entries(tags))json(d+"tags/worldgen/biome/"+id,{values:biomes.map(b=>"minecraft:"+b)});
  const land="plains sunflower_plains snowy_plains forest flower_forest birch_forest old_growth_birch_forest dark_forest taiga old_growth_pine_taiga old_growth_spruce_taiga snowy_taiga cherry_grove windswept_forest windswept_hills windswept_gravelly_hills desert badlands wooded_badlands eroded_badlands river frozen_river";
- json(d+"tags/worldgen/biome/has_wild_plants",{values:["strata:salt_marsh","strata:river_delta","strata:autumn_woods","strata:montane_forest","strata:upland_lake","strata:mountain_stream",...land.split(" ").map(b=>"minecraft:"+b),...Object.keys(tags).map(t=>"#"+ns+t)]});
+ json(d+"tags/worldgen/biome/has_wild_plants",{values:["strata:mist_gorge","strata:salt_marsh","strata:river_delta","strata:autumn_woods","strata:montane_forest","strata:upland_lake","strata:mountain_stream",...land.split(" ").map(b=>"minecraft:"+b),...Object.keys(tags).map(t=>"#"+ns+t)]});
  json(d+"worldgen/configured_feature/wild_plants",{type:ns+"wild_plants",config:{}});
  json(d+"worldgen/placed_feature/wild_plants",{feature:ns+"wild_plants",placement:[]});
  json(d+"neoforge/biome_modifier/wild_plants",{type:"neoforge:add_features",biomes:"#strata:has_wild_plants",features:ns+"wild_plants",step:"vegetal_decoration"});

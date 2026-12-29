@@ -1,0 +1,15 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": [
+    "strata:mist_gorge",
+    "strata:mountain_stream"
+  ],
+  "spawners": [
+    {
+      "type": "strata:brown_dipper",
+      "weight": 3,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

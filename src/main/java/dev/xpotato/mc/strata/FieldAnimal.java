@@ -32,6 +32,7 @@ final class FieldAnimal extends PathfinderMob {
         GREAT_SPOTTED_WOODPECKER(Habitat.WOODS,.41f,.58f,0x242430,0xd73b32),
         JAPANESE_TIT(Habitat.WOODS,.32f,.39f,0x849646,0xf2ebc5),
         URAL_OWL(Habitat.WOODS,.58f,.83f,0x77634e,0xe9dfc6),
+        BROWN_DIPPER(Habitat.WATER_EDGE,.36f,.43f,0x50392e,0x74523c),
         COMMON_KINGFISHER(Habitat.WATER_EDGE,.36f,.43f,0x0087ac,0xf99030),
         GREY_HERON(Habitat.WATER_EDGE,.61f,1.32f,0x798da4,0xf3bc48),
         EURASIAN_OTTER(Habitat.WATER_EDGE,.63f,.49f,0x674131,0xd8b58a),
@@ -118,6 +119,23 @@ final class FieldAnimal extends PathfinderMob {
         return false;
     }
 
+    // Short sightlines from a bank. Never search through a wall or under a solid shelf.
+    static boolean dipperBank(LevelReader w,BlockPos floor) {
+        var soil=w.getBlockState(floor);
+        if(!soil.is(BlockTags.DIRT) && !soil.is(BlockTags.BASE_STONE_OVERWORLD)
+                && !soil.is(net.minecraft.world.level.block.Blocks.GRAVEL)) return false;
+        for(Direction d:Direction.Plane.HORIZONTAL) for(int i=1;i<=4;i++) {
+            var q=floor.relative(d,i);
+            if(!w.hasChunkAt(q) || !w.getBlockState(q.above()).isAir()) break;
+            for(int drop=0;drop<=3;drop++) {
+                var state=w.getBlockState(q.below(drop));
+                if(state.getFluidState().is(FluidTags.WATER) && state.is(net.minecraft.world.level.block.Blocks.WATER)) return true;
+                if(!state.isAir()) break;
+            }
+        }
+        return false;
+    }
+
     static boolean habitat(Species k,ServerLevelAccessor w,BlockPos p) {
         if(!w.hasChunkAt(p) || !w.getBlockState(p).isAir() || !w.getBlockState(p.above()).isAir()
                 || w.getBrightness(LightLayer.SKY,p)<6) return false;
@@ -128,6 +146,7 @@ final class FieldAnimal extends PathfinderMob {
         }
         var soil=w.getBlockState(p.below());
         if(!soil.isFaceSturdy(w,p.below(),Direction.UP) && !soil.is(BlockTags.LEAVES)) return false;
+        if(k==Species.BROWN_DIPPER) return dipperBank(w,p.below());
         if(k.habitat==Habitat.WOODS)
             return soil.is(BlockTags.LOGS) || soil.is(BlockTags.LEAVES) || soil.is(BlockTags.DIRT);
         return (soil.is(BlockTags.DIRT) || soil.is(BlockTags.SAND) || soil.is(net.minecraft.world.level.block.Blocks.GRAVEL)
@@ -219,11 +238,12 @@ final class FieldAnimal extends PathfinderMob {
                 if(water && kind.habitat==Habitat.WATER_EDGE) {
                     if(kind==Species.EURASIAN_OTTER) return pos.add(0,-.32,0);
                     if(kind==Species.GREY_HERON || resting) continue;
-                    return pos.add(0,kind==Species.COMMON_KINGFISHER?.12:.6+random.nextDouble(),0);
+                    return pos.add(0,(kind==Species.COMMON_KINGFISHER || kind==Species.BROWN_DIPPER)?.12:.6+random.nextDouble(),0);
                 }
                 if(water) continue;
                 if(branch && kind.habitat==Habitat.WOODS) return pos;
-                if(misses<2 && kind.habitat==Habitat.WATER_EDGE && !waterEdge(level(),p.below())) continue;
+                if(misses<2 && kind.habitat==Habitat.WATER_EDGE && !(kind==Species.BROWN_DIPPER
+                        ?dipperBank(level(),p.below()):waterEdge(level(),p.below()))) continue;
                 fallback=pos;
                 break;
             }

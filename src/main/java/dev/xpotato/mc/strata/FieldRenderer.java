@@ -93,7 +93,7 @@ public final class FieldRenderer extends MobRenderer<FieldAnimal,FieldRenderer.B
             cube("belly",1,0,y-.45f*scale,-1.6f*scale,3.5f*scale,3.4f*scale,2.3f*scale);
             cube("head",2,0,hy,hz,head,head,head);
             cube("bill",5,0,hy-.5f,hz-(head+beak)*.5f,scale,.8f*scale,beak);
-            cube("tail",3,0,y,3*scale,2.4f*scale,.8f*scale,(fisher?1.5f:3.5f)*scale);
+            cube("tail",3,0,y,3*scale,2.4f*scale,.8f*scale,(fisher || k==FieldAnimal.Species.BROWN_DIPPER?1.5f:3.5f)*scale);
             if(heron) cube("neck",1,0,14,-3,2.6f,8,2.8f);
             if(pecker) cube("cap",3,0,hy+head*.46f,hz+.7f,3,.65f,2);
             for(int s:new int[]{-1,1}) {
@@ -112,6 +112,8 @@ public final class FieldRenderer extends MobRenderer<FieldAnimal,FieldRenderer.B
                 return;
             }
             boolean fly=animal.flying() || !animal.onGround();
+            if(kind==FieldAnimal.Species.BROWN_DIPPER)
+                root.getChild("tail").xRot=fly?0:.38f+.16f*Mth.sin(age*.33f);
             lit=kind==FieldAnimal.Species.FIREFLY && kind.active(animal.level().getDayTime(),animal.level().isRainingAt(animal.blockPosition()))
                     && Mth.sin(age*.13f+animal.getId())>.1f;
             for(int s=-1;s<=1;s+=2) {
