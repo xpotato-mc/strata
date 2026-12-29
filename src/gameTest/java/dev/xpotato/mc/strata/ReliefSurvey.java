@@ -27,7 +27,8 @@ final class ReliefSurvey {
                     int x=i&15,z=i>>4;
                     var s=cols[i];
                     var prev=before[i];
-                    h.assertTrue(prev.kind()==s.kind(),"channel footprint");
+                    if(g.layout<21 || prev.channel() || s.channel() || Fjord.at(state.sampler(),a+x,b+z)==null)
+                        h.assertTrue(prev.kind()==s.kind(),"channel footprint");
                     if(!s.channel()) continue;
                     if(x==0||z==0||x==15||z==15) {
                         var pt=network(single(state.sampler(),a+x,b+z));

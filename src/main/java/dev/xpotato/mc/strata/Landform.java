@@ -41,6 +41,7 @@ final class Landform {
     }
     private final Climate.Sampler climate;
     final Cataract cataract;
+    private final Fjord fjord;
     private final boolean modern;
     final boolean inlandFlow,relief;
     private Point route(Point p) { return modern?network(p):p; }
@@ -72,6 +73,7 @@ final class Landform {
         var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z,relief):shape(p,ground,sea,modern);
         var base=coastal?Coasts.profile(p,s,sea,originX+x,originZ+z,dunes):s;
         var result=inlets?Region.inlet(p,base,sea):base;
+        if(fjord!=null) result=fjord.apply(originX+x,originZ+z,p,result,sea);
         return cataract==null?result:cataract.apply(originX+x,originZ+z,result);
     }
     Shape localNeighbour(int x,int z,int sea) {
@@ -89,6 +91,7 @@ final class Landform {
         this(sampler,x,z,modern?3:1);
     }
     Landform(Climate.Sampler sampler,int x,int z,int layout) {
+        fjord=layout>=21?Fjord.at(sampler,x+8,z+8):null;
         cataract=layout>=17?Cataract.at(sampler,x+8,z+8):null;
         eroded=layout>=4;
         inlandFlow=layout>=15;

@@ -54,6 +54,8 @@ jobs:
           test "$(grep -c "RELIEF_OK layout=18 seed=" tests.log)" -eq 4
           test "$(grep -c "RELIEF_OK layout=19 seed=" tests.log)" -eq 4
           test "$(grep -c "RELIEF_OK layout=20 seed=" tests.log)" -eq 4
+          test "$(grep -c "RELIEF_OK layout=21 seed=" tests.log)" -eq 4
+          grep -F FJORD_OK tests.log
           grep -F KARST_OK tests.log
           grep -F KARST_LIVE tests.log
           grep -F CAVERN_OK tests.log
@@ -102,7 +104,7 @@ jobs:
           jar tf build/libs/strata-neoforge-*.jar > entries.txt
           grep -Fx META-INF/accesstransformer.cfg entries.txt
           grep -Fx data/strata/worldgen/world_preset/continents.json entries.txt
-          if grep -E 'dev/xpotato/atlas/|viewer.html|TerrainProbe|TerrainTests|ReliefSurvey|CascadeSites|GalleryTests|data/minecraft/worldgen/world_preset/flat.json|CavernTests|GrottoTests|CataractTests|TerrainSurvey|FloraTests|RegionalTreeTests|FieldCamera|ChannelReach' entries.txt; then exit 1; fi
+          if grep -E 'dev/xpotato/atlas/|viewer.html|TerrainProbe|TerrainTests|ReliefSurvey|CascadeSites|FjordTests|GalleryTests|data/minecraft/worldgen/world_preset/flat.json|CavernTests|GrottoTests|CataractTests|TerrainSurvey|FloraTests|RegionalTreeTests|FieldCamera|ChannelReach' entries.txt; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: strata-atlas
