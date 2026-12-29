@@ -14,10 +14,14 @@ final class ValleyTests {
 
     static void check(GameTestHelper test,Continents g,Continents old,RandomState state) {
         var rng=new java.util.Random(37281);
-        int sites=0;
-        for(int i=0;i<160000 && sites<3;i++) {
+        int sites=0,candidates=0;
+        for(int i=0;i<600000 && sites<3;i++) {
             int a=rng.nextInt(-512,512)*1024,b=rng.nextInt(-512,512)*1024;
+            if(Fjord.at(state.sampler(),a,b)==null) continue;
+            candidates++;
+            long start=System.nanoTime();
             var h=Fjord.valley(state.sampler(),a,b);
+            long micros=(System.nanoTime()-start)/1000;
             if(h==null) continue;
             var lake=profile(g,state,h,216,0);
             test.assertTrue(lake.kind()==Kind.LAKE && lake.water()-lake.floor()>=16
@@ -25,11 +29,11 @@ final class ValleyTests {
             int cells=0,lips=0;
             for(int u=60;u<=279;u++) for(int v=-40;v<=40;v++) {
                 var s=profile(g,state,h,u,v);
-                if(!s.channel()) continue;
+                if(!s.channel() || profile(old,state,h,u,v).channel()) continue;
                 cells++;
                 int x=h.a(u,v),z=h.b(u,v);
-                if((x&15)==0 || (z&15)==0) {
-                    int bx=(x-1)&~15,bz=(z-1)&~15;
+                if((x&15)==0 || (z&15)==0 || (x&15)==15 || (z&15)==15) {
+                    int bx=(x+((x&15)==15?1:-1))&~15,bz=(z+((z&15)==15?1:-1))&~15;
                     var grid=new Landform(state.sampler(),bx,bz,g.layout);
                     test.assertTrue(s.equals(grid.localNeighbour(x-bx,z-bz,62)),"tributary seam");
                 }
@@ -76,10 +80,41 @@ final class ValleyTests {
                 }
                 test.assertTrue(gravel>0,"moraine surface");
             }
-            com.mojang.logging.LogUtils.getLogger().info("VALLEY_OK seed=42 lake={},{},{} coast={},{} drop={} step={} cells={} lips={}",
-                    h.a(216,0),lake.water(),h.b(216,0),h.a(60,0),h.b(60,0),h.drop(),h.step(),cells,lips);
+            com.mojang.logging.LogUtils.getLogger().info("VALLEY_OK seed=42 lake={},{},{} coast={},{} drop={} step={} cells={} lips={} candidates={} us={}",
+                    h.a(216,0),lake.water(),h.b(216,0),h.a(60,0),h.b(60,0),h.drop(),h.step(),cells,lips,candidates,micros);
             sites++;
         }
-        test.assertTrue(sites==3,"valley count "+sites);
+        test.assertTrue(sites==3,"valley count "+sites+" fjords "+candidates);
+        decorated(test);
+    }
+
+    private static void decorated(GameTestHelper test) {
+        var key=net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                net.minecraft.resources.ResourceLocation.parse("strata:cave_probe"));
+        var world=test.getLevel().getServer().getLevel(key);
+        test.assertTrue(world!=null,"valley test dimension");
+        var sampler=world.getChunkSource().randomState().sampler();
+        var rng=new java.util.Random(2900);
+        for(int i=0;i<600000;i++) {
+            var h=Fjord.valley(sampler,rng.nextInt(-512,512)*1024,rng.nextInt(-512,512)*1024);
+            if(h==null) continue;
+            int blocks=0;
+            for(int u:new int[]{156,124,92,60}) for(int v=-3;v<=3;v++) {
+                var top=new BlockPos(h.a(u,v),h.level(u,62),h.b(u,v));
+                test.assertTrue(world.getFluidState(top).isSource(),"source "+top);
+                for(int y=h.level(u-1,62)+1;y<=h.level(u,62);y++) {
+                    var at=new BlockPos(h.a(u-1,v),y,h.b(u-1,v));
+                    var fluid=world.getFluidState(at);
+                    test.assertTrue(fluid.is(net.minecraft.tags.FluidTags.WATER) && !fluid.isSource(),"flow "+at);
+                    blocks++;
+                }
+            }
+            var lake=new BlockPos(h.a(216,0),h.level(216,62),h.b(216,0));
+            test.assertTrue(world.getFluidState(lake.below(12)).isSource(),"deep lake "+lake);
+            com.mojang.logging.LogUtils.getLogger().info("VALLEY_LIVE seed={} lake={} coastalLip={} flowBlocks={}",
+                    world.getSeed(),lake,new BlockPos(h.a(60,0),h.level(60,62),h.b(60,0)),blocks);
+            return;
+        }
+        test.assertTrue(false,"missing live site");
     }
 }

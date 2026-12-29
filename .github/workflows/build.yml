@@ -56,7 +56,8 @@ jobs:
           test "$(grep -c "RELIEF_OK layout=20 seed=" tests.log)" -eq 4
           test "$(grep -c "RELIEF_OK layout=21 seed=" tests.log)" -eq 4
           test "$(grep -c "RELIEF_OK layout=22 seed=" tests.log)" -eq 4
-          grep -F VALLEY_OK tests.log
+          test "$(grep -c "VALLEY_OK seed=" tests.log)" -eq 3
+          grep -F VALLEY_LIVE tests.log
           grep -F FJORD_OK tests.log
           grep -F KARST_OK tests.log
           grep -F KARST_LIVE tests.log

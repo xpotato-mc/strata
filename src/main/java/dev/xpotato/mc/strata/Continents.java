@@ -78,8 +78,11 @@ final class Continents extends NoiseBasedChunkGenerator {
         int original=super.getBaseHeight(x,z,type,world,state);
         var point=point(state,x,z);
         boolean waterCounts=type.isOpaque().test(Blocks.WATER.defaultBlockState());
-        if(waterCounts && original==getSeaLevel() && (layout<22 || Fjord.valley(state.sampler(),x,z)==null) &&
-                (point.coast()<=(layout>=2?-.22:-.10) || Math.abs(point.valley())>=.20)) return original;
+        if(waterCounts && original==getSeaLevel() &&
+                (point.coast()<=(layout>=2?-.22:-.10) || Math.abs(point.valley())>=.20)) {
+            var valley=layout>=22?Fjord.valley(state.sampler(),x,z):null;
+            if(valley==null || !valley.contains(x,z)) return original;
+        }
         int floor=waterCounts && original<=getSeaLevel()
                 ?super.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,state)-1:original-1;
         var shape=profile(state,x,z,floor,point);

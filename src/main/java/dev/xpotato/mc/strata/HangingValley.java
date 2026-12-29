@@ -16,25 +16,31 @@ record HangingValley(int x,int z,int dx,int dz,int drop,int step,int bend) {
     int across(int a,int b) { return (b-z)*dx-(a-x)*dz; }
 
     static HangingValley locate(Climate.Sampler sampler,Fjord f) {
-        for(int t:new int[]{232,168,288}) for(int sign:new int[]{f.bend(),-f.bend()}) {
+        for(int t:new int[]{232,168,288,120,264,200}) for(int sign:new int[]{f.bend(),-f.bend()}) {
             var h=new HangingValley(f.worldX(t,0),f.worldZ(t,0),-sign*f.dz(),sign*f.dx(),
                     30+f.depth()%13,10+f.depth()%5,sign);
             var lake=single(sampler,h.a(218,0),h.b(218,0));
-            if(lake.coast()<-.10 || lake.erosion()>.12) continue;
-            if(h.clear(sampler,f)) return h;
+            if(lake.coast()<-.155 || lake.erosion()>.27) continue;
+            if(h.clear(sampler)) return h;
         }
         return null;
     }
-    private boolean clear(Climate.Sampler sampler,Fjord f) {
-        // Check lattice corners, not just the centre line. A constant sign and
-        // margin keep every interpolated column away from the river network.
-        for(int u=44;u<=312;u+=4) {
-            int w=u<148?40:80;
-            for(int v=-w;v<=w;v+=4) {
-                int a=a(u,v),b=b(u,v);
-                if((a>>10)!=(x>>10) || (b>>10)!=(z>>10)) return false;
-                var p=Point.sample(sampler,a,b);
-                if(f.bend()*p.valley()<.31 || p.erosion()>.27 || u>=160 && p.coast()<-.20) return false;
+    private boolean clear(Climate.Sampler sampler) {
+        // The origin can be off the climate lattice. Check the actual protected
+        // corridor and its banks using the same interpolated values as terrain.
+        for(int u=48;u<=282;u+=4) {
+            var p=network(single(sampler,a(u,0),b(u,0)));
+            if(p.coast()>-.22 && Math.abs(p.valley())<.08) return false;
+        }
+        for(int u=48;u<=282;u++) {
+            int w=(int)Math.ceil(radius(u))+4;
+            int mid=(int)Math.round(centre(u));
+            for(int v=mid-w;v<=mid+w;v++) {
+                var p=network(single(sampler,a(u,v),b(u,v)));
+                if(p.coast()>-.22 && Math.abs(p.valley())<.20) {
+                    var s=shape(p,75,62,true,true);
+                    if(s.channel() || s.kind()==Kind.BANK) return false;
+                }
             }
         }
         for(int i=0;i<4;i++) {
@@ -61,6 +67,10 @@ record HangingValley(int x,int z,int dx,int dz,int drop,int step,int bend) {
         return u>=150 && u<=180 && Math.abs(u-167+.009*v*v)<=6 && Math.abs(v)<=38;
     }
 
+    boolean contains(int a,int b) {
+        int u=along(a,b);
+        return u>=48 && u<308 && Math.abs(across(a,b))<76;
+    }
     Shape apply(int a,int b,Shape original,int sea) {
         int u=along(a,b),v=across(a,b);
         if(u<48 || u>=308 || Math.abs(v)>=76 || original.channel() || original.kind()==Kind.BANK) return original;
