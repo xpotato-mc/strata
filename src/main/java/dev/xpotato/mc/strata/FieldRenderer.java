@@ -29,6 +29,16 @@ public final class FieldRenderer extends MobRenderer<FieldAnimal,FieldRenderer.B
     }
     @Override public ResourceLocation getTextureLocation(FieldAnimal animal) { return texture; }
 
+    // Recess the attending bird into the hollow, leaving its head at the opening.
+    @Override protected void scale(FieldAnimal bird,PoseStack pose,float partial) {
+        if(bird.kind.habitat!=FieldAnimal.Habitat.WOODS || bird.flying()) return;
+        var state=bird.level().getBlockState(bird.blockPosition());
+        if(!state.is(Strata.HOLLOW.get()) || Hollow.resident(state.getValue(Hollow.BROOD))!=bird.kind) return;
+        float peek=.5f+.5f*Mth.sin((bird.tickCount+partial)*.055f);
+        pose.translate(0,0,.27f-.15f*peek);
+        pose.scale(.83f,.68f+.16f*peek,.72f);
+    }
+
     static final class Body extends EntityModel<FieldAnimal> {
         private final ModelPart root;
         private final MeshDefinition mesh=new MeshDefinition();

@@ -6,6 +6,7 @@ Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を�
 [森林と水辺の生き物8種と自然出現の設定](tools/regions-030.md)
 [自然木の枝と小枝の巣](tools/regions-031.md)
 [樹齢による樹形と樹洞](tools/regions-032.md)
+[森の鳥の営巣と巣立ち](tools/regions-033.md)
 
 ### 大陸と深海のワールドを作る
 

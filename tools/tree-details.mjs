@@ -22,7 +22,28 @@ export function treeDetails({json,pixels,a,d,ns,hash}) {
       }
       return 1+hash(x+(y>>3),y>>2)%4+(hash(x,y)>200?1:0);
     });
-    json(a+"blockstates/"+id,{variants:Object.fromEntries(["north","east","south","west"]
+    if(i===2) {
+      const pieces=[[[3,4,6,13,5,13,0],[4,5,10,6,6,13,0],[10,5,10,12,6,13,0]],
+        [[6,5,8,10,8,12,1],[7,8,9,9,9,11,1]],
+        [[5,5,8,11,9,13,2],[6,9,8,10,11,12,2],[7,8,6,9,9,8,3],[6,9,7,7,10,8,4],[9,9,7,10,10,8,4]]];
+      pixels("block/brood","896343 f6e5bf 645449 e59e39 211e1a",x=>1+Math.min(4,x>>1));
+      const multipart=[];
+      for(const [j,facing] of ["north","east","south","west"].entries()) {
+        multipart.push({when:{facing},apply:{model,y:j*90}});
+        for(let step=0;step<3;step++) {
+          const brood=Array.from({length:18},(_,k)=>k+1).filter(n=>{
+            const age=(n-1)%6;
+            return step===0 || (step===1?age>=1 && age<=3:age>=4);
+          }).join("|");
+          multipart.push({when:{facing,brood},apply:{model:model+"_"+step,y:j*90}});
+        }
+      }
+      json(a+"blockstates/"+id,{multipart});
+      pieces.forEach((group,step)=>json(a+"models/block/"+id+"_"+step,{
+        textures:{detail:ns+"block/brood",particle:model},elements:group.map(b=>({
+          from:b.slice(0,3),to:b.slice(3,6),faces:Object.fromEntries(["north","south","west","east","up","down"]
+            .map(k=>[k,{texture:"#detail",uv:[2*b[6],0,2*b[6]+2,2]}]))}))}));
+    } else json(a+"blockstates/"+id,{variants:Object.fromEntries(["north","east","south","west"]
       .map((face,j)=>["facing="+face,{model,y:j*90}]))});
     json(a+"models/block/"+id,{parent:"minecraft:block/block",textures:{particle:model,bark:model},
       elements:models[i].map((b,j)=>({from:b.slice(0,3),to:b.slice(3),

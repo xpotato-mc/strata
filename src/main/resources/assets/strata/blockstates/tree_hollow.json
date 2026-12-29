@@ -1,20 +1,160 @@
 {
-  "variants": {
-    "facing=north": {
-      "model": "strata:block/tree_hollow",
-      "y": 0
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow",
+        "y": 0
+      }
     },
-    "facing=east": {
-      "model": "strata:block/tree_hollow",
-      "y": 90
+    {
+      "when": {
+        "facing": "north",
+        "brood": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_0",
+        "y": 0
+      }
     },
-    "facing=south": {
-      "model": "strata:block/tree_hollow",
-      "y": 180
+    {
+      "when": {
+        "facing": "north",
+        "brood": "2|3|4|8|9|10|14|15|16"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_1",
+        "y": 0
+      }
     },
-    "facing=west": {
-      "model": "strata:block/tree_hollow",
-      "y": 270
+    {
+      "when": {
+        "facing": "north",
+        "brood": "5|6|11|12|17|18"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_2",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "brood": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "brood": "2|3|4|8|9|10|14|15|16"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "brood": "5|6|11|12|17|18"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "brood": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "brood": "2|3|4|8|9|10|14|15|16"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "brood": "5|6|11|12|17|18"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "brood": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "brood": "2|3|4|8|9|10|14|15|16"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "brood": "5|6|11|12|17|18"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_2",
+        "y": 270
+      }
     }
-  }
+  ]
 }

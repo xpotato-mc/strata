@@ -78,13 +78,29 @@ final class FieldAnimal extends PathfinderMob {
     @Override public boolean removeWhenFarAway(double distanceSquared) { return kind.insect(); }
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if(youngTicks>0) tag.putInt("StrataJuvenile",youngTicks);
         if(flying()) tag.putBoolean("StrataFlying",true);
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        if(kind.habitat==Habitat.WOODS) juvenile(tag.getInt("StrataJuvenile"));
         entityData.set(FLYING,kind.flies() && tag.getBoolean("StrataFlying"));
     }
 
+    private static final net.minecraft.resources.ResourceLocation YOUNG=net.minecraft.resources.ResourceLocation.parse("strata:fledgling");
+    int youngTicks;
+    private void juvenile(int time) {
+        youngTicks=Math.clamp(time,0,24000);
+        var scale=getAttribute(Attributes.SCALE);
+        if(youngTicks==0) scale.removeModifier(YOUNG);
+        else scale.addOrUpdateTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                YOUNG,-.36,net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        refreshDimensions();
+    }
+    void fledge(int time) {
+        juvenile(time);
+        entityData.set(FLYING,true);
+    }
     private Vec3 target;
     private int remaining,rest,misses,perchCooldown;
     FieldAnimal(EntityType<? extends FieldAnimal> type,Level world,Species kind) {
@@ -147,6 +163,10 @@ final class FieldAnimal extends PathfinderMob {
                 int cost;
                 if(hollow || twig) {
                     if(hollow && kind.habitat!=Habitat.WOODS) continue;
+                    if(hollow) {
+                        int n=support.getValue(Hollow.BROOD);
+                        if(n!=0 && (Hollow.resident(n)!=kind || youngTicks>0)) continue;
+                    }
                     if(!level().isEmptyBlock(p.above())) continue;
                     end=Vec3.atBottomCenterOf(p).add(0,hollow?.25:11.0/16,0);
                     cost=hollow?0:64;
@@ -213,12 +233,29 @@ final class FieldAnimal extends PathfinderMob {
 
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
+        if(youngTicks>0 && --youngTicks==0) juvenile(0);
         if(isLeashed() || isPassenger()) { target=null; entityData.set(FLYING,false); return; }
         if(isInWater() && (kind.flies() || getAirSupply()<100)) {
             target=null;
             entityData.set(FLYING,kind.flies());
             setDeltaMovement(getDeltaMovement().x,.18,getDeltaMovement().z);
             return;
+        }
+        if(kind.habitat==Habitat.WOODS && youngTicks==0 && level() instanceof net.minecraft.server.level.ServerLevel server) {
+            var at=blockPosition();
+            var s=server.getBlockState(at);
+            if(s.is(Strata.HOLLOW.get()) && Hollow.attending(this,at)) {
+                boolean holding=Hollow.resident(s.getValue(Hollow.BROOD))==kind && Hollow.enabled(server,kind);
+                if(!holding && (tickCount+getId())%20==0) holding=Hollow.settle(server,this,at,s);
+                if(holding && getLastHurtByMob()==null) {
+                    target=null;
+                    entityData.set(FLYING,false);
+                    setDeltaMovement(Vec3.ZERO);
+                    setYRot(s.getValue(TreeDetail.FACE).toYRot());
+                    setYBodyRot(getYRot());
+                    return;
+                }
+            }
         }
         if(rest>0) rest--;
         if(perchCooldown>0) perchCooldown--;

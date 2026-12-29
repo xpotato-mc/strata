@@ -46,7 +46,7 @@ public final class Strata {
     static final Supplier<Block> LITTER=litter("leaf_litter"), MAPLE=litter("maple_litter"), GINKGO=litter("ginkgo_litter");
     static final Supplier<Block> TWIG=BLOCKS.register("thin_branch",()->new TreeDetail(TreeDetail.Kind.TWIG));
     static final Supplier<Block> DEAD=BLOCKS.register("dead_branch",()->new TreeDetail(TreeDetail.Kind.DEAD));
-    static final Supplier<Block> HOLLOW=BLOCKS.register("tree_hollow",()->new TreeDetail(TreeDetail.Kind.HOLLOW));
+    static final Supplier<Block> HOLLOW=BLOCKS.register("tree_hollow",Hollow::new);
     static final Supplier<Block> NEST=BLOCKS.register("twig_nest",TwigNest::new);
     static final Supplier<Item> ACORN=ITEMS.registerSimpleItem("acorn");
     public Strata(IEventBus bus,ModContainer mod) {

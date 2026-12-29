@@ -6,8 +6,7 @@
     "minecraft:old_growth_birch_forest",
     "minecraft:flower_forest",
     "minecraft:taiga",
-    "strata:autumn_woods",
-    "strata:montane_forest"
+    "strata:autumn_woods"
   ],
   "spawners": [
     {
