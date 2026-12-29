@@ -25,7 +25,7 @@ final class RegionalFauna {
             case MARSH -> s.is(BlockTags.DIRT) || s.is(Blocks.MUD) || s.is(Blocks.CLAY);
             case ALPINE -> stone(s) || s.is(BlockTags.DIRT);
             case TUNDRA -> s.is(Blocks.SNOW_BLOCK) || s.is(BlockTags.DIRT);
-            case DUNES -> s.is(BlockTags.SAND) || s.is(Blocks.TERRACOTTA) || s.is(Blocks.SANDSTONE);
+            case DUNES -> s.is(BlockTags.SAND) || s.is(BlockTags.TERRACOTTA) || s.is(Blocks.SANDSTONE);
             case CAVERN -> stone(s) || s.is(Blocks.MOSS_BLOCK) || s.is(Blocks.CLAY);
         };
     }
@@ -33,10 +33,17 @@ final class RegionalFauna {
         if(!RiverNavigation.REGIONAL_LIFE.get() || k.insect() && !RiverNavigation.INSECTS.get()
                 || !w.hasChunkAt(p)) return false;
         var feet=w.getBlockState(p);
-        var below=w.getBlockState(p.below());
+        var floor=p.below();
+        var below=w.getBlockState(floor);
+        // Surface height maps may put the spawn one block above a shallow cover.
+        if(k.range==Wildlife.Range.CAVERN && below.is(Blocks.MOSS_CARPET)
+                || k.range==Wildlife.Range.TUNDRA && thinSnow(below)) {
+            floor=floor.below();
+            below=w.getBlockState(floor);
+        }
         if(!(feet.isAir() || thinSnow(feet) || feet.is(Blocks.SHORT_GRASS) || feet.is(Blocks.FERN))
                 || !feet.getFluidState().isEmpty() || !below.getFluidState().isEmpty()
-                || !substrate(k.range,below) || !(below.is(Blocks.MUD) || below.isFaceSturdy(w,p.below(),Direction.UP))) return false;
+                || !substrate(k.range,below) || !(below.is(Blocks.MUD) || below.isFaceSturdy(w,floor,Direction.UP))) return false;
         int sky=w.getBrightness(LightLayer.SKY,p);
         return conditions(k.range,p.getY()-sea,sky,k.range==Wildlife.Range.CAVERN?w.getBrightness(LightLayer.BLOCK,p):0,
                 k.range==Wildlife.Range.MARSH && WildPlants.waterside(w,p.below()));

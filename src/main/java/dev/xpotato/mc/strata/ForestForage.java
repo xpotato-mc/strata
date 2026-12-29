@@ -75,7 +75,7 @@ final class ForestForage extends Goal {
                     || !(ground.is(Blocks.MUD) || ground.isFaceSturdy(w,floor,net.minecraft.core.Direction.UP))) return false;
             var s=w.getBlockState(p);
             if(!(s.isAir() || litter(s) || s.is(Blocks.SHORT_GRASS) || s.is(Blocks.FERN)
-                    || animal.kind.range!=null && (RegionalFauna.thinSnow(s) || RegionalFauna.food(animal.kind,s))
+                    || animal.kind.range!=null && (RegionalFauna.thinSnow(s) || s.is(Blocks.MOSS_CARPET) || RegionalFauna.food(animal.kind,s))
                     || animal.kind.beetle() && p.equals(to) && s.is(BlockTags.LOGS))) return false;
             if(bounds.maxY>p.getY()+1 && !w.isEmptyBlock(p.above())) return false;
         }

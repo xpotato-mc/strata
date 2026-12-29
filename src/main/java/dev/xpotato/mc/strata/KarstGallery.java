@@ -44,7 +44,11 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
     }
 
     static boolean occupied(ChunkAccess chunk) {
-        if(chunk==null) return false;
+        return poolHeight(chunk)!=Integer.MIN_VALUE;
+    }
+
+    private static int poolHeight(ChunkAccess chunk) {
+        if(chunk==null) return Integer.MIN_VALUE;
         var pos=chunk.getPos();
         var p=new BlockPos.MutableBlockPos(pos.getMinBlockX(),0,pos.getMinBlockZ());
         // The outlet can alter heightmaps, and WG maps expire after decoration.
@@ -62,9 +66,48 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
                 if(!state.getFluidState().isEmpty() || state.blocksMotion() && !state.is(Blocks.POINTED_DRIPSTONE))
                     continue candidate;
             }
-            if(chunk.getBlockState(p.setY(y+9)).blocksMotion()) return true;
+            if(chunk.getBlockState(p.setY(y+9)).blocksMotion()) return y;
         }
-        return false;
+        return Integer.MIN_VALUE;
+    }
+
+    // Vanilla decorators may grow leaves back into the shaft after excavation.
+    // The outlet quadrant is wholly inside one member. Only edit that fresh chunk.
+    static void skylight(WorldGenLevel world,ChunkAccess chunk) {
+        if(!(world instanceof WorldGenRegion region) || chunk.isUpgrading()
+                || chunk.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) return;
+        var pool=anchor(region);
+        int y=poolHeight(pool);
+        if(y==Integer.MIN_VALUE) return;
+        var pos=pool.getPos();
+        int bend=(Cavern.sample(world.getSeed(),pos.x,pos.z)&1)==0?1:-1;
+        var center=new BlockPos(pos.getMinBlockX(),y+11,pos.getMinBlockZ());
+        for(var dir:Direction.Plane.HORIZONTAL) {
+            var site=new KarstGallery(center,dir,bend);
+            var outlet=site.at(17,site.meander(17),-11);
+            if(!chunk.getPos().equals(new net.minecraft.world.level.ChunkPos(outlet))) continue;
+            if(!chunk.getFluidState(outlet).is(FluidTags.WATER)) return;
+            for(int t=15;t<=19;t++) if(!chunk.getFluidState(site.at(t,0,-11)).is(FluidTags.WATER)) return;
+            site.trim(chunk,(p,s)->{ if(region.ensureCanWrite(p)) region.setBlock(p,s,2); });
+            return;
+        }
+    }
+
+    void trim(ChunkAccess member,java.util.function.BiConsumer<BlockPos,BlockState> set) {
+        for(int t=15;t<=19;t++) for(int v=-halfWidth(t);v<=halfWidth(t);v++) {
+            int cap=roof(t,v);
+            if(cap<=0) continue;
+            var col=at(t,v,0);
+            if(!member.getPos().equals(new net.minecraft.world.level.ChunkPos(col))) continue;
+            for(int dy=-2;dy<=cap;dy++) {
+                var p=col.above(dy);
+                var s=member.getBlockState(p);
+                if(s.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock
+                        && !s.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)
+                        && s.getFluidState().isEmpty() && !s.hasBlockEntity())
+                    set.accept(p,Blocks.AIR.defaultBlockState());
+            }
+        }
     }
 
     static boolean occupied(WorldGenLevel world) {

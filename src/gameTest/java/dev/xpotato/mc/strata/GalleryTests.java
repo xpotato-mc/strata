@@ -75,6 +75,16 @@ final class GalleryTests {
                 area.chunks.get(new ChunkPos(pillar)).setBlockState(pillar,Blocks.IRON_ORE.defaultBlockState(),false);
                 h.assertTrue(site.place(area) && area.read(pillar).is(Blocks.IRON_ORE)
                         && area.read(pillar.below()).is(Blocks.STONE),"preserve ore pillar "+dir);
+                var opening=site.at(17,site.meander(17),6);
+                var leaves=Blocks.BIRCH_LEAVES.defaultBlockState();
+                area.set(opening,leaves);
+                area.set(opening.above(),leaves.setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT,true));
+                area.set(opening.above(2),leaves.setValue(net.minecraft.world.level.block.LeavesBlock.WATERLOGGED,true));
+                area.set(opening.above(5),leaves);
+                site.trim(area.chunks.get(new ChunkPos(opening)),area::set);
+                h.assertTrue(area.read(opening).isAir() && area.read(opening.above()).is(Blocks.BIRCH_LEAVES)
+                        && area.read(opening.above(2)).getFluidState().isSource()
+                        && area.read(opening.above(5)).is(Blocks.BIRCH_LEAVES),"skylight "+dir);
                 verify(h,site,area);
                 if(previous!=null) for(int t=-16;t<16;t++) for(int s=-16;s<16;s++) for(int y=-16;y<=10;y++) {
                     var p=site.origin().offset(t,y,s);

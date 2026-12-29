@@ -52,11 +52,22 @@ public final class RangeTests {
                 && !conditions(CAVERN,-8,1,0,false) && !conditions(CAVERN,-8,0,8,false),"caves");
         h.assertTrue(!RegionalFauna.active(FENNEC,true) && RegionalFauna.active(FENNEC,false)
                 && !RegionalFauna.active(ROCK_PTARMIGAN,false),"activity");
+        h.assertTrue(RegionalFauna.substrate(DUNES,Blocks.ORANGE_TERRACOTTA.defaultBlockState())
+                && !RegionalFauna.substrate(DUNES,Blocks.ORANGE_GLAZED_TERRACOTTA.defaultBlockState()),"badlands");
         var hunter=STOAT.type.get().create(w);
         var rodent=LEMMING.type.get().create(w);
         try {
             w.setBlock(p.below(),Blocks.SNOW_BLOCK.defaultBlockState(),2);
             h.assertTrue(Wildlife.habitat(STOAT,w,p,w.getSeaLevel()) && !Wildlife.habitat(FENNEC,w,p,w.getSeaLevel()),"spawn");
+            var under=w.getBlockState(p.below(2));
+            try {
+                w.setBlock(p.below(2),Blocks.DIRT.defaultBlockState(),2);
+                w.setBlock(p.below(),Blocks.SNOW.defaultBlockState(),2);
+                h.assertTrue(Wildlife.habitat(STOAT,w,p,w.getSeaLevel()),"thin cover");
+            } finally {
+                w.setBlock(p.below(),Blocks.SNOW_BLOCK.defaultBlockState(),2);
+                w.setBlock(p.below(2),under,2);
+            }
             hunter.setPos(Vec3.atBottomCenterOf(p));
             rodent.setPos(hunter.position().add(.55,0,0));
             rodent.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.SPAWN_EGG,null);

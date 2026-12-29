@@ -7,7 +7,7 @@
   "spawners": [
     {
       "type": "strata:cave_cricket",
-      "weight": 3,
+      "weight": 1,
       "minCount": 1,
       "maxCount": 2
     }
