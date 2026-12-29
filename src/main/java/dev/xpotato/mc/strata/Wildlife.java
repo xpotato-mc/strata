@@ -1,6 +1,9 @@
 package dev.xpotato.mc.strata;
 
 import java.util.Locale;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -44,9 +47,16 @@ final class Wildlife extends PathfinderMob {
         boolean shore() { return this==FIDDLER_CRAB || this==MUDSKIPPER; }
     }
     final Species kind;
+    private static final EntityDataAccessor<Boolean> FED=SynchedEntityData.defineId(Wildlife.class,EntityDataSerializers.BOOLEAN);
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(FED,false);
+    }
     int fedTicks;
+    boolean fed() { return entityData.get(FED); }
     void eat() {
         fedTicks=kind.beetle()?600:1200;
+        entityData.set(FED,true);
         heal(1);
         playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT,.3f,kind.beetle()?1.7f:1.1f);
     }
@@ -57,10 +67,11 @@ final class Wildlife extends PathfinderMob {
     @Override public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag data) {
         super.readAdditionalSaveData(data);
         fedTicks=Math.clamp(data.getInt("StrataFed"),0,1200);
+        entityData.set(FED,fedTicks>0);
     }
     @Override protected net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player player,net.minecraft.world.InteractionHand hand) {
         var stack=player.getItemInHand(hand);
-        if(fedTicks==0 && RiverNavigation.FORAGE.get() && ForestForage.acorns(kind) && stack.is(Strata.ACORN.get())) {
+        if(!fed() && RiverNavigation.FORAGE.get() && ForestForage.acorns(kind) && stack.is(Strata.ACORN.get())) {
             if(!level().isClientSide) {
                 stack.consume(1,player);
                 eat();
@@ -91,7 +102,7 @@ final class Wildlife extends PathfinderMob {
     }
     @Override public void aiStep() {
         super.aiStep();
-        if(fedTicks>0 && !level().isClientSide) fedTicks--;
+        if(!level().isClientSide && fedTicks>0 && --fedTicks==0) entityData.set(FED,false);
         if(level().isClientSide || isNoAi() || !kind.shore() || (tickCount+getId())%40!=0) return;
         var at=blockPosition();
         var d=net.minecraft.core.Direction.from2DDataValue(random.nextInt(4));

@@ -76,7 +76,7 @@ public final class ForageTests {
             h.assertTrue(boar.fedTicks>0 && w.getBlockState(p).equals(litter),"preserve litter");
             var tag=new CompoundTag();
             h.assertTrue(boar.save(tag) && EntityType.create(tag,w).orElseThrow() instanceof Wildlife copy
-                    && copy.fedTicks==boar.fedTicks && !new ForestForage(copy).canUse(),"satiety restore");
+                    && copy.fed() && copy.fedTicks==boar.fedTicks && !new ForestForage(copy).canUse(),"satiety restore");
             w.setBlock(p,Blocks.AIR.defaultBlockState(),2);
             bug.setPos(Vec3.atBottomCenterOf(p).add(.55,0,0));
             bug.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.SPAWN_EGG,null);
@@ -85,7 +85,14 @@ public final class ForageTests {
             bug.setCustomName(Component.literal("protected"));
             h.assertTrue(!ForestForage.edible(boar,bug),"named");
             bug.setCustomName(null);
-            h.assertTrue(ForestForage.edible(boar,bug) && !ForestForage.edible(RED_SQUIRREL.type.get().create(w),bug),"predator");
+            var squirrel=RED_SQUIRREL.type.get().create(w);
+            h.assertTrue(ForestForage.edible(boar,bug) && !ForestForage.edible(squirrel,bug),"predator");
+            squirrel.discard();
+            var bugTag=new CompoundTag();
+            h.assertTrue(bug.save(bugTag),"wild beetle save");
+            var restored=(Wildlife)EntityType.create(bugTag,w).orElseThrow();
+            h.assertTrue(restored.removeWhenFarAway(200) && ForestForage.edible(boar,restored),"wild identity");
+            restored.discard();
             h.assertTrue(w.addFreshEntity(bug),"wild beetle");
             boar.fedTicks=0;
             var hunt=new ForestForage(boar);

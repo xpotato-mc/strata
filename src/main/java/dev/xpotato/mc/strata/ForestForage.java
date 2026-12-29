@@ -53,10 +53,12 @@ final class ForestForage extends Goal {
     private BlockPos checked;
     static boolean safeRoute(Wildlife animal,Vec3 end) {
         var w=animal.level();
-        var from=animal.blockPosition();
-        var to=BlockPos.containing(end.x,from.getY(),end.z);
-        if(Math.abs(to.getX()-from.getX())>5 || Math.abs(to.getZ()-from.getZ())>5) return false;
-        for(var p:BlockPos.betweenClosed(from,to)) {
+        var to=BlockPos.containing(end.x,animal.getY(),end.z);
+        var bounds=animal.getBoundingBox().expandTowards(end.x-animal.getX(),0,end.z-animal.getZ());
+        var from=BlockPos.containing(bounds.minX,animal.getY(),bounds.minZ);
+        var last=BlockPos.containing(Math.nextDown(bounds.maxX),animal.getY(),Math.nextDown(bounds.maxZ));
+        if(last.getX()-from.getX()>6 || last.getZ()-from.getZ()>6) return false;
+        for(var p:BlockPos.betweenClosed(from,last)) {
             if(!w.hasChunkAt(p)) return false;
             var floor=p.below();
             var ground=w.getBlockState(floor);
@@ -66,7 +68,7 @@ final class ForestForage extends Goal {
             var s=w.getBlockState(p);
             if(!(s.isAir() || litter(s) || s.is(Blocks.SHORT_GRASS) || s.is(Blocks.FERN)
                     || animal.kind.beetle() && p.equals(to) && s.is(BlockTags.LOGS))) return false;
-            if(animal.getBbHeight()>1 && !w.isEmptyBlock(p.above())) return false;
+            if(bounds.maxY>p.getY()+1 && !w.isEmptyBlock(p.above())) return false;
         }
         return true;
     }
