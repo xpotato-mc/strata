@@ -1,5 +1,12 @@
 import {shelf} from "./shelf.mjs";
 const species=[
+ ["ayu","アユ","Ayu","97a678 435946 e3deb4 162215 ffd74d","river_waters"],
+ ["japanese_eel","ニホンウナギ","Japanese Eel","4c5144 323834 e7d6a3 13171a 967d54","river_waters"],
+ ["flathead_mullet","ボラ","Flathead Grey Mullet","99adaf 526773 d3e0df 1e242a 849fa1","estuary_waters"],
+ ["yellowfin_goby","マハゼ","Yellowfin Goby","a78e66 5b4e3a e1c899 1d1820 e4ac46","estuary_waters"],
+ ["brackish_clam","ヤマトシジミ","Japanese Basket Clam","534639 302928 aa9170 17181a 766550","estuary_waters"],
+ ["japanese_sardine","マイワシ","Japanese Sardine","718f9f 22486a dce9eb 112438 63849d","pelagic_waters"],
+
  ["clownfish","カクレクマノミ","Ocellaris Clownfish","ed7022 2a211d fff9da 161923 fa952a","reef_waters",4,2,4],
  ["blue_tang","ナンヨウハギ","Blue Tang","2660db 162549 2048a3 101721 f9db3c","reef_waters",3,2,4],
  ["bigfin_reef_squid","アオリイカ","Bigfin Reef Squid","ad735b 89574c fbe2b3 152c34 f7cd88","coastal_waters",2,1,2],
@@ -22,7 +29,11 @@ export function marine({json,pixels,a,d,names}) {
  shelf({json,pixels,a,d,names});
  json(d+"tags/worldgen/biome/coastal_waters",{values:["#strata:reef_waters","minecraft:lukewarm_ocean","minecraft:ocean"]});
  for(const [name,values] of Object.entries({
-   stream_waters:["strata:mist_gorge","strata:mountain_stream","strata:river_delta","minecraft:river","minecraft:frozen_river"],
+   stream_waters:["strata:mist_gorge","strata:mountain_stream","minecraft:frozen_river"],
+   river_waters:["minecraft:river"],
+   estuary_waters:["strata:river_delta","strata:salt_marsh"],
+   inshore_waters:["strata:lagoon","minecraft:ocean","minecraft:lukewarm_ocean"],
+   pelagic_waters:["minecraft:deep_ocean","minecraft:deep_lukewarm_ocean"],
    still_waters:["strata:upland_lake","minecraft:swamp"],
    cold_waters:["strata:kelp_forest","minecraft:cold_ocean","minecraft:deep_cold_ocean","minecraft:frozen_ocean","minecraft:deep_frozen_ocean"],
    abyssal_waters:["#minecraft:is_ocean"]

@@ -23,9 +23,26 @@ public final class WatersTests {
         h.assertTrue(tagged(cold,2)==COLD && tagged(cold,24)==COLD && tagged(cold,25)==null,"cold shelf");
         h.assertTrue(tagged(warm,10)==null && tagged(warm,31)==null && tagged(cold,32)==DEEP
                 && tagged(reg.getHolderOrThrow(Biomes.DEEP_OCEAN),64)==DEEP,"deep threshold");
-        h.assertTrue(tagged(reg.getHolderOrThrow(Biomes.RIVER),2)==STREAM
+        h.assertTrue(tagged(reg.getHolderOrThrow(Biomes.RIVER),2)==RIVER
                 && tagged(reg.getHolderOrThrow(Biomes.SWAMP),2)==LAKE
                 && tagged(reg.getHolderOrThrow(Biomes.PLAINS),32)==null,"freshwater tags");
+        var delta=reg.getHolderOrThrow(Region.DELTA);
+        var plains=reg.getHolderOrThrow(Biomes.PLAINS);
+        var low=new Landform.Shape(Landform.Kind.RIVER,59,62);
+        var high=new Landform.Shape(Landform.Kind.RIVER,68,71);
+        h.assertTrue(classify(delta,2,low,63)==ESTUARY && tagged(delta,10)==null
+                && tagged(reg.getHolderOrThrow(Region.MARSH),1)==ESTUARY,"tidal priority");
+        h.assertTrue(classify(plains,2,low,63)==RIVER && classify(plains,-8,high,63)==STREAM
+                && classify(reg.getHolderOrThrow(Region.GORGE_BIOME),2,low,63)==STREAM,"river zones");
+        h.assertTrue(tagged(reg.getHolderOrThrow(Region.key("lagoon")),3)==INSHORE
+                && tagged(reg.getHolderOrThrow(Region.key("coral_reef")),3)==null
+                && tagged(reg.getHolderOrThrow(Biomes.DEEP_OCEAN),12)==OFFSHORE,"coastal zones");
+        h.assertTrue(!WHITE_SPOTTED_CHAR.inhabits(ESTUARY) && !MASU_SALMON.inhabits(ESTUARY)
+                && !STREAM_CRAB.inhabits(ESTUARY) && AYU.inhabits(RIVER)
+                && JAPANESE_EEL.inhabits(RIVER) && JAPANESE_EEL.inhabits(ESTUARY)
+                && FLATHEAD_MULLET.inhabits(ESTUARY) && FLATHEAD_MULLET.inhabits(INSHORE)
+                && YELLOWFIN_GOBY.inhabits(ESTUARY) && YELLOWFIN_GOBY.inhabits(INSHORE)
+                && JAPANESE_SARDINE.inhabits(INSHORE) && JAPANESE_SARDINE.inhabits(OFFSHORE),"overlap");
         var lake=Landform.shape(new Landform.Point(.45,.78,0),85,62,true);
         var gorge=Landform.shape(new Landform.Point(.5,-.65,0),110,62,true);
         h.assertTrue(channel(lake,lake.water())==LAKE && channel(gorge,gorge.water())==STREAM
@@ -34,14 +51,22 @@ public final class WatersTests {
         for(var water:Waters.values()) {
             for(var k:MarineLife.Species.values()) {
                 boolean found=water.candidates().stream().anyMatch(s->s.type==k.type.get() && s.getWeight().asInt()==k.weight);
-                h.assertTrue(found==(k.waters==water),"spawn list "+water+" "+k);
+                h.assertTrue(found==k.inhabits(water),"spawn list "+water+" "+k);
                 if(found) species++;
             }
         }
-        h.assertTrue(species==9,"nine habitat species");
+        h.assertTrue(species==19,"habitat entries including overlaps");
         var p=h.absolutePos(new BlockPos(10,46,3));
         w.setBlock(p.below(),Blocks.GRAVEL.defaultBlockState(),2);
         for(int i=0;i<5;i++) w.setBlock(p.above(i),Blocks.WATER.defaultBlockState(),2);
+        h.assertTrue(!ESTUARY.column(BRACKISH_CLAM,w,p,p.getY()+5)
+                && ESTUARY.column(YELLOWFIN_GOBY,w,p,p.getY()+5),"gravel");
+        for(var sediment:new net.minecraft.world.level.block.Block[]{Blocks.SAND,Blocks.MUD,Blocks.CLAY}) {
+            w.setBlock(p.below(),sediment.defaultBlockState(),2);
+            h.assertTrue(ESTUARY.column(BRACKISH_CLAM,w,p,p.getY()+5)
+                    && !ESTUARY.column(BRACKISH_CLAM,w,p.above(),p.getY()+5),"clam bed "+sediment);
+        }
+        w.setBlock(p.below(),Blocks.GRAVEL.defaultBlockState(),2);
         int sea=p.getY()-10;
         h.assertTrue(STREAM.column(STREAM_CRAB,w,p,sea) && !STREAM.column(STREAM_CRAB,w,p.above(),sea),"bottom");
         h.assertTrue(LAKE.column(COMMON_CARP,w,p.above(),sea) && !LAKE.column(COMMON_CARP,w,p.above(4),sea),"lake depth");

@@ -28,6 +28,12 @@ final class MarineLife {
         BLUE_DORIS(true,.34f,.20f,0x2458b4,0xffda40),
         SHORE_CRAB(true,.50f,.28f,0x714734,0xec8046),
         CLEANER_SHRIMP(true,.38f,.29f,0xd53824,0xfff9df),
+        AYU(false,.51f,.28f,0x97a678,0xffd74d,Waters.RIVER,6,2,5),
+        JAPANESE_EEL(true,.77f,.19f,0x4c5144,0x967d54,Waters.RIVER,2,1,1,Waters.ESTUARY),
+        FLATHEAD_MULLET(false,.68f,.33f,0x99adaf,0x849fa1,Waters.ESTUARY,4,2,4,Waters.INSHORE),
+        YELLOWFIN_GOBY(true,.44f,.22f,0xa78e66,0xe4ac46,Waters.ESTUARY,4,1,3,Waters.INSHORE),
+        BRACKISH_CLAM(true,.24f,.14f,0x534639,0x766550,Waters.ESTUARY,3,2,4),
+        JAPANESE_SARDINE(false,.46f,.25f,0x718f9f,0x63849d,Waters.OFFSHORE,5,3,6,Waters.INSHORE),
         WHITE_SPOTTED_CHAR(false,.55f,.30f,0x596857,0xf8d387,Waters.STREAM,4,1,3),
         MASU_SALMON(false,.56f,.31f,0x859a9a,0x493e49,Waters.STREAM,4,1,3),
         STREAM_CRAB(true,.40f,.24f,0x882f21,0xea8443,Waters.STREAM,2,1,2),
@@ -39,6 +45,13 @@ final class MarineLife {
         GIANT_ISOPOD(true,.58f,.27f,0x887988,0xd4bcb6,Waters.DEEP,2,1,2);
         final String id=name().toLowerCase(Locale.ROOT);
         final Waters waters;
+        final Waters[] adjacent;
+        boolean inhabits(Waters habitat) {
+            if(habitat==null) return false;
+            if(habitat==waters) return true;
+            for(var other:adjacent) if(other==habitat) return true;
+            return false;
+        }
         final int weight,min,max;
         final boolean bottom;
         final float width,height;
@@ -48,7 +61,8 @@ final class MarineLife {
         Species(boolean bottom,float width,float height,int main,int accent) {
             this(bottom,width,height,main,accent,null,0,0,0);
         }
-        Species(boolean bottom,float width,float height,int main,int accent,Waters waters,int weight,int min,int max) {
+        Species(boolean bottom,float width,float height,int main,int accent,Waters waters,int weight,int min,int max,Waters... adjacent) {
+            this.adjacent=adjacent;
             this.waters=waters; this.weight=weight; this.min=min; this.max=max;
             this.bottom=bottom; this.width=width; this.height=height;
             this.main=main; this.accent=accent;
@@ -98,7 +112,7 @@ final class MarineLife {
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type,w,reason,p,rng)->k.waters==null
                         ?RiverNavigation.marineLife() && suitable(k,w,p,w.getSeaLevel())
-                        :k.waters.enabled() && k.waters.accepts(k,w.getLevel(),p),
+                        :Waters.accepts(k,w.getLevel(),p),
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 }

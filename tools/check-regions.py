@@ -145,6 +145,12 @@ for raw in ("bedded_limestone","volcanic_breccia","skarn","spring_sinter"):
             assert loot["functions"][0]["count"]==2
         if size<=3 and not name.endswith("_slab"):
             texture("block/"+name)
+for animal in ("ayu","japanese_eel","flathead_mullet","yellowfin_goby","brackish_clam","japanese_sardine"):
+    texture("entity/"+animal)
+    texture("item/"+animal+"_bucket")
+    for lang in langs:
+        for key in ("entity.strata."+animal,"item.strata."+animal+"_bucket","item.strata."+animal+"_spawn_egg"):
+            assert lang[key],key
 if jar:
     jar.close()
 print("Strata region, carpentry and masonry resources OK")

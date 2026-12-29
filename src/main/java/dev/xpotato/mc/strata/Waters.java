@@ -18,6 +18,8 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 
 enum Waters {
     STREAM("stream_waters",true), LAKE("still_waters",true),
+    RIVER("river_waters",true), ESTUARY("estuary_waters",true),
+    INSHORE("inshore_waters",false), OFFSHORE("pelagic_waters",false),
     COLD("cold_waters",false), DEEP("abyssal_waters",false);
 
     final TagKey<Biome> tag;
@@ -32,7 +34,7 @@ enum Waters {
     static void prepare() {
         for(var water:values()) {
             var list=new ArrayList<SpawnerData>();
-            for(var k:MarineLife.Species.values()) if(k.waters==water)
+            for(var k:MarineLife.Species.values()) if(k.inhabits(water))
                 list.add(new SpawnerData(k.type.get(),k.weight,k.min,k.max));
             water.spawners=List.copyOf(list);
         }
@@ -50,19 +52,32 @@ enum Waters {
         if(!w.hasChunkAt(p) || !w.getBlockState(p).is(Blocks.WATER)) return null;
         int sea=w.getSeaLevel(),depth=sea-p.getY();
 
+        var biome=w.getBiome(p);
+        // Tidal channels are also Kind.RIVER. Keep them out of the upstream pool.
+        if(biome.is(ESTUARY.tag)) return tagged(biome,depth);
         if(w.getChunkSource().getGenerator() instanceof Continents gen && depth>=-40 && depth<=9) {
             int x=p.getX(),z=p.getZ();
             int floor=w.getHeight(Heightmap.Types.OCEAN_FLOOR,x,z)-1;
             var shape=gen.waterProfile(w.getChunkSource().randomState(),x,z,floor);
-            var channel=channel(shape,p.getY());
-            if(channel!=null) return channel;
+            return classify(biome,depth,shape,sea);
         }
-        return tagged(w.getBiome(p),depth);
+        return tagged(biome,depth);
+    }
+    static Waters classify(net.minecraft.core.Holder<Biome> biome,int depth,Landform.Shape shape,int sea) {
+        if(biome.is(ESTUARY.tag)) return tagged(biome,depth);
+        var channel=channel(shape,sea-depth);
+        if(channel==STREAM && shape.kind()==Landform.Kind.RIVER
+                && shape.water()<sea+8 && !biome.is(STREAM.tag)) return RIVER;
+        return channel!=null?channel:tagged(biome,depth);
     }
     static Waters tagged(net.minecraft.core.Holder<Biome> biome,int depth) {
+        if(biome.is(ESTUARY.tag)) return depth>=1 && depth<=9?ESTUARY:null;
+        if(biome.is(RIVER.tag)) return depth<=-8?STREAM:RIVER;
         if(biome.is(STREAM.tag)) return STREAM;
         if(biome.is(LAKE.tag)) return LAKE;
         if(depth>=32 && biome.is(DEEP.tag)) return DEEP;
+        if(depth>=1 && depth<=12 && biome.is(INSHORE.tag)) return INSHORE;
+        if(depth>=2 && depth<=24 && biome.is(OFFSHORE.tag)) return OFFSHORE;
         if(depth>=2 && depth<=24 && biome.is(COLD.tag)) return COLD;
         return null;
     }
@@ -71,14 +86,19 @@ enum Waters {
         return s.kind()==Landform.Kind.LAKE?LAKE:STREAM;
     }
     static boolean bed(MarineLife.Species kind,BlockState state) {
+        boolean sediment=state.is(BlockTags.SAND) || state.is(Blocks.MUD) || state.is(Blocks.CLAY);
+        if(kind==MarineLife.Species.BRACKISH_CLAM) return sediment;
+        if(kind==MarineLife.Species.YELLOWFIN_GOBY || kind==MarineLife.Species.JAPANESE_EEL)
+            return sediment || state.is(Blocks.GRAVEL) || state.is(Strata.BED.get()) && state.getValue(Riverbed.NATURAL);
         if(kind==MarineLife.Species.STREAM_CRAB)
             return state.is(Blocks.GRAVEL) || state.is(Blocks.STONE) || state.is(Blocks.ANDESITE)
                     || state.is(Strata.BED.get()) && state.getValue(Riverbed.NATURAL);
         return state.is(BlockTags.SAND) || state.is(Blocks.GRAVEL) || state.is(Blocks.STONE)
                 || state.is(Blocks.CLAY) || state.is(Blocks.DEEPSLATE) || state.is(Blocks.TUFF);
     }
-    boolean accepts(MarineLife.Species k,ServerLevel w,BlockPos p) {
-        return k.waters==this && resolve(w,p)==this && column(k,w,p,w.getSeaLevel());
+    static boolean accepts(MarineLife.Species k,ServerLevel w,BlockPos p) {
+        var habitat=resolve(w,p);
+        return habitat!=null && habitat.enabled() && k.inhabits(habitat) && habitat.column(k,w,p,w.getSeaLevel());
     }
     boolean column(MarineLife.Species k,ServerLevel w,BlockPos p,int sea) {
         if(!w.getBlockState(p).is(Blocks.WATER)) return false;
@@ -95,7 +115,7 @@ enum Waters {
             var s=w.getBlockState(cursor);
             if(s.is(Blocks.WATER)) continue;
             return (s.isAir() || s.is(Blocks.ICE) || s.is(Blocks.LILY_PAD))
-                    && (k.bottom || n>=2 || this==STREAM) && p.getY()+n>=sea-1;
+                    && (k.bottom || n>=2 || this==STREAM || this==RIVER || this==ESTUARY) && p.getY()+n>=sea-1;
         }
         return false;
     }

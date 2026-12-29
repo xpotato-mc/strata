@@ -92,10 +92,35 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
                     for(int s:new int[]{-1,1}) box(2,s*.7f,2.8f,-2,.4f,1.4f,.45f);
                     count=2;
                 }
-                case WHITE_SPOTTED_CHAR, MASU_SALMON, PACIFIC_HERRING, POND_SMELT -> {
-                    boolean smelt=k==MarineLife.Species.POND_SMELT;
+                case BRACKISH_CLAM -> {
+                    box(1,0,.4f,0,3.7f,.8f,3.2f);
+                    box(0,0,1,0,3.2f,.65f,2.7f);
+                    box(4,0,1.5f,.2f,2,.5f,1.8f);
+                    box(3,0,.75f,-1.58f,2.8f,.18f,.18f);
+                }
+                case JAPANESE_EEL -> {
+                    box(0,0,1.3f,-5,2.4f,2.2f,3.5f);
+                    for(int side:new int[]{-1,1}) box(3,side*1.2f,1.7f,-6,.25f,.5f,.5f);
+                    box(2,0,.45f,-5,2.3f,.6f,3.4f);
+                    count=7;
+                    for(int i=0;i<count;i++)
+                        box(i>4?1:0,0,1.25f,-2.8f+i*1.55f,2.2f-i*.25f,2.2f-i*.16f,2);
+                }
+                case YELLOWFIN_GOBY -> {
+                    box(0,0,1.4f,-1.8f,3.2f,2.5f,3.2f);
+                    box(1,0,1.25f,1,2,1.8f,3.6f);
+                    for(int side:new int[]{-1,1}) {
+                        box(3,side,2.7f,-2.6f,.8f,.7f,.8f);
+                        box(4,side*1.8f,.7f,-.4f,1.4f,.4f,2);
+                    }
+                    box(4,0,2.5f,1,.5f,1.4f,1.8f);
+                    box(4,0,1.2f,3,.5f,2,1.6f);
+                    count=1;
+                }
+                case AYU, FLATHEAD_MULLET, JAPANESE_SARDINE, WHITE_SPOTTED_CHAR, MASU_SALMON, PACIFIC_HERRING, POND_SMELT -> {
+                    boolean smelt=k==MarineLife.Species.POND_SMELT || k==MarineLife.Species.JAPANESE_SARDINE;
                     boolean trout=k==MarineLife.Species.MASU_SALMON || k==MarineLife.Species.WHITE_SPOTTED_CHAR;
-                    float length=smelt?6:9;
+                    float length=smelt?6:k==MarineLife.Species.FLATHEAD_MULLET?11:9;
                     float h=smelt?2:3.4f;
                     box(0,0,3,0,2.6f,h,length);
                     box(1,0,3+h/2,0,2.5f,.7f,length-1);
@@ -103,6 +128,9 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
                     box(1,0,3.5f+h/2,1,.65f,1.25f,2);
                     for(int s:new int[]{-1,1}) {
                         box(3,s*1.3f,3.4f,1-length/2,.4f,.9f,.95f);
+                        if(k==MarineLife.Species.AYU) box(4,s*1.34f,3,-2,.2f,1.1f,1);
+                        if(k==MarineLife.Species.JAPANESE_SARDINE)
+                            for(int n=0;n<4;n++) box(3,s*1.33f,3.3f,n-1,.18f,.32f,.35f);
                         if(trout) for(int i=0;i<4;i++)
                             box(2,s*1.32f,3.3f+i%2*.4f,i*1.65f-1.8f,.17f,k==MarineLife.Species.MASU_SALMON?1.6f:.55f,.8f);
                         else box(2,s*1.31f,2.8f,.5f,.15f,.4f,length-2);
@@ -179,6 +207,12 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
             for(int i=0;i<count;i++) {
                 var part=moving[i];
                 float wave=Mth.sin(age*.3f+i*1.4f);
+                if(animal.kind==MarineLife.Species.JAPANESE_EEL) {
+                    float phase=age*.23f-i*.62f;
+                    part.x=(i+1)*.19f*Mth.sin(phase);
+                    part.yRot=.12f*Mth.sin(phase)-.075f*(i+1)*Mth.cos(phase);
+                    continue;
+                }
                 part.yRot=switch(animal.kind) {
                     case COMMON_OCTOPUS -> i*.7853982f+wave*.16f;
                     case CLEANER_SHRIMP -> (i==0?-.28f:.28f)+wave*.13f;

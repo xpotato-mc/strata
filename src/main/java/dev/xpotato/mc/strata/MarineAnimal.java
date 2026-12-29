@@ -16,11 +16,16 @@ final class MarineAnimal extends AbstractFish {
     }
     @Override public ItemStack getBucketItemStack() { return new ItemStack(kind.bucket.get()); }
     @Override protected SoundEvent getFlopSound() { return SoundEvents.COD_FLOP; }
+    @Override protected void registerGoals() {
+        // AbstractFish registers a flee goal even when random swimming is disabled.
+        if(!getType().equals(MarineLife.Species.BRACKISH_CLAM.type.get())) super.registerGoals();
+    }
     @Override protected boolean canRandomSwim() { return !kind.bottom; }
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide || !kind.bottom || !isInWater() || isNoAi()) return;
         if(!onGround()) setDeltaMovement(getDeltaMovement().add(0,-.018,0));
+        if(kind==MarineLife.Species.BRACKISH_CLAM) return;
         if((tickCount+getId())%40!=0 || !getNavigation().isDone()) return;
         var q=blockPosition().offset(random.nextInt(7)-3,0,random.nextInt(7)-3);
         if(!level().hasChunkAt(q)) return;
