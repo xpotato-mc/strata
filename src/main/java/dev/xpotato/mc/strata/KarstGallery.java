@@ -46,12 +46,18 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
         if(chunk==null) return false;
         var pos=chunk.getPos();
         var p=new BlockPos.MutableBlockPos(pos.getMinBlockX(),0,pos.getMinBlockZ());
-        int y=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,p.getX(),p.getZ());
-        for(int depth=12;depth<=18;depth+=3) {
-            p.setY(y-depth);
-            if(chunk.getBlockState(p).is(Blocks.WATER) && chunk.getBlockState(p.above()).isAir()
-                    && chunk.getBlockState(p.below(3)).is(Blocks.WATER) && chunk.getBlockState(p.below(4)).blocksMotion())
-                return true;
+        // The outlet can alter heightmaps, and WG maps expire after decoration.
+        // Surface 74..192, origin -4 ±3, water -11. Check the pool profile
+        // (solid bottom, four water blocks, eight air blocks, solid ceiling).
+        int top=Math.min(180,chunk.getMaxBuildHeight()-10);
+        candidate: for(int y=Math.max(56,chunk.getMinBuildHeight()+4);y<=top;y++) {
+            if(!chunk.getBlockState(p.setY(y)).is(Blocks.WATER)) continue;
+            for(int i=1;i<=3;i++)
+                if(!chunk.getBlockState(p.setY(y-i)).is(Blocks.WATER)) continue candidate;
+            if(!chunk.getBlockState(p.setY(y-4)).blocksMotion()) continue;
+            for(int i=1;i<=8;i++)
+                if(!chunk.getBlockState(p.setY(y+i)).isAir()) continue candidate;
+            if(chunk.getBlockState(p.setY(y+9)).blocksMotion()) return true;
         }
         return false;
     }
