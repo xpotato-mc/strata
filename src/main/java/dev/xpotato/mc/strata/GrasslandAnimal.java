@@ -58,7 +58,7 @@ final class GrasslandAnimal extends PathfinderMob {
     }
     @Override public int getMaxSpawnClusterSize() { return kind.max; }
     @Override public boolean isMaxGroupSizeReached(int size) { return size>=kind.max; }
-    @Override public boolean removeWhenFarAway(double distance) { return getSpawnType()==MobSpawnType.NATURAL; }
+    @Override public boolean removeWhenFarAway(double distance) { return distance>128*128 && getSpawnType()==MobSpawnType.NATURAL; }
 
     static boolean room(Species k,Iterable<GrasslandAnimal> animals) {
         int total=0,same=0,hunters=0;
@@ -76,17 +76,20 @@ final class GrasslandAnimal extends PathfinderMob {
                 && w.canSeeSky(p) && w.getRawBrightness(p,0)>=9
                 && room(k,w.getLevel().getEntitiesOfClass(GrasslandAnimal.class,new AABB(p).inflate(48,16,48)));
     }
+    private boolean mobile() {
+        return isAlive() && !isNoAi() && !isLeashed() && !isPassenger() && !isVehicle();
+    }
     boolean wild() {
-        return getSpawnType()==MobSpawnType.NATURAL && isAlive() && !isNoAi() && !hasCustomName()
-                && !isPersistenceRequired() && !isLeashed() && !isPassenger() && !isVehicle();
+        return getSpawnType()==MobSpawnType.NATURAL && mobile() && !hasCustomName()
+                && !isPersistenceRequired();
     }
     GrasslandAnimal elect(Iterable<GrasslandAnimal> nearby) {
         var best=this;
-        for(var a:nearby) if(a.kind==kind && a.getId()<best.getId() && a.wild() && distanceToSqr(a)<256) best=a;
+        for(var a:nearby) if(a.kind==kind && a.getId()<best.getId() && a.mobile() && a.wild()==wild() && distanceToSqr(a)<256) best=a;
         return best;
     }
     private boolean follows() {
-        return leader!=null && leader.wild() && leader.level()==level() && distanceToSqr(leader)<400;
+        return leader!=null && leader.mobile() && leader.wild()==wild() && leader.level()==level() && distanceToSqr(leader)<400;
     }
     private boolean footing(BlockPos p) {
         return level().hasChunkAt(p) && level().getBlockState(p).isAir()
@@ -102,9 +105,19 @@ final class GrasslandAnimal extends PathfinderMob {
         }
         return null;
     }
-    private void travel(BlockPos p,double speed) {
-        if(footing(p) && level().hasChunksAt(blockPosition().offset(-24,0,-24),blockPosition().offset(24,0,24)))
-            navigation.moveTo(p.getX()+.5,p.getY(),p.getZ()+.5,speed);
+    BlockPos landing(BlockPos p) {
+        if(!level().hasChunkAt(p)) return null;
+        if(footing(p)) return p;
+        for(int step=1;step<=4;step++) {
+            if(footing(p.above(step))) return p.above(step);
+            if(footing(p.below(step))) return p.below(step);
+        }
+        return null;
+    }
+    private boolean travel(BlockPos target,double speed) {
+        var p=landing(target);
+        return p!=null && level().hasChunksAt(blockPosition().offset(-24,0,-24),blockPosition().offset(24,0,24))
+                && navigation.moveTo(p.getX()+.5,p.getY(),p.getZ()+.5,speed);
     }
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
@@ -112,7 +125,7 @@ final class GrasslandAnimal extends PathfinderMob {
     }
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
-        if(!wild() || isInWater() || isOnFire() || getLastHurtByMob()!=null) {
+        if(!mobile() || isInWater() || isOnFire() || getLastHurtByMob()!=null) {
             leader=null;
             return;
         }
@@ -129,7 +142,7 @@ final class GrasslandAnimal extends PathfinderMob {
         }
         leader=null;
         if((tickCount+getId())%40!=0) return;
-        var nearby=level().getEntitiesOfClass(GrasslandAnimal.class,getBoundingBox().inflate(16,6,16),GrasslandAnimal::wild);
+        var nearby=level().getEntitiesOfClass(GrasslandAnimal.class,getBoundingBox().inflate(16,6,16),GrasslandAnimal::mobile);
         var chosen=elect(nearby);
         if(chosen!=this) {
             leader=chosen;
@@ -139,9 +152,9 @@ final class GrasslandAnimal extends PathfinderMob {
         GrasslandAnimal target=null;
         double best=225;
         boolean hunt=kind.predator();
-        if(!hunt || tickCount>=huntAfter && RiverNavigation.REGIONAL_HUNT.get() && RiverNavigation.REGIONAL_FEED.get()) {
+        if(wild() && (!hunt || tickCount>=huntAfter && RiverNavigation.REGIONAL_HUNT.get() && RiverNavigation.REGIONAL_FEED.get())) {
             for(var a:nearby) {
-                if(!(hunt?kind.hunts(a.kind):a.kind.hunts(kind))) continue;
+                if(!a.wild() || !(hunt?kind.hunts(a.kind):a.kind.hunts(kind))) continue;
                 double dist=distanceToSqr(a);
                 if(dist<best) { target=a; best=dist; }
             }
@@ -153,7 +166,8 @@ final class GrasslandAnimal extends PathfinderMob {
                 } else travel(target.blockPosition(),1.25);
             } else {
                 var away=position().subtract(target.position()).multiply(1,0,1).normalize().scale(10);
-                travel(BlockPos.containing(position().add(away)),1.45);
+                if(!travel(BlockPos.containing(position().add(away)),1.45))
+                    travel(BlockPos.containing(position().add(away.scale(.5))),1.45);
             }
             return;
         }

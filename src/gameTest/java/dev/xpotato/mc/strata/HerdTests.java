@@ -9,7 +9,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.Vec3;
+
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.*;
@@ -69,6 +69,14 @@ public final class HerdTests {
         herd.get(1).discard();
         h.assertTrue(!herd.get(0).wild() && follower.elect(herd)==herd.get(2),"succession");
         h.assertTrue(LION.hunts(ZEBRA) && !CHEETAH.hunts(ZEBRA) && !LION.hunts(AFRICAN_ELEPHANT),"diet");
+        for(var a:herd.subList(2,4)) a.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.SPAWN_EGG,null);
+        h.assertTrue(!follower.wild() && follower.elect(herd)==herd.get(2),"egg group");
+        var old=w.getBlockState(p.above());
+        try {
+            w.setBlock(p.above(),Blocks.GRASS_BLOCK.defaultBlockState(),2);
+            h.assertTrue(p.above(2).equals(follower.landing(p)),"uphill");
+            h.assertTrue(p.above(2).equals(follower.landing(p.above(5))),"downhill");
+        } finally { w.setBlock(p.above(),old,2); }
         System.out.println("STRATA_HERD_OK creature=2->2 monster=1->1 grassland=0->6");
         h.succeed();
     }
