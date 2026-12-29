@@ -70,8 +70,8 @@ final class SmokerVent extends Block {
             var q=bed.offset(dx,0,dz);
             if(!ForestFloor.sameChunk(bed,q)) continue;
             if(!cap.is(Strata.SMOKER.get()) && dx*dz!=0) continue;
-            int y=w.getHeight(Heightmap.Types.OCEAN_FLOOR,q.getX(),q.getZ());
-            if(Math.abs(y-bed.getY())<=1) colony(w,q.atY(y));
+            // Inspect the local ledge even beneath a rock overhang.
+            if(!colony(w,q) && !colony(w,q.above())) colony(w,q.below());
         }
     }
 

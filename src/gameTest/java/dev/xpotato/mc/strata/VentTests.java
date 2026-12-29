@@ -25,7 +25,7 @@ public final class VentTests {
             w.setBlock(p.below(3),Blocks.TUFF.defaultBlockState(),2);
             w.setBlock(p.below(4),Blocks.ANDESITE.defaultBlockState(),2);
             for(int i=0;i<5;i++) w.setBlock(p.above(i),Blocks.WATER.defaultBlockState(),2);
-            var q=p.east();
+            var q=ForestFloor.sameChunk(p,p.east())?p.east():p.west();
             w.setBlock(q.below(),Blocks.STONE.defaultBlockState(),2);
             w.setBlock(q,Blocks.WATER.defaultBlockState(),2);
             h.assertTrue(!SmokerVent.colony(w,q),"shallow colony");
@@ -33,7 +33,7 @@ public final class VentTests {
             SmokerVent.colonize(w,p);
             h.assertTrue(w.getBlockState(q).is(Blocks.WATER),"dormant cap");
             h.assertTrue(Underground.chimney(w,p) && w.getBlockState(p.above(3)).is(Strata.THERMAL.get()),"thermal cap");
-            h.assertTrue(w.getBlockState(q).is(Strata.TUBEWORMS.get()) && w.getFluidState(q).isSource(),"vent colony");
+            h.assertTrue(w.getBlockState(q).is(Strata.TUBEWORMS.get()) && w.getFluidState(q).isSource(),"vent colony "+w.getBlockState(q)+" active="+RiverNavigation.marineLife());
             for(int i=-1;i<=1;i++) w.setBlock(q.above(i),Blocks.AIR.defaultBlockState(),2);
             for(int i=0;i<4;i++) w.setBlock(p.above(i),Blocks.WATER.defaultBlockState(),2);
             w.setBlock(p.above(2),Blocks.CHEST.defaultBlockState(),2);
