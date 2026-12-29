@@ -233,9 +233,13 @@ final class LargeAnimal extends PathfinderMob {
         }
         types.register(bus);
         bus.addListener((EntityAttributeCreationEvent e)->{
-            for(var k:Species.values()) e.put(k.type.get(),Mob.createMobAttributes()
-                    .add(Attributes.STEP_HEIGHT,k==Species.CHAMOIS || k==Species.SNOW_LEOPARD?1.6:1.0)
-                    .add(Attributes.MAX_HEALTH,k.health).add(Attributes.MOVEMENT_SPEED,k.speed).build());
+            for(var k:Species.values()) {
+                var attributes=Mob.createMobAttributes().add(Attributes.MAX_HEALTH,k.health)
+                        .add(Attributes.MOVEMENT_SPEED,k.speed);
+                // WalkNodeEvaluator floors maxUpStep when exploring uphill routes.
+                if(k==Species.CHAMOIS || k==Species.SNOW_LEOPARD) attributes.add(Attributes.STEP_HEIGHT,2.1);
+                e.put(k.type.get(),attributes.build());
+            }
         });
         bus.addListener((RegisterSpawnPlacementsEvent e)->{
             for(var k:Species.values()) e.register(k.type.get(),SpawnPlacementTypes.ON_GROUND,

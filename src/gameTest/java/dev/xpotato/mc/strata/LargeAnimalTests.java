@@ -72,6 +72,9 @@ public final class LargeAnimalTests {
         for(var k:LargeAnimal.Species.values()) {
             var type=k.type.get();
             h.assertTrue(type.getCategory()==k.category() && SpawnEggItem.byId(type)==k.egg.get(),"registration "+k);
+            var animal=type.create(w);
+            boolean climber=k==CHAMOIS || k==SNOW_LEOPARD;
+            h.assertTrue((int)animal.maxUpStep()==(climber?2:0),"step height "+k);
             var body=new LargeModel(k);
             h.assertTrue(body.legs.size()==4 && !body.head.isEmpty() && !body.body.isEmpty(),"model "+k);
             for(var group:List.of(body.body,body.head,body.legs)) for(var box:group)
