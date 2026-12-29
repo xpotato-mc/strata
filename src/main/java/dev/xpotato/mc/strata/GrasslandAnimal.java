@@ -52,6 +52,27 @@ final class GrasslandAnimal extends PathfinderMob {
     final Species kind;
     private GrasslandAnimal leader;
     private int huntAfter,waterAfter;
+    private GrasslandAnimal threat;
+    private int alertUntil;
+    // Reuse the hunter's scan, including prey outside their leader's detection radius.
+    void warnPrey(Iterable<GrasslandAnimal> nearby) {
+        if(!wild() || !kind.predator()) return;
+        for(var a:nearby) if(a.wild() && kind.hunts(a.kind) && distanceToSqr(a)<225) {
+            if(!a.alerted() || a.distanceToSqr(this)<=a.distanceToSqr(a.threat)) {
+                a.threat=this;
+                a.alertUntil=a.tickCount+50;
+            }
+        }
+    }
+    boolean alerted() {
+        return tickCount<alertUntil && threat!=null && threat.wild() && threat.level()==level() && wild()
+                && distanceToSqr(threat)<400;
+    }
+    private void escape(GrasslandAnimal enemy) {
+        var away=position().subtract(enemy.position()).multiply(1,0,1).normalize().scale(10);
+        if(!travel(BlockPos.containing(position().add(away)),1.45))
+            travel(BlockPos.containing(position().add(away.scale(.5))),1.45);
+    }
     GrasslandAnimal(EntityType<GrasslandAnimal> type,Level w,Species kind) {
         super(type,w);
         this.kind=kind;
@@ -129,20 +150,27 @@ final class GrasslandAnimal extends PathfinderMob {
             leader=null;
             return;
         }
-        if(follows()) {
+        boolean scan=(tickCount+getId())%40==0;
+        if(alerted()) {
+            if(scan || navigation.isDone() && (tickCount+getId())%10==0) escape(threat);
+            return;
+        }
+        threat=null;
+        if(follows() && !(kind.predator() && scan)) {
             // Steer locally. Only leaders request routes and search for prey and water.
             double gap=1.8+kind.width;
             if(distanceToSqr(leader)>gap*gap) {
                 var step=leader.position().subtract(position()).normalize();
                 var next=BlockPos.containing(position().add(step.x,0,step.z));
                 if(footing(next) || footing(next.above()) || footing(next.below()))
-                    moveControl.setWantedPosition(leader.getX(),leader.getY(),leader.getZ(),1.18);
+                    moveControl.setWantedPosition(leader.getX(),leader.getY(),leader.getZ(),leader.alerted()?1.5:1.18);
             }
             return;
         }
         leader=null;
-        if((tickCount+getId())%40!=0) return;
+        if(!scan) return;
         var nearby=level().getEntitiesOfClass(GrasslandAnimal.class,getBoundingBox().inflate(16,6,16),GrasslandAnimal::mobile);
+        warnPrey(nearby);
         var chosen=elect(nearby);
         if(chosen!=this) {
             leader=chosen;
@@ -165,9 +193,9 @@ final class GrasslandAnimal extends PathfinderMob {
                     if(target.hurt(damageSources().mobAttack(this),4) && !target.isAlive()) huntAfter=tickCount+2400;
                 } else travel(target.blockPosition(),1.25);
             } else {
-                var away=position().subtract(target.position()).multiply(1,0,1).normalize().scale(10);
-                if(!travel(BlockPos.containing(position().add(away)),1.45))
-                    travel(BlockPos.containing(position().add(away.scale(.5))),1.45);
+                threat=target;
+                alertUntil=tickCount+50;
+                escape(target);
             }
             return;
         }
