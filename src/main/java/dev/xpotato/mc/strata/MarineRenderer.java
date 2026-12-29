@@ -147,6 +147,23 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
                     box(4,0,1.5f,.2f,2,.5f,1.8f);
                     box(3,0,.75f,-1.58f,2.8f,.18f,.18f);
                 }
+                case BLIND_CAVEFISH -> {
+                    box(0,0,2,-.8f,2.5f,3.1f,5.4f);
+                    box(2,0,.8f,-.9f,2,.6f,4);
+                    box(1,0,3.6f,.3f,.3f,1,2);
+                    for(int side:new int[]{-1,1}) box(4,side*1.3f,1.8f,-1,.6f,.3f,1.6f);
+                    count=1;
+                    box(1,0,2,2.6f,.45f,2.8f,2.5f);
+                }
+                case OLM -> {
+                    box(0,0,1.3f,-5,2.5f,1.5f,3);
+                    for(int side:new int[]{-1,1}) {
+                        for(int g=0;g<3;g++) box(4,side*(1.2f+g*.18f),1.5f,-4.4f+g*.42f,.35f,1+g*.25f,.35f);
+                        for(int z:new int[]{-2,2}) box(1,side*1.35f,.55f,z,1.7f,.65f,.55f);
+                    }
+                    count=7;
+                    for(int i=0;i<count;i++) box(i>4?2:0,0,1.2f,-2.8f+i*1.55f,2-i*.26f,1.6f-i*.1f,2);
+                }
                 case JAPANESE_EEL -> {
                     box(0,0,1.3f,-5,2.4f,2.2f,3.5f);
                     for(int side:new int[]{-1,1}) box(3,side*1.2f,1.7f,-6,.25f,.5f,.5f);
@@ -305,7 +322,7 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
                     part.x=(i==0?.4f:1.35f)*Mth.sin(age*.21f);
                     continue;
                 }
-                if(animal.kind==MarineLife.Species.JAPANESE_EEL) {
+                if(animal.kind==MarineLife.Species.JAPANESE_EEL || animal.kind==MarineLife.Species.OLM) {
                     float phase=age*.23f-i*.62f;
                     part.x=(i+1)*.19f*Mth.sin(phase);
                     part.yRot=.12f*Mth.sin(phase)-.075f*(i+1)*Mth.cos(phase);

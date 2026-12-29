@@ -64,6 +64,8 @@ final class RiverNavigation {
     static final ModConfigSpec.BooleanValue REGIONAL_LIFE=CONFIG.comment("Spawn fauna of grasslands, wetlands, mountains, tundra, deserts and caves.").define("spawnRegionalLife",true);
     static final ModConfigSpec.BooleanValue GRASSLAND=CONFIG.comment("Allow natural spawning in the dedicated grassland category.").define("spawnGrasslandLife",true);
     static final ModConfigSpec.BooleanValue ALPINE=CONFIG.comment("Allow eagle, ibex, pika and reindeer natural spawns.").define("spawnAlpineLife",true);
+    static final ModConfigSpec.BooleanValue CAVE_LIFE=CONFIG.comment("Allow Strata cave fauna including crickets and salamanders.").define("spawnCaveLife",true);
+    static final ModConfigSpec.BooleanValue CAVE_GROWTH=CONFIG.comment("Grow moss and fungi in new wet limestone caverns.").define("generateCaveGrowth",true);
     static final ModConfigSpec.BooleanValue RAINFOREST=CONFIG.comment("Spawn toucans, sloths, tapirs, dart frogs and morphos.").define("spawnRainforestLife",true);
     static final ModConfigSpec.BooleanValue REGIONAL_FEED=CONFIG.comment("Enable foraging and hunting for all six regional groups.").define("regionalForaging",true);
     static final ModConfigSpec.BooleanValue REGIONAL_HUNT=CONFIG.comment("Hunt only wild prey of the same habitat group.").define("regionalPredation",true);

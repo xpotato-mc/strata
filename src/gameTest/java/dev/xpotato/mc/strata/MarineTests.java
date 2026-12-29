@@ -37,10 +37,10 @@ public final class MarineTests {
         int weight=0;
         for(var k:MarineLife.Species.values()) {
             var type=k.type.get();
-            h.assertTrue(list.stream().anyMatch(s->s.type==type)==(k.waters==null),"spawn "+k);
+            h.assertTrue(list.stream().anyMatch(s->s.type==type)==(k.waters==null && !k.cave()),"spawn "+k);
             h.assertTrue(cold.value().getMobSettings().getMobs(SpawnSettings.AQUATIC).unwrap()
                     .stream().noneMatch(s->s.type==type),"cold "+k);
-            if(k.waters==null) h.assertTrue(MarineLife.suitable(k,w,p,sea)==k.bottom && MarineLife.suitable(k,w,p.above(2),sea)!=k.bottom
+            if(k.waters==null && !k.cave()) h.assertTrue(MarineLife.suitable(k,w,p,sea)==k.bottom && MarineLife.suitable(k,w,p.above(2),sea)!=k.bottom
                     && !MarineLife.suitable(k,w,p,sea+30),"habitat "+k);
             weight+=list.stream().filter(s->s.type==type).mapToInt(s->s.getWeight().asInt()).sum();
             var at=k.bottom?p:p.above(2);

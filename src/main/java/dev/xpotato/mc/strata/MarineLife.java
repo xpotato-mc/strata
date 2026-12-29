@@ -21,6 +21,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 final class MarineLife {
     enum Species {
+        BLIND_CAVEFISH(false,.46f,.26f,0xf0cec4,0xcc8783),
+        OLM(true,.78f,.19f,0xf6dbce,0xe15d74),
         CLOWNFISH(false,.44f,.34f,0xf37926,0xfff3e2),
         BLUE_TANG(false,.54f,.46f,0x2860c9,0xf4db3b),
         BIGFIN_REEF_SQUID(false,.68f,.54f,0x9c6650,0xf8d89e),
@@ -53,6 +55,7 @@ final class MarineLife {
         final String id=name().toLowerCase(Locale.ROOT);
         final Waters waters;
         final Waters[] adjacent;
+        boolean cave() { return this==BLIND_CAVEFISH || this==OLM; }
         boolean inhabits(Waters habitat) {
             if(habitat==null) return false;
             if(habitat==waters) return true;
@@ -74,7 +77,16 @@ final class MarineLife {
             this.main=main; this.accent=accent;
         }
     }
+    static boolean caveWater(Species k,net.minecraft.world.level.ServerLevelAccessor w,BlockPos p) {
+        if(!RiverNavigation.CAVE_LIFE.get() || !RiverNavigation.freshwater() || !RegionalFauna.dark(w,p)
+                || !w.getBlockState(p).is(Blocks.WATER) || !w.getFluidState(p).isSource()) return false;
+        var bed=w.getBlockState(p.below());
+        if(k==Species.OLM) return bed.is(Blocks.CALCITE) || bed.is(Blocks.DRIPSTONE_BLOCK)
+                || bed.is(Geology.KARST.block.get());
+        return k==Species.BLIND_CAVEFISH && bed.is(Blocks.WATER) && w.getFluidState(p.below()).isSource();
+    }
     static boolean suitable(Species kind,LevelAccessor w,BlockPos pos,int sea) {
+        if(kind.cave()) return false;
         int depth=sea-pos.getY();
         if(depth<1 || depth>24 || !w.getBlockState(pos).is(Blocks.WATER)) return false;
         var bed=w.getBlockState(pos.below());
@@ -116,7 +128,7 @@ final class MarineLife {
     private static void placements(RegisterSpawnPlacementsEvent e) {
         for(var k:Species.values()) e.register(k.type.get(),SpawnPlacementTypes.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type,w,reason,p,rng)->k.waters==null
+                (type,w,reason,p,rng)->k.cave()?caveWater(k,w,p):k.waters==null
                         ?RiverNavigation.marineLife() && suitable(k,w,p,w.getSeaLevel())
                         :Waters.accepts(k,w.getLevel(),p),
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);

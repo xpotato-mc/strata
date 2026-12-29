@@ -206,6 +206,17 @@ public final class WildlifeRenderer extends MobRenderer<Wildlife,WildlifeRendere
                     box(4,0,1,4.4f,.36f,.36f,5);
                     count=1;
                 }
+                case CAVE_GROUND_BEETLE -> {
+                    box(0,0,1,0,2.3f,1.2f,4);
+                    box(3,0,1,-2,1.7f,1,1);
+                    for(int side:new int[]{-1,1}) {
+                        box(1,side*.58f,1.6f,.6f,1,.35f,2.6f);
+                        box(2,side*.86f,1,-3.6f,.2f,.25f,2.7f);
+                    }
+                    for(int side:new int[]{-1,1}) for(int n=-1;n<=1;n++)
+                        box(4,side*1.5f,.5f,n*1.3f,2,.38f,.28f);
+                    count=6;
+                }
                 case RHINOCEROS_BEETLE, SAWTOOTH_STAG_BEETLE -> {
                     box(0,0,1.1f,0,2.6f,1.5f,3.8f);
                     box(3,0,1.1f,-1.65f,2.3f,1.3f,1.3f);

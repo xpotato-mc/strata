@@ -37,6 +37,7 @@ final class Wildlife extends PathfinderMob {
         DESERT_LOCUST(0.27f,0.19f,0xb98b32,0xdcbc54,Range.DUNES,true),
         CAVE_SALAMANDER(0.36f,0.19f,0x84534c,0xb77a62,Range.CAVERN,false),
         CAVE_CRICKET(0.28f,0.22f,0x846045,0xb1855e,Range.CAVERN,true),
+        CAVE_GROUND_BEETLE(.31f,.14f,0xbb7445,0xffdaa1,Range.CAVERN,true),
         FIDDLER_CRAB(.45f,.28f,0xc35a31,0xffe094), MUDSKIPPER(.42f,.22f,0x68583a,0x64d1d3),
         RED_SQUIRREL(.38f,.46f,0x98461c,0xf2dfbb), SEA_URCHIN(.32f,.28f,0x30223b,0x986794),
         SIKA_DEER(.85f,1.42f,0x955029,0xffedd4), JAPANESE_SEROW(.85f,1.22f,0x514c46,0xb6aca0),
@@ -75,7 +76,7 @@ final class Wildlife extends PathfinderMob {
     }
     final Species kind;
     private static final EntityDataAccessor<Boolean> FED=SynchedEntityData.defineId(Wildlife.class,EntityDataSerializers.BOOLEAN);
-    @Override public int getMaxSpawnClusterSize() { return SpawnSettings.cluster(kind.id,super.getMaxSpawnClusterSize()); }
+    @Override public int getMaxSpawnClusterSize() { return kind==Species.CAVE_GROUND_BEETLE?SpawnSettings.max(kind.id):SpawnSettings.cluster(kind.id,super.getMaxSpawnClusterSize()); }
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(FED,false);

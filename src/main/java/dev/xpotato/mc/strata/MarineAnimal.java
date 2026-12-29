@@ -14,7 +14,7 @@ final class MarineAnimal extends AbstractFish {
         super(type,world);
         this.kind=kind;
     }
-    @Override public int getMaxSpawnClusterSize() { return SpawnSettings.cluster(kind.id,super.getMaxSpawnClusterSize()); }
+    @Override public int getMaxSpawnClusterSize() { return kind.cave()?SpawnSettings.max(kind.id):SpawnSettings.cluster(kind.id,super.getMaxSpawnClusterSize()); }
     @Override public ItemStack getBucketItemStack() { return new ItemStack(kind.bucket.get()); }
     @Override protected SoundEvent getFlopSound() { return SoundEvents.COD_FLOP; }
     @Override protected void registerGoals() {

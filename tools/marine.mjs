@@ -1,6 +1,8 @@
 import {strand} from "./strand.mjs";
 import {shelf} from "./shelf.mjs";
 const species=[
+ ["blind_cavefish","ブラインドケーブフィッシュ","Blind Cavefish","f0cec4 cc8783 fde6db b98880 dfaca7","cave_waters",3,1,2],
+ ["olm","ホライモリ","Olm","f6dbce eab4ac fff1e2 b47879 e15d74","cave_waters",1,1,1],
  ["blue_shark","ヨシキリザメ","Blue Shark","456688 1e426c e0ebed 0c2137 597c98","pelagic_waters"],
  ["red_stingray","アカエイ","Red Stingray","9c694b 684637 edd8b6 1c1614 b98056","inshore_waters"],
  ["moon_jelly","ミズクラゲ","Moon Jelly","b2d7e6 759ebc e4f3f4 a588be c6b6ed","inshore_waters"],
@@ -39,6 +41,7 @@ export function marine({json,pixels,a,d,names}) {
  shelf({json,pixels,a,d,names});
  json(d+"tags/worldgen/biome/coastal_waters",{values:["#strata:reef_waters","minecraft:lukewarm_ocean","minecraft:ocean"]});
  for(const [name,values] of Object.entries({
+   cave_waters:["minecraft:lush_caves","minecraft:dripstone_caves"],
    stream_waters:["strata:mist_gorge","strata:mountain_stream","minecraft:frozen_river"],
    river_waters:["minecraft:river"],
    estuary_waters:["strata:river_delta","strata:salt_marsh"],
@@ -90,6 +93,9 @@ function wildlife({json,pixels,a,d,names}) {
   ["fennec", "フェネック", "Fennec Fox", "d6a263 eec389 fff0cd 362321 ad6950", ["minecraft:desert", "minecraft:badlands", "minecraft:eroded_badlands"], 2],
   ["desert_locust", "サバクトビバッタ", "Desert Locust", "b98b32 dcbc54 f2dd8b 281d17 885438", ["minecraft:desert", "minecraft:badlands", "minecraft:eroded_badlands"], 3],
   ["cave_salamander", "洞窟サンショウウオ", "Cave Salamander", "84534c b77a62 edc892 201718 4e383c", ["minecraft:lush_caves", "minecraft:dripstone_caves"], 1],
+  ["cave_ground_beetle","メクラチビゴミムシ","Cave Ground Beetle","bb7445 ffdaa1 e5af77 78462e 915832",["minecraft:lush_caves","minecraft:dripstone_caves"],1],
+  ["greater_horseshoe_bat","キクガシラコウモリ","Greater Horseshoe Bat","705243 a7896c 402e2d 20181d dbab88",["minecraft:dripstone_caves"],2],
+  ["little_brown_bat","トビイロホオヒゲコウモリ","Little Brown Bat","483637 88655a 30252d 17151a c7917a",["minecraft:lush_caves"],2],
   ["cave_cricket", "カマドウマ", "Cave Cricket", "846045 b1855e d5ab7a 211610 533424", ["minecraft:lush_caves", "minecraft:dripstone_caves"], 1],
   ["wild_boar","イノシシ","Wild Boar","573c30 765342 f4dba6 1c1614 36261f",["autumn_woods","minecraft:forest","minecraft:dark_forest"],2],
   ["raccoon_dog","タヌキ","Raccoon Dog","886e54 aa8860 e3caa3 110f10 382c29",["autumn_woods","minecraft:forest","minecraft:birch_forest"],2],

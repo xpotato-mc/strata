@@ -38,7 +38,10 @@ record Cavern(Geology rock, BlockPos top, Direction axis, boolean wet) {
             // On steep slopes try the other orientations before abandoning a skylight.
             for(int i=0;i<4;i++,dir=dir.getClockWise()) {
                 var plan=new Cavern(rock,top,dir,groundwater && (rock==Geology.KARST || rock==Geology.VOLCANIC && thermal));
-                if(plan.carve(chunk)) return plan;
+                if(plan.carve(chunk)) {
+                    if(RiverNavigation.CAVE_GROWTH.get()) plan.decorate(chunk);
+                    return plan;
+                }
             }
             return null;
         }
@@ -94,6 +97,19 @@ record Cavern(Geology rock, BlockPos top, Direction axis, boolean wet) {
             return z==1?Blocks.BASALT:Blocks.SMOOTH_BASALT;
         } else if(rock==Geology.CONTACT && y==base+1 && x%2==0) return Blocks.TUFF;
         return Blocks.CAVE_AIR;
+    }
+
+    // Only inspect the banks of the spring after both carving passes succeeded.
+    void decorate(ChunkAccess chunk) {
+        if(!wet || rock!=Geology.KARST) return;
+        for(int x=1;x<=5;x++) for(int z=-1;z<=1;z+=2) {
+            var p=at(x,-9,z);
+            if(ceiling(x,z)>=0 || ceiling(x,z)<-9 || !chunk.getBlockState(p).isAir()
+                    || !chunk.getBlockState(at(x,-10,0)).is(Blocks.WATER)
+                    || !chunk.getBlockState(p.below()).blocksMotion()) continue;
+            var plant=(x+z)%3==0?Blocks.BROWN_MUSHROOM:Blocks.MOSS_CARPET;
+            chunk.setBlockState(p,plant.defaultBlockState(),false);
+        }
     }
 
     boolean carve(ChunkAccess chunk) {
