@@ -75,6 +75,7 @@ public final class Strata {
         ITEMS.registerSimpleBlockItem("black_smoker",SMOKER);
         MarineLife.register(bus,ITEMS);
         Wildlife.register(bus,ITEMS);
+        GrasslandAnimal.register(bus,ITEMS);
         FieldAnimal.register(bus,ITEMS);
         ITEMS.registerSimpleBlockItem("spring_sinter",SINTER);
         Geology.register(BLOCKS,ITEMS);

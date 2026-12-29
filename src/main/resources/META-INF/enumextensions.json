@@ -1,0 +1,8 @@
+{
+  "entries": [{
+    "enum": "net/minecraft/world/entity/MobCategory",
+    "name": "STRATA_GRASSLAND",
+    "constructor": "(Ljava/lang/String;IZZI)V",
+    "parameters": ["strata:grassland", 6, true, true, 128]
+  }]
+}

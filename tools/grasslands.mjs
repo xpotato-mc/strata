@@ -1,0 +1,26 @@
+const plains=["minecraft:plains","minecraft:sunflower_plains","minecraft:meadow"];
+const savanna=["minecraft:savanna","minecraft:savanna_plateau","minecraft:windswept_savanna"];
+const species=[
+ ["bison","アメリカバイソン","American Bison",plains,6,3,"654331 382723 493126 e8d7af 151415"],
+ ["european_hare","ヤブノウサギ","European Hare",plains,5,2,"a87e59 eee0cd 805940 ce9380 241e1a"],
+ ["red_fox","アカギツネ","Red Fox",plains,1,1,"c45226 ffe9ce 382626 fcc98e 211b1b"],
+ ["zebra","シマウマ","Zebra",savanna,7,4,"eae5da 272426 bbb6a8 ecdcc2 18151a"],
+ ["thomsons_gazelle","トムソンガゼル","Thomson's Gazelle",savanna,7,4,"c99559 342721 f3e7ce 664435 181513"],
+ ["giraffe","キリン","Giraffe",savanna,3,2,"eac17b 985227 d09040 f3dfbf 221912"],
+ ["african_elephant","アフリカゾウ","African Elephant",savanna,3,2,"928a80 766f69 aaa196 e7debe 201f1d"],
+ ["lion","ライオン","Lion",savanna,1,2,"c38a45 704127 a16b33 e9ce9e 201714"],
+ ["spotted_hyena","ブチハイエナ","Spotted Hyena",savanna,1,2,"9c7951 503b2c 745336 bf9a60 1e1a16"],
+ ["cheetah","チーター","Cheetah",savanna,1,1,"d9a355 2b241e e0bf84 f7e5bd 161615"]
+];
+export function grasslands({json,pixels,a,d,names}) {
+ for(const [id,ja,en,biomes,weight,maxCount,palette] of species) {
+  json(d+"neoforge/biome_modifier/"+id,{type:"neoforge:add_spawns",biomes,
+   spawners:[{type:"strata:"+id,weight,minCount:maxCount>=3?2:1,maxCount}]});
+  json(a+"models/item/"+id+"_spawn_egg",{parent:"minecraft:item/template_spawn_egg"});
+  pixels("entity/"+id,palette,(x,y)=>1+((x>>2)+4*(y>>1))%5);
+  for(const [lang,name] of [["ja_jp",ja],["en_us",en]]) {
+   names[lang]["entity.strata."+id]=name;
+   names[lang]["item.strata."+id+"_spawn_egg"]=name+(lang==="ja_jp"?"のスポーンエッグ":" Spawn Egg");
+  }
+ }
+}

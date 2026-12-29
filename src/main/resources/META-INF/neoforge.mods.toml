@@ -3,6 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="strata"
+enumExtensions="META-INF/enumextensions.json"
 version="${modVersion}"
 displayName="Principia: Strata"
 description="Forests and terrain for Minecraft"

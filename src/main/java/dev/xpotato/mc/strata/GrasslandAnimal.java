@@ -1,0 +1,190 @@
+package dev.xpotato.mc.strata;
+
+import java.util.Locale;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.event.entity.*;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.*;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.FluidTags;
+
+final class GrasslandAnimal extends PathfinderMob {
+    static final MobCategory CATEGORY=MobCategory.valueOf("STRATA_GRASSLAND");
+    enum Species {
+        BISON(1.6f,1.8f,38,.23,3,0x654331,0x382723),
+        EUROPEAN_HARE(.5f,.7f,5,.34,2,0xa87e59,0xeee0cd),
+        RED_FOX(.65f,.75f,10,.31,1,0xc45226,0xffe9ce),
+        ZEBRA(1.25f,1.8f,22,.31,4,0xeae5da,0x272426),
+        THOMSONS_GAZELLE(.8f,1.22f,12,.36,4,0xc99559,0x342721),
+        GIRAFFE(1.45f,4.2f,34,.27,2,0xeac17b,0x985227),
+        AFRICAN_ELEPHANT(2.45f,3.15f,60,.19,2,0x928a80,0xe7debe),
+        LION(1.2f,1.32f,26,.31,2,0xc38a45,0x704127),
+        SPOTTED_HYENA(.96f,1.1f,18,.32,2,0x9c7951,0x503b2c),
+        CHEETAH(.95f,1.12f,16,.4,1,0xd9a355,0x2b241e);
+
+        final String id=name().toLowerCase(Locale.ROOT);
+        final float width,height;
+        final int health,max,primary,secondary;
+        final double speed;
+        Supplier<EntityType<GrasslandAnimal>> type;
+        Supplier<? extends Item> egg;
+        Species(float w,float h,int hp,double speed,int max,int a,int b) {
+            width=w; height=h; health=hp; this.speed=speed; this.max=max; primary=a; secondary=b;
+        }
+        boolean predator() { return this==RED_FOX || this==LION || this==SPOTTED_HYENA || this==CHEETAH; }
+        boolean hunts(Species other) {
+            return this==RED_FOX?other==EUROPEAN_HARE:predator() &&
+                    (other==THOMSONS_GAZELLE || other==ZEBRA && this!=CHEETAH);
+        }
+    }
+
+    final Species kind;
+    private GrasslandAnimal leader;
+    private int huntAfter,waterAfter;
+    GrasslandAnimal(EntityType<GrasslandAnimal> type,Level w,Species kind) {
+        super(type,w);
+        this.kind=kind;
+    }
+    @Override public int getMaxSpawnClusterSize() { return kind.max; }
+    @Override public boolean isMaxGroupSizeReached(int size) { return size>=kind.max; }
+    @Override public boolean removeWhenFarAway(double distance) { return getSpawnType()==MobSpawnType.NATURAL; }
+
+    static boolean room(Species k,Iterable<GrasslandAnimal> animals) {
+        int total=0,same=0,hunters=0;
+        for(var a:animals) {
+            if(!a.isAlive()) continue;
+            if(++total>=CATEGORY.getMaxInstancesPerChunk()) return false;
+            if(a.kind==k && ++same>=k.max) return false;
+            if(k.predator() && a.kind.predator() && ++hunters>=2) return false;
+        }
+        return true;
+    }
+    static boolean habitat(Species k,ServerLevelAccessor w,BlockPos p) {
+        return RiverNavigation.REGIONAL_LIFE.get() && RiverNavigation.GRASSLAND.get()
+                && w.hasChunkAt(p) && w.getBlockState(p.below()).is(Blocks.GRASS_BLOCK)
+                && w.canSeeSky(p) && w.getRawBrightness(p,0)>=9
+                && room(k,w.getLevel().getEntitiesOfClass(GrasslandAnimal.class,new AABB(p).inflate(48,16,48)));
+    }
+    boolean wild() {
+        return getSpawnType()==MobSpawnType.NATURAL && isAlive() && !isNoAi() && !hasCustomName()
+                && !isPersistenceRequired() && !isLeashed() && !isPassenger() && !isVehicle();
+    }
+    GrasslandAnimal elect(Iterable<GrasslandAnimal> nearby) {
+        var best=this;
+        for(var a:nearby) if(a.kind==kind && a.getId()<best.getId() && a.wild() && distanceToSqr(a)<256) best=a;
+        return best;
+    }
+    private boolean follows() {
+        return leader!=null && leader.wild() && leader.level()==level() && distanceToSqr(leader)<400;
+    }
+    private boolean footing(BlockPos p) {
+        return level().hasChunkAt(p) && level().getBlockState(p).isAir()
+                && level().getBlockState(p.below()).isFaceSturdy(level(),p.below(),Direction.UP);
+    }
+    // Sample only the bank at our feet's elevation, at most 16 probes per visit.
+    BlockPos bank() {
+        for(int i=0;i<16;i++) {
+            var d=Direction.from2DDataValue(i%4);
+            var p=blockPosition().relative(d,2+i/4);
+            if(level().hasChunkAt(p) && level().getFluidState(p.below()).is(FluidTags.WATER)
+                    && footing(p.relative(d.getOpposite()))) return p.relative(d.getOpposite());
+        }
+        return null;
+    }
+    private void travel(BlockPos p,double speed) {
+        if(footing(p) && level().hasChunksAt(blockPosition().offset(-24,0,-24),blockPosition().offset(24,0,24)))
+            navigation.moveTo(p.getX()+.5,p.getY(),p.getZ()+.5,speed);
+    }
+    @Override protected void registerGoals() {
+        goalSelector.addGoal(0,new FloatGoal(this));
+        goalSelector.addGoal(1,new PanicGoal(this,1.4));
+    }
+    @Override protected void customServerAiStep() {
+        super.customServerAiStep();
+        if(!wild() || isInWater() || isOnFire() || getLastHurtByMob()!=null) {
+            leader=null;
+            return;
+        }
+        if(follows()) {
+            // Steer locally. Only leaders request routes and search for prey and water.
+            double gap=1.8+kind.width;
+            if(distanceToSqr(leader)>gap*gap) {
+                var step=leader.position().subtract(position()).normalize();
+                var next=BlockPos.containing(position().add(step.x,0,step.z));
+                if(footing(next) || footing(next.above()) || footing(next.below()))
+                    moveControl.setWantedPosition(leader.getX(),leader.getY(),leader.getZ(),1.18);
+            }
+            return;
+        }
+        leader=null;
+        if((tickCount+getId())%40!=0) return;
+        var nearby=level().getEntitiesOfClass(GrasslandAnimal.class,getBoundingBox().inflate(16,6,16),GrasslandAnimal::wild);
+        var chosen=elect(nearby);
+        if(chosen!=this) {
+            leader=chosen;
+            navigation.stop();
+            return;
+        }
+        GrasslandAnimal target=null;
+        double best=225;
+        boolean hunt=kind.predator();
+        if(!hunt || tickCount>=huntAfter && RiverNavigation.REGIONAL_HUNT.get() && RiverNavigation.REGIONAL_FEED.get()) {
+            for(var a:nearby) {
+                if(!(hunt?kind.hunts(a.kind):a.kind.hunts(kind))) continue;
+                double dist=distanceToSqr(a);
+                if(dist<best) { target=a; best=dist; }
+            }
+        }
+        if(target!=null) {
+            if(hunt) {
+                if(best<4 && hasLineOfSight(target)) {
+                    if(target.hurt(damageSources().mobAttack(this),4) && !target.isAlive()) huntAfter=tickCount+2400;
+                } else travel(target.blockPosition(),1.25);
+            } else {
+                var away=position().subtract(target.position()).multiply(1,0,1).normalize().scale(10);
+                travel(BlockPos.containing(position().add(away)),1.45);
+            }
+            return;
+        }
+        if(!navigation.isDone()) return;
+        if(tickCount>=waterAfter) {
+            waterAfter=tickCount+400;
+            var shore=bank();
+            if(shore!=null) { travel(shore,.85); return; }
+        }
+        if(random.nextBoolean()) travel(blockPosition().offset(random.nextInt(13)-6,0,random.nextInt(13)-6),.8);
+    }
+    static void register(IEventBus bus,DeferredRegister.Items items) {
+        var types=DeferredRegister.create(Registries.ENTITY_TYPE,"strata");
+        for(var k:Species.values()) {
+            k.type=types.register(k.id,()->EntityType.Builder.<GrasslandAnimal>of(
+                    (type,w)->new GrasslandAnimal(type,w,k),CATEGORY)
+                    .sized(k.width,k.height).clientTrackingRange(5).build("strata:"+k.id));
+            k.egg=items.register(k.id+"_spawn_egg",()->new DeferredSpawnEggItem(k.type,k.primary,k.secondary,new Item.Properties()));
+        }
+        types.register(bus);
+        bus.addListener((EntityAttributeCreationEvent e)->{
+            for(var k:Species.values()) e.put(k.type.get(),Mob.createMobAttributes()
+                    .add(Attributes.MAX_HEALTH,k.health).add(Attributes.MOVEMENT_SPEED,k.speed).build());
+        });
+        bus.addListener((RegisterSpawnPlacementsEvent e)->{
+            for(var k:Species.values()) e.register(k.type.get(),SpawnPlacementTypes.ON_GROUND,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,(type,w,reason,p,r)->habitat(k,w,p),
+                    RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        });
+        bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e)->{
+            if(e.getTabKey()==CreativeModeTabs.SPAWN_EGGS) for(var k:Species.values()) e.accept(k.egg.get());
+        });
+    }
+}

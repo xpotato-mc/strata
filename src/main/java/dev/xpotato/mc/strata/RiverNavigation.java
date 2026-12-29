@@ -62,6 +62,7 @@ final class RiverNavigation {
     static final ModConfigSpec.BooleanValue BIRDS=CONFIG.comment("Allow natural bird spawns. Forest birds also require spawnWoodlandLife.").define("spawnBirds",true);
     static final ModConfigSpec.BooleanValue INSECTS=CONFIG.comment("Allow insects in the ambient mob category.").define("spawnInsects",true);
     static final ModConfigSpec.BooleanValue REGIONAL_LIFE=CONFIG.comment("Spawn fauna of grasslands, wetlands, mountains, tundra, deserts and caves.").define("spawnRegionalLife",true);
+    static final ModConfigSpec.BooleanValue GRASSLAND=CONFIG.comment("Allow natural spawning in the dedicated grassland category.").define("spawnGrasslandLife",true);
     static final ModConfigSpec.BooleanValue REGIONAL_FEED=CONFIG.comment("Enable foraging and hunting for all six regional groups.").define("regionalForaging",true);
     static final ModConfigSpec.BooleanValue REGIONAL_HUNT=CONFIG.comment("Hunt only wild prey of the same habitat group.").define("regionalPredation",true);
     static final ModConfigSpec.BooleanValue FORAGE=CONFIG.comment("Enable woodland food searches, acorn feeding and hunting.").define("forestForaging",true);
