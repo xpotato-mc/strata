@@ -41,6 +41,7 @@ public final class CaveLifeTests {
             java.util.function.BiPredicate<EntityType<?>,BlockPos> fits=(type,q)->
                     SpawnPlacements.isSpawnPositionOk(type,w,q)
                     && SpawnPlacements.checkSpawnRules(type,w,MobSpawnType.NATURAL,q,w.random);
+            w.setBlock(p,Blocks.AIR.defaultBlockState(),2);
             w.setBlock(p.below(),Blocks.CALCITE.defaultBlockState(),2);
             h.assertTrue(fits.test(beetle,p) && !fits.test(large,p),"floor");
             h.assertTrue(fits.test(large,p.above(3)) && fits.test(small,p.above(3)),"roost");

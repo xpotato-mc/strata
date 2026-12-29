@@ -37,14 +37,14 @@ final class Wildlife extends PathfinderMob {
         DESERT_LOCUST(0.27f,0.19f,0xb98b32,0xdcbc54,Range.DUNES,true),
         CAVE_SALAMANDER(0.36f,0.19f,0x84534c,0xb77a62,Range.CAVERN,false),
         CAVE_CRICKET(0.28f,0.22f,0x846045,0xb1855e,Range.CAVERN,true),
-        CAVE_GROUND_BEETLE(.31f,.14f,0xbb7445,0xffdaa1,Range.CAVERN,true),
         FIDDLER_CRAB(.45f,.28f,0xc35a31,0xffe094), MUDSKIPPER(.42f,.22f,0x68583a,0x64d1d3),
         RED_SQUIRREL(.38f,.46f,0x98461c,0xf2dfbb), SEA_URCHIN(.32f,.28f,0x30223b,0x986794),
         SIKA_DEER(.85f,1.42f,0x955029,0xffedd4), JAPANESE_SEROW(.85f,1.22f,0x514c46,0xb6aca0),
         WILD_BOAR(.92f,1.02f,0x543728,0xe8d6ac), RACCOON_DOG(.58f,.69f,0x89674d,0x292427),
         LARGE_JAPANESE_FIELD_MOUSE(.28f,.23f,0xa47348,0xf6cbac),
         RHINOCEROS_BEETLE(.25f,.16f,0x4b221a,0xb57546), SAWTOOTH_STAG_BEETLE(.26f,.14f,0x351c19,0x885135),
-        VENT_CRAB(.52f,.28f,0xdedace,0xaf6759);
+        VENT_CRAB(.52f,.28f,0xdedace,0xaf6759),
+        CAVE_GROUND_BEETLE(.31f,.14f,0xbb7445,0xffdaa1,Range.CAVERN,true);
         final String id;
         final float width,height;
         final int primary,secondary;

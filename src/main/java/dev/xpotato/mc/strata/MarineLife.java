@@ -21,8 +21,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 final class MarineLife {
     enum Species {
-        BLIND_CAVEFISH(false,.46f,.26f,0xf0cec4,0xcc8783),
-        OLM(true,.78f,.19f,0xf6dbce,0xe15d74),
         CLOWNFISH(false,.44f,.34f,0xf37926,0xfff3e2),
         BLUE_TANG(false,.54f,.46f,0x2860c9,0xf4db3b),
         BIGFIN_REEF_SQUID(false,.68f,.54f,0x9c6650,0xf8d89e),
@@ -51,7 +49,9 @@ final class MarineLife {
         PACIFIC_VIPERFISH(false,.62f,.26f,0x344059,0xd6f9dd,Waters.DEEP),
         GRENADIER(true,.72f,.33f,0x6e7078,0x938f8c,Waters.DEEP),
         FOOTBALLFISH(false,.63f,.55f,0x372d45,0xb5f8d0,Waters.DEEP),
-        GIANT_ISOPOD(true,.58f,.27f,0x887988,0xd4bcb6,Waters.DEEP);
+        GIANT_ISOPOD(true,.58f,.27f,0x887988,0xd4bcb6,Waters.DEEP),
+        BLIND_CAVEFISH(false,.46f,.26f,0xf0cec4,0xcc8783),
+        OLM(true,.78f,.19f,0xf6dbce,0xe15d74);
         final String id=name().toLowerCase(Locale.ROOT);
         final Waters waters;
         final Waters[] adjacent;

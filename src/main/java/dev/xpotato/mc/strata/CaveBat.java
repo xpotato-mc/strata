@@ -37,7 +37,7 @@ final class CaveBat extends Bat {
     @Override public int getMaxSpawnClusterSize() { return SpawnSettings.max(kind.id); }
     static boolean habitat(ServerLevelAccessor w,BlockPos p) {
         if(!RiverNavigation.CAVE_LIFE.get() || !RiverNavigation.REGIONAL_LIFE.get()
-                || !RegionalFauna.dark(w,p) || !w.isEmptyBlock(p) || !w.isEmptyBlock(p.below())) return false;
+                || !w.hasChunkAt(p) || !w.isEmptyBlock(p) || !w.isEmptyBlock(p.below()) || !RegionalFauna.dark(w,p)) return false;
         var roof=w.getBlockState(p.above());
         return (RegionalFauna.stone(roof) || roof.is(Blocks.MOSS_BLOCK) || roof.is(Geology.KARST.block.get()))
                 && roof.isRedstoneConductor(w,p.above());
@@ -52,7 +52,7 @@ final class CaveBat extends Bat {
         }
         types.register(bus);
         bus.addListener((EntityAttributeCreationEvent e)->{
-            for(var k:Species.values()) e.put(k.type.get(),Bat.createAttributes());
+            for(var k:Species.values()) e.put(k.type.get(),Bat.createAttributes().build());
         });
         bus.addListener((RegisterSpawnPlacementsEvent e)->{
             for(var k:Species.values()) e.register(k.type.get(),SpawnPlacementTypes.NO_RESTRICTIONS,

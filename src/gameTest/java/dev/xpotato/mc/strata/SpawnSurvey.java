@@ -31,6 +31,8 @@ public final class SpawnSurvey {
     private int samples,vanillaSum,addedSum,minChunks,maxChunks;
     private boolean sawVanilla,sawTarget;
     private MobCategory target;
+    private net.minecraft.server.level.ServerPlayer observer;
+    private int visibleSamples;
 
     @GameTest(templateNamespace="strata",template="channel",timeoutTicks=5400)
     public static void population(GameTestHelper h) {
@@ -53,6 +55,11 @@ public final class SpawnSurvey {
         var survey=new SpawnSurvey();
         if(biome.equals("jungle")) jungle(w);
         survey.target=biome.equals("forest") || biome.equals("jungle")?SpawnSettings.WOODLAND:GrasslandAnimal.CATEGORY;
+        if(biome.equals("dripstone_caves")) {
+            cave(w);
+            survey.observer=player;
+            survey.target=SpawnSettings.AQUATIC;
+        }
         SpawnSettings.caps.forEach((name,value)->survey.caps.put(name,value.getAsInt()));
         var rule=w.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
         rule.set(false,server);
@@ -79,7 +86,7 @@ public final class SpawnSurvey {
                     rule.set(false,server);
                     SpawnSettings.caps.forEach((name,value)->value.set(survey.caps.get(name)));
                     players.remove(player);
-                    h.assertTrue(survey.sawVanilla && survey.sawTarget,"no natural spawns in one of the pools");
+                    h.assertTrue(survey.sawVanilla && survey.sawTarget,"missing natural spawns");
                     System.out.println("STRATA_SURVEY_OK");
                     h.succeed();
                 }
@@ -102,6 +109,22 @@ public final class SpawnSurvey {
         }
     }
 
+    // Artificial dark gallery with alternating dry banks and two-layer pools.
+    private static void cave(ServerLevel w) {
+        var rock=net.minecraft.world.level.block.Blocks.DRIPSTONE_BLOCK.defaultBlockState();
+        var water=net.minecraft.world.level.block.Blocks.WATER.defaultBlockState();
+        int y=w.getMinBuildHeight()+4;
+        for(int x=696;x<920;x++) for(int z=696;z<920;z++) {
+            var p=new net.minecraft.core.BlockPos(x,y,z);
+            w.setBlock(p.above(5),rock,2);
+            if((x&15)<7) {
+                w.setBlock(p.below(3),rock,2);
+                w.setBlock(p.below(2),water,2);
+                w.setBlock(p.below(),water,2);
+            } else w.setBlock(p.below(),rock,2);
+        }
+    }
+
     private void begin(ServerLevel w,int phase) {
         SpawnSettings.caps.forEach((name,value)->value.set(ENABLED[phase]?caps.get(name):0));
         var old=new java.util.ArrayList<Mob>();
@@ -109,6 +132,7 @@ public final class SpawnSurvey {
             old.add(mob);
         old.forEach(Mob::discard);
         peaks.clear();
+        visibleSamples=0;
         samples=vanillaSum=addedSum=maxChunks=0;
         minChunks=Integer.MAX_VALUE;
     }
@@ -120,20 +144,23 @@ public final class SpawnSurvey {
         minChunks=Math.min(minChunks,chunks);
         maxChunks=Math.max(maxChunks,chunks);
         int vanilla=0,added=0;
+        boolean visible=false;
         var live=new TreeMap<String,Integer>();
         for(var e:w.getAllEntities()) {
             if(!(e instanceof Mob mob) || !mob.isAlive() || mob.getSpawnType()!=MobSpawnType.NATURAL) continue;
             var id=BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
             if(id.getNamespace().equals("strata")) {
                 added++;
+                if(observer!=null && mob.distanceToSqr(observer)<=32*32 && observer.hasLineOfSight(mob)) visible=true;
                 if(mob.getType().getCategory()==target) sawTarget=true;
-            } else if(id.getNamespace().equals("minecraft") && mob.getType().getCategory()==MobCategory.CREATURE) {
+            } else if(id.getNamespace().equals("minecraft") && mob.getType().getCategory()==(observer==null?MobCategory.CREATURE:MobCategory.AMBIENT)) {
                 vanilla++;
                 sawVanilla=true;
             } else continue;
             live.merge(id.toString(),1,Integer::sum);
         }
         live.forEach((name,n)->peaks.merge(name,n,Math::max));
+        if(visible) visibleSamples++;
         samples++;
         vanillaSum+=vanilla;
         addedSum+=added;
@@ -141,6 +168,7 @@ public final class SpawnSurvey {
 
     private void report(GameTestHelper h,int phase) {
         Arrays.sort(durations);
+        if(observer!=null) System.out.println("STRATA_CAVE_SIGHT phase="+phase+" visible="+visibleSamples+"/"+samples);
         System.out.printf(Locale.ROOT,"STRATA_POPULATION phase=%d enabled=%s samples=%d chunks=%d..%d vanilla=%.2f strata=%.2f mspt50=%.3f mspt95=%.3f peaks=%s%n",
                 phase,ENABLED[phase],samples,minChunks,maxChunks,vanillaSum/(double)samples,addedSum/(double)samples,
                 durations[WINDOW/2-1]/1e6,durations[WINDOW*95/100-1]/1e6,peaks);
