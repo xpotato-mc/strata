@@ -46,6 +46,7 @@ jobs:
           grep -F STRATA_BRANCH_OK tests.log
           grep -F STRATA_DETAIL_OK tests.log
           grep -F STRATA_BROOD_OK tests.log
+          grep -F STRATA_FORAGE_OK tests.log
           grep -F FIELD_PLACEMENT_OK tests.log
           grep -F STRATA_WATERS_OK tests.log
           grep -F STRATA_HARBOUR_OK tests.log
@@ -112,7 +113,7 @@ jobs:
           jar tf build/libs/strata-neoforge-*.jar > entries.txt
           grep -Fx META-INF/accesstransformer.cfg entries.txt
           grep -Fx data/strata/worldgen/world_preset/continents.json entries.txt
-          if grep -E 'dev/xpotato/atlas/|viewer.html|TerrainProbe|TerrainTests|ReliefSurvey|CascadeSites|BroodTests|BranchTests|FieldTests|ValleyTests|FjordTests|GalleryTests|data/minecraft/worldgen/world_preset/flat.json|CavernTests|GrottoTests|CataractTests|TerrainSurvey|FloraTests|RegionalTreeTests|FieldCamera|ChannelReach' entries.txt; then exit 1; fi
+          if grep -E 'dev/xpotato/atlas/|viewer.html|TerrainProbe|TerrainTests|ReliefSurvey|CascadeSites|ForageTests|BroodTests|BranchTests|FieldTests|ValleyTests|FjordTests|GalleryTests|data/minecraft/worldgen/world_preset/flat.json|CavernTests|GrottoTests|CataractTests|TerrainSurvey|FloraTests|RegionalTreeTests|FieldCamera|ChannelReach' entries.txt; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: strata-atlas

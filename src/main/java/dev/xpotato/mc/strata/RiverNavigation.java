@@ -56,7 +56,9 @@ final class RiverNavigation {
     static final ModConfigSpec.BooleanValue NESTS=CONFIG.comment("Allow occasional twig nests on new tree forks.").define("treeNests",true);
     static final ModConfigSpec.BooleanValue BREEDING=CONFIG.comment("Allow woodland birds to nest in tree hollows.").define("hollowBreeding",true);
     static final ModConfigSpec.BooleanValue BIRDS=CONFIG.comment("Allow natural bird spawns. Forest birds also require spawnWoodlandLife.").define("spawnBirds",true);
-    static final ModConfigSpec.BooleanValue INSECTS=CONFIG.comment("Allow dragonflies and fireflies in the ambient mob category.").define("spawnInsects",true);
+    static final ModConfigSpec.BooleanValue INSECTS=CONFIG.comment("Allow beetles, dragonflies and fireflies in the ambient mob category.").define("spawnInsects",true);
+    static final ModConfigSpec.BooleanValue FORAGE=CONFIG.define("forestForaging",true);
+    static final ModConfigSpec.BooleanValue PREDATION=CONFIG.comment("Allow boar and raccoon dogs to hunt wild, unprotected beetles.").define("beetlePredation",true);
     private static final ModConfigSpec.BooleanValue WOODS=CONFIG.define("spawnWoodlandLife",true);
     static boolean woodlandLife() { return WOODS.get(); }
     static final ModConfigSpec.BooleanValue SPRINGS=CONFIG.comment("Place hot springs in volcanic terrain. Match this setting for seed comparisons.").define("generateHotSprings",true);

@@ -1,0 +1,103 @@
+package dev.xpotato.mc.strata;
+
+import java.util.EnumSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import static dev.xpotato.mc.strata.Wildlife.Species.*;
+
+/** Short, visible targets only. No item pickup, terrain edits or path searches. */
+final class ForestForage extends Goal {
+    private final Wildlife mob;
+    private int next,remaining;
+    private Wildlife prey;
+    private BlockPos source;
+
+    ForestForage(Wildlife mob) {
+        this.mob=mob;
+        setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));
+    }
+    static boolean acorns(Wildlife.Species k) {
+        return k==RED_SQUIRREL || k==WILD_BOAR || k==LARGE_JAPANESE_FIELD_MOUSE || k==SIKA_DEER;
+    }
+    static boolean litter(BlockState s) {
+        return s.is(Strata.LITTER.get()) || s.is(Strata.MAPLE.get()) || s.is(Strata.GINKGO.get());
+    }
+    static boolean food(Wildlife.Species k,BlockState s) {
+        if(k.beetle()) return s.is(BlockTags.LOGS);
+        if(k==SIKA_DEER || k==JAPANESE_SEROW) return s.is(Blocks.SHORT_GRASS) || s.is(Blocks.FERN);
+        return (acorns(k) || k==RACCOON_DOG) && litter(s);
+    }
+    static boolean edible(Wildlife hunter,Wildlife bug) {
+        return (hunter.kind==RACCOON_DOG || hunter.kind==WILD_BOAR) && bug.kind.beetle()
+                && bug.getSpawnType()==MobSpawnType.NATURAL && bug.isAlive() && !bug.hasCustomName()
+                && !bug.isPersistenceRequired() && !bug.isLeashed() && !bug.isPassenger() && !bug.isVehicle()
+                && !bug.isNoAi() && !bug.isInvulnerable() && RiverNavigation.PREDATION.get();
+    }
+    private boolean visible(Vec3 end,BlockPos allowed) {
+        var w=mob.level();
+        var from=mob.getEyePosition();
+        if(!w.hasChunksAt(BlockPos.containing(Math.min(from.x,end.x),from.y,Math.min(from.z,end.z)),
+                BlockPos.containing(Math.max(from.x,end.x),end.y,Math.max(from.z,end.z)))) return false;
+        var hit=w.clip(new ClipContext(from,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mob));
+        return hit.getType()==HitResult.Type.MISS || hit.getBlockPos().equals(allowed);
+    }
+    private boolean ready() {
+        return mob.fedTicks==0 && !mob.isLeashed() && !mob.isPassenger() && !mob.isInWater()
+                && RiverNavigation.FORAGE.get();
+    }
+    @Override public boolean canUse() {
+        if(mob.tickCount<next || !ready()) return false;
+        next=mob.tickCount+100+mob.getRandom().nextInt(80);
+        var w=mob.level();
+        if((mob.kind==RACCOON_DOG || mob.kind==LARGE_JAPANESE_FIELD_MOUSE || mob.kind.beetle()) && w.isDay()) return false;
+        prey=null;
+        source=null;
+        if((mob.kind==RACCOON_DOG || mob.kind==WILD_BOAR) && RiverNavigation.PREDATION.get()) {
+            double best=16;
+            for(var bug:w.getEntitiesOfClass(Wildlife.class,mob.getBoundingBox().inflate(4,1,4),a->edible(mob,a))) {
+                double dist=mob.distanceToSqr(bug);
+                if(dist<best && visible(bug.getEyePosition(),null)) { best=dist; prey=bug; }
+            }
+            if(prey!=null) return true;
+        }
+        var at=mob.blockPosition();
+        for(int i=0;i<13;i++) {
+            var p=i==0?at:at.offset(mob.getRandom().nextInt(7)-3,0,mob.getRandom().nextInt(7)-3);
+            if(!w.hasChunkAt(p)) continue;
+            if(food(mob.kind,w.getBlockState(p)) && visible(Vec3.atCenterOf(p),p)) {
+                source=p.immutable();
+                return true;
+            }
+        }
+        return false;
+    }
+    @Override public void start() {
+        mob.getNavigation().stop();
+        remaining=adjustedTickDelay(60);
+    }
+    @Override public boolean canContinueToUse() {
+        return remaining>0 && ready() && (prey!=null?prey.level()==mob.level() && edible(mob,prey)
+                && mob.distanceToSqr(prey)<25:source!=null && mob.level().hasChunkAt(source)
+                && food(mob.kind,mob.level().getBlockState(source)));
+    }
+    @Override public void tick() {
+        remaining--;
+        var end=prey==null?Vec3.atCenterOf(source):prey.getEyePosition();
+        mob.getLookControl().setLookAt(end.x,end.y,end.z);
+        if(mob.position().distanceToSqr(end)>1.35) {
+            mob.getMoveControl().setWantedPosition(end.x,mob.getY(),end.z,1.05);
+            return;
+        }
+        remaining=0;
+        if(!visible(end,source)) return;
+        if(prey==null || (edible(mob,prey) && prey.hurt(mob.damageSources().mobAttack(mob),3) && !prey.isAlive())) mob.eat();
+    }
+    @Override public void stop() { prey=null; source=null; }
+}

@@ -55,11 +55,16 @@ export function marine({json,pixels,a,d,names}) {
 }
 
 function wildlife({json,pixels,a,d,names}) {
- for(const [id,ja,en,colors,biomes] of [
+ for(const [id,ja,en,colors,biomes,weight=5] of [
   ["fiddler_crab","シオマネキ","Fiddler Crab","b94228 f2ac56 ffe5a1 1d1516 763123",["salt_marsh","river_delta"]],
   ["mudskipper","トビハゼ","Mudskipper","725b40 958456 65d3d5 141517 b48655",["salt_marsh","river_delta"]],
-  ["red_squirrel","リス","Red Squirrel","933610 cb6b35 f7dfbb 1b100a 6e2815",["autumn_woods","montane_forest"]],
-  ["sika_deer","ニホンジカ","Sika Deer","96502a b16b3e ffebca 24180e 593624",["autumn_woods"]],
+  ["wild_boar","イノシシ","Wild Boar","573c30 765342 f4dba6 1c1614 36261f",["autumn_woods","minecraft:forest","minecraft:dark_forest"],2],
+  ["raccoon_dog","タヌキ","Raccoon Dog","886e54 aa8860 e3caa3 110f10 382c29",["autumn_woods","minecraft:forest","minecraft:birch_forest"],2],
+  ["large_japanese_field_mouse","アカネズミ","Large Japanese Field Mouse","935630 b6784e f1dcbb 161218 db977d",["autumn_woods","montane_forest","minecraft:forest","minecraft:taiga"],2],
+  ["rhinoceros_beetle","カブトムシ","Japanese Rhinoceros Beetle","411f18 6e3924 9b6847 211616 28170f",["autumn_woods","minecraft:forest","minecraft:dark_forest"],3],
+  ["sawtooth_stag_beetle","ノコギリクワガタ","Sawtooth Stag Beetle","3d221e 804637 673425 251511 281716",["autumn_woods","minecraft:forest","minecraft:birch_forest"],3],
+  ["red_squirrel","リス","Red Squirrel","933610 cb6b35 f7dfbb 1b100a 6e2815",["autumn_woods","montane_forest","minecraft:taiga","minecraft:forest"],3],
+  ["sika_deer","ニホンジカ","Sika Deer","96502a b16b3e ffebca 24180e 593624",["autumn_woods","minecraft:forest","minecraft:birch_forest"],3],
   ["japanese_serow","ニホンカモシカ","Japanese Serow","534e48 9d9385 e2dcca 171616 393737",["autumn_woods","mountain_stream","montane_forest"]],
   ["sea_urchin","ウニ","Sea Urchin","251635 583264 885484 141021 673755",["kelp_forest"]],
   ["vent_crab","ユノハナガニ","Vent Crab","ddd8d0 f3e9dc c17668 382325 aa7262",["vent_field"]]
@@ -70,7 +75,7 @@ function wildlife({json,pixels,a,d,names}) {
    names.en_us["entity.strata."+id]=en;
    names.ja_jp["item.strata."+id+"_spawn_egg"]=ja+"のスポーンエッグ";
    names.en_us["item.strata."+id+"_spawn_egg"]=en+" Spawn Egg";
-   json(d+"neoforge/biome_modifier/"+id,{type:"neoforge:add_spawns",biomes:biomes.map(x=>"strata:"+x),
-     spawners:[{type:"strata:"+id,weight:5,minCount:1,maxCount:2}]});
+   json(d+"neoforge/biome_modifier/"+id,{type:"neoforge:add_spawns",biomes:biomes.map(x=>x.includes(":")?x:"strata:"+x),
+     spawners:[{type:"strata:"+id,weight,minCount:1,maxCount:2}]});
  }
 }

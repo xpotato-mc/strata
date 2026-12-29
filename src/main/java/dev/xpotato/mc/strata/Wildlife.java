@@ -24,6 +24,9 @@ final class Wildlife extends PathfinderMob {
         FIDDLER_CRAB(.45f,.28f,0xc35a31,0xffe094), MUDSKIPPER(.42f,.22f,0x68583a,0x64d1d3),
         RED_SQUIRREL(.38f,.46f,0x98461c,0xf2dfbb), SEA_URCHIN(.32f,.28f,0x30223b,0x986794),
         SIKA_DEER(.85f,1.42f,0x955029,0xffedd4), JAPANESE_SEROW(.85f,1.22f,0x514c46,0xb6aca0),
+        WILD_BOAR(.92f,1.02f,0x543728,0xe8d6ac), RACCOON_DOG(.58f,.69f,0x89674d,0x292427),
+        LARGE_JAPANESE_FIELD_MOUSE(.28f,.23f,0xa47348,0xf6cbac),
+        RHINOCEROS_BEETLE(.25f,.16f,0x4b221a,0xb57546), SAWTOOTH_STAG_BEETLE(.26f,.14f,0x351c19,0x885135),
         VENT_CRAB(.52f,.28f,0xdedace,0xaf6759);
         final String id;
         final float width,height;
@@ -35,10 +38,40 @@ final class Wildlife extends PathfinderMob {
             this.width=width; this.height=height; this.primary=primary; this.secondary=secondary;
         }
         boolean woodland() { return !marine() && !shore(); }
+        boolean beetle() { return this==RHINOCEROS_BEETLE || this==SAWTOOTH_STAG_BEETLE; }
+        MobCategory category() { return marine()?MobCategory.WATER_AMBIENT:beetle()?MobCategory.AMBIENT:MobCategory.CREATURE; }
         boolean marine() { return this==SEA_URCHIN || this==VENT_CRAB; }
         boolean shore() { return this==FIDDLER_CRAB || this==MUDSKIPPER; }
     }
     final Species kind;
+    int fedTicks;
+    void eat() {
+        fedTicks=kind.beetle()?600:1200;
+        heal(1);
+        playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT,.3f,kind.beetle()?1.7f:1.1f);
+    }
+    @Override public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag data) {
+        super.addAdditionalSaveData(data);
+        if(fedTicks>0) data.putInt("StrataFed",fedTicks);
+    }
+    @Override public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag data) {
+        super.readAdditionalSaveData(data);
+        fedTicks=Math.clamp(data.getInt("StrataFed"),0,1200);
+    }
+    @Override protected net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player player,net.minecraft.world.InteractionHand hand) {
+        var stack=player.getItemInHand(hand);
+        if(fedTicks==0 && RiverNavigation.FORAGE.get() && ForestForage.acorns(kind) && stack.is(Strata.ACORN.get())) {
+            if(!level().isClientSide) {
+                stack.consume(1,player);
+                eat();
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        return super.mobInteract(player,hand);
+    }
+    @Override public boolean removeWhenFarAway(double distance) {
+        return kind.woodland()?kind.beetle() && getSpawnType()==MobSpawnType.NATURAL:super.removeWhenFarAway(distance);
+    }
     Wildlife(EntityType<? extends Wildlife> type,Level level,Species species) {
         super(type,level);
         kind=species;
@@ -47,16 +80,18 @@ final class Wildlife extends PathfinderMob {
             setPathfindingMalus(PathType.WATER,0);
         }
         if(kind!=Species.SEA_URCHIN) {
-            goalSelector.addGoal(2,new RandomStrollGoal(this,1,kind.shore()?60:100));
-            goalSelector.addGoal(3,new RandomLookAroundGoal(this));
+            goalSelector.addGoal(3,new RandomStrollGoal(this,1,kind.shore()?60:100));
+            goalSelector.addGoal(4,new RandomLookAroundGoal(this));
         }
         if(kind.woodland()) {
             goalSelector.addGoal(0,new FloatGoal(this));
             goalSelector.addGoal(1,new PanicGoal(this,1.6));
+            goalSelector.addGoal(2,new ForestForage(this));
         }
     }
     @Override public void aiStep() {
         super.aiStep();
+        if(fedTicks>0 && !level().isClientSide) fedTicks--;
         if(level().isClientSide || isNoAi() || !kind.shore() || (tickCount+getId())%40!=0) return;
         var at=blockPosition();
         var d=net.minecraft.core.Direction.from2DDataValue(random.nextInt(4));
@@ -86,6 +121,9 @@ final class Wildlife extends PathfinderMob {
                     ||below.is(Blocks.DEEPSLATE)||below.is(Blocks.BASALT)||below.is(Blocks.ANDESITE))
                     && w.getHeight(Heightmap.Types.OCEAN_FLOOR,p.getX(),p.getZ())==p.getY();
         }
+        if(k.beetle()) return RiverNavigation.woodlandLife() && RiverNavigation.INSECTS.get()
+                && w.getBlockState(p).isAir() && w.getBrightness(LightLayer.SKY,p)>0
+                && (below.is(BlockTags.DIRT) || below.is(BlockTags.LOGS) || ForestForage.litter(below));
         if(!w.getBlockState(p).isAir() || w.getRawBrightness(p,0)<8) return false;
         if(k.shore()) return RiverNavigation.marineLife() && Math.abs(p.getY()-sea)<=2
                 && (below.is(Blocks.MUD)||below.is(Blocks.CLAY)||below.is(Blocks.GRASS_BLOCK))
@@ -96,14 +134,14 @@ final class Wildlife extends PathfinderMob {
         var types=DeferredRegister.create(Registries.ENTITY_TYPE,"strata");
         for(var k:Species.values()) {
             k.type=types.register(k.id,()->EntityType.Builder.<Wildlife>of(
-                    (type,w)->new Wildlife(type,w,k),k.marine()?MobCategory.WATER_AMBIENT:MobCategory.CREATURE)
+                    (type,w)->new Wildlife(type,w,k),k.category())
                     .sized(k.width,k.height).clientTrackingRange(5).build("strata:"+k.id));
             k.egg=items.register(k.id+"_spawn_egg",()->new DeferredSpawnEggItem(k.type,k.primary,k.secondary,new Item.Properties()));
         }
         types.register(bus);
         bus.addListener((EntityAttributeCreationEvent e)->{
             for(var k:Species.values()) e.put(k.type.get(),Mob.createMobAttributes()
-                    .add(Attributes.MAX_HEALTH,k==Species.SIKA_DEER || k==Species.JAPANESE_SEROW?14:4).add(Attributes.MOVEMENT_SPEED,k.woodland()?.3:.16).build());
+                    .add(Attributes.MAX_HEALTH,k==Species.WILD_BOAR?18:k==Species.SIKA_DEER || k==Species.JAPANESE_SEROW?14:k.beetle()?2:k==Species.RACCOON_DOG?8:4).add(Attributes.MOVEMENT_SPEED,k.beetle()?.12:k.woodland()?.3:.16).build());
         });
         bus.addListener((RegisterSpawnPlacementsEvent e)->{
             for(var k:Species.values()) e.register(k.type.get(),k.marine()?SpawnPlacementTypes.IN_WATER:SpawnPlacementTypes.ON_GROUND,

@@ -101,6 +101,57 @@ public final class WildlifeRenderer extends MobRenderer<Wildlife,WildlifeRendere
                         box(4,side*2.6f,4,end*5,deer?1.7f:2.5f,8,2);
                     count=4;
                 }
+                case WILD_BOAR, RACCOON_DOG -> {
+                    boolean boar=k==Wildlife.Species.WILD_BOAR;
+                    float r=boar?1:.68f;
+                    box(0,0,9*r,0,10*r,9*r,16*r);
+                    box(1,0,13*r,-2*r,8*r,3*r,10*r);
+                    box(0,0,9*r,-8*r,8*r,8*r,7*r);
+                    box(1,0,7*r,-12*r,5*r,4*r,4*r);
+                    box(3,0,7*r,-14*r,4*r,2*r,1*r);
+                    if(!boar) {
+                        box(1,0,8*r,11*r,5*r,5*r,8*r);
+                        box(4,0,8*r,15*r,4*r,4*r,3*r);
+                    } else box(4,0,9,9,1,4,1);
+                    for(int side:new int[]{-1,1}) {
+                        box(4,side*3*r,14*r,-7*r,2*r,3*r,2*r);
+                        if(boar) box(2,side*2.7f,7,-12,1,3,1);
+                        else {
+                            box(2,side*3*r,8*r,-10*r,4*r,3*r,3*r);
+                            box(4,side*2.6f*r,10*r,-11.5f*r,4*r,2.5f*r,1*r);
+                        }
+                        box(3,side*2.5f*r,10*r,-12*r,1*r,1*r,1*r);
+                    }
+                    for(int side:new int[]{-1,1}) for(int end:new int[]{-1,1})
+                        box(4,side*3*r,3*r,end*5*r,2.8f*r,6*r,3*r);
+                    count=4;
+                }
+                case LARGE_JAPANESE_FIELD_MOUSE -> {
+                    box(0,0,1.55f,0,3,2.5f,4.3f);
+                    box(2,0,.8f,-.2f,2.8f,1.2f,4);
+                    box(1,0,2,-2,2.8f,2.4f,2.4f);
+                    box(4,0,1.8f,-3.5f,1,.65f,.8f);
+                    for(int side:new int[]{-1,1}) {
+                        box(4,side*1.1f,3.3f,-1.6f,1.25f,1.5f,.45f);
+                        box(3,side*.95f,2.3f,-3.15f,.5f,.55f,.4f);
+                    }
+                    box(4,0,1,4.4f,.36f,.36f,5);
+                    count=1;
+                }
+                case RHINOCEROS_BEETLE, SAWTOOTH_STAG_BEETLE -> {
+                    box(0,0,1.1f,0,2.6f,1.5f,3.8f);
+                    box(3,0,1.1f,-1.65f,2.3f,1.3f,1.3f);
+                    boolean horn=k==Wildlife.Species.RHINOCEROS_BEETLE;
+                    if(horn) box(2,0,1.65f,-2.6f,.5f,.6f,2);
+                    for(int side:new int[]{-1,1}) {
+                        box(1,side*.65f,1.85f,.5f,1.15f,.3f,2.4f);
+                        box(2,side*(horn?.28f:.88f),horn?2:1,-3,.4f,.45f,horn?1.2f:2.3f);
+                        if(!horn) box(2,side*.58f,1,-3.9f,.6f,.45f,.5f);
+                    }
+                    for(int side:new int[]{-1,1}) for(int n=-1;n<=1;n++)
+                        box(4,side*1.55f,.45f,n*1.2f,1.5f,.55f,.35f);
+                    count=6;
+                }
                 case SEA_URCHIN -> {
                     box(0,0,2,0,4,3,4);
                     for(int i=0;i<12;i++) {
@@ -125,9 +176,14 @@ public final class WildlifeRenderer extends MobRenderer<Wildlife,WildlifeRendere
                 var part=moving[i];
                 float wave=Mth.sin(age*.3f+i*1.4f);
                 if(animal.kind==Wildlife.Species.RED_SQUIRREL) part.x=wave*.35f;
+                else if(animal.kind==Wildlife.Species.LARGE_JAPANESE_FIELD_MOUSE) {
+                    part.yRot=wave*.23f;
+                    part.x=wave*.55f;
+                } else if(animal.kind.beetle()) part.yRot=Mth.sin(walk*2+i*3.14f)*Math.min(1,speed)*.7f;
                 else if(animal.kind.woodland()) {
                     part.xRot=Mth.cos(walk*.66f)*Math.min(speed,1f)*.7f*(i==0 || i==3?1:-1);
-                    part.z=(i%2==0?-5:5)+4*Mth.sin(part.xRot);
+                    float stride=animal.kind==Wildlife.Species.RACCOON_DOG?.68f:1;
+                    part.z=((i%2==0?-5:5)+3*Mth.sin(part.xRot))*stride;
                 }
                 else part.yRot=wave*.26f;
             }

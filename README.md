@@ -7,6 +7,7 @@ Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を�
 [自然木の枝と小枝の巣](tools/regions-031.md)
 [樹齢による樹形と樹洞](tools/regions-032.md)
 [森の鳥の営巣と巣立ち](tools/regions-033.md)
+[森林の哺乳類と甲虫、採食と捕食](tools/regions-034.md)
 
 ### 大陸と深海のワールドを作る
 

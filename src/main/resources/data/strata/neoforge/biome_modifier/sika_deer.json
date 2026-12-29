@@ -1,12 +1,14 @@
 {
   "type": "neoforge:add_spawns",
   "biomes": [
-    "strata:autumn_woods"
+    "strata:autumn_woods",
+    "minecraft:forest",
+    "minecraft:birch_forest"
   ],
   "spawners": [
     {
       "type": "strata:sika_deer",
-      "weight": 5,
+      "weight": 3,
       "minCount": 1,
       "maxCount": 2
     }
