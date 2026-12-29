@@ -12,7 +12,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** One origin per five-by-five cell. A single feature owns both river crossings. */
+/** One origin per five-by-five cell. The first of four chunks evaluates the whole site. */
 record KarstGallery(BlockPos origin,Direction axis,int bend) {
     static boolean owner(long seed,int x,int z) {
         long hash=Cavern.sample(seed,Math.floorDiv(x,5),Math.floorDiv(z,5));
@@ -23,7 +23,7 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
     static KarstGallery plan(ChunkAccess center,long seed) {
         var pos=center.getPos();
         if(!owner(seed,pos.x,pos.z)) return null;
-        var p=pos.getMiddleBlockPosition(0);
+        var p=new BlockPos(pos.getMinBlockX(),0,pos.getMinBlockZ());
         int y=center.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,p.getX(),p.getZ());
         if(y<74 || y>192 || y-22<center.getMinBuildHeight() || y+11>=center.getMaxBuildHeight()) return null;
         if(!center.getBlockState(p.atY(y-5)).is(Geology.KARST.block.get())
@@ -34,8 +34,14 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
 
     static boolean generate(WorldGenLevel world,ChunkAccess center) {
         if(!(world instanceof WorldGenRegion region)) return false;
-        var plan=plan(center,world.getSeed());
-        if(plan==null) return false;
+        // The SE chunk is the anchor. From any of the four members the whole footprint
+        // is inside the feature step's radius of one. Never enter a completed feature pass.
+        var pos=center.getPos();
+        int ax=pos.x,az=pos.z;
+        boolean found=false;
+        for(int x=pos.x;x<=pos.x+1;x++) for(int z=pos.z;z<=pos.z+1;z++)
+            if(owner(world.getSeed(),x,z)) { ax=x; az=z; found=true; }
+        if(!found) return false;
         var area=new Access() {
             public ChunkAccess get(int x,int z) {
                 if(!region.hasChunk(x,z)) return null;
@@ -44,7 +50,10 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
             public boolean writable(BlockPos p) { return region.ensureCanWrite(p); }
             public void set(BlockPos p,BlockState b) { region.setBlock(p,b,2); }
         };
-        return plan.tryDirections(area)!=null;
+        var anchor=area.get(ax,az);
+        if(anchor==null || anchor.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) return false;
+        var plan=plan(anchor,world.getSeed());
+        return plan!=null && plan.tryDirections(area)!=null;
     }
 
     KarstGallery tryDirections(Access area) {
@@ -65,10 +74,13 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
     }
 
     BlockPos at(int t,int s,int h) {
-        return origin.relative(axis,t).relative(axis.getClockWise(),s).above(h);
+        // Integer diagonal coordinates. Each longitudinal step advances one cardinal
+        // block. Together t and s cover every block in the diamond exactly once.
+        int run=Math.floorDiv(t,2);
+        return origin.relative(axis,run-s).relative(axis.getClockWise(),t-run+s).above(h);
     }
-    int meander(int t) { return (int)Math.round(bend*1.5*Math.sin(t*.29)); }
-    private int halfWidth(int t) {
+    int meander(int t) { return (int)Math.round(bend*1.25*Math.sin(t*.29)); }
+    int halfWidth(int t) {
         return Math.abs(t)<=10 ? 6-t*t/25 : t>=14 && t<=19?3:2;
     }
     private int waterWidth(int t) {
@@ -86,14 +98,15 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
 
     boolean place(Access access) {
         // Resolve the complete footprint before any write. The one-block shell also fits.
-        ChunkAccess[] parts=new ChunkAccess[3];
-        for(int i=0;i<3;i++) {
-            var p=at(16*(i-1),0,0);
-            var chunk=access.get(p.getX()>>4,p.getZ()>>4);
-            // FEATURES is within the vanilla decoration window. After that, the column is read-only.
-            if(chunk==null || chunk.isUpgrading() || chunk.getPersistedStatus().isAfter(ChunkStatus.FEATURES)
-                    || !chunk.getPos().equals(new net.minecraft.world.level.ChunkPos(p))
-                    || !chunk.getAllReferences().isEmpty() || chunk.getAllStarts().values().stream().anyMatch(start->start.isValid())) return false;
+        ChunkAccess[] parts=new ChunkAccess[4];
+        int ax=origin.getX()>>4,az=origin.getZ()>>4;
+        if((origin.getX()&15)!=0 || (origin.getZ()&15)!=0) return false;
+        for(int i=0;i<4;i++) {
+            int x=ax-(i&1),z=az-(i>>1);
+            var chunk=access.get(x,z);
+            if(chunk==null || chunk.isUpgrading() || chunk.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)
+                    || chunk.getPos().x!=x || chunk.getPos().z!=z || !chunk.getAllReferences().isEmpty()
+                    || chunk.getAllStarts().values().stream().anyMatch(start->start.isValid())) return false;
             parts[i]=chunk;
         }
         // Retain mineral inclusions outside the navigation corridor as solid pillars.
@@ -111,7 +124,7 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
                     var q=col.above(h);
                     var block=chunk.getBlockState(q);
                     if(block.is(MineTimbers.ORES)) {
-                        if(s==meander(t) || t> -20 && s==meander(t-1) || cap>0) return false;
+                        if(s==0 || s==meander(t) || cap>0) return false;
                         pillar[(t+20)*13+s+6]=true;
                         continue;
                     }
@@ -151,8 +164,8 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
     }
 
     private ChunkAccess part(ChunkAccess[] parts,BlockPos p) {
-        int index=((p.getX()>>4)-(origin.getX()>>4))*axis.getStepX()
-                +((p.getZ()>>4)-(origin.getZ()>>4))*axis.getStepZ();
-        return parts[1+index];
+        int dx=(origin.getX()>>4)-(p.getX()>>4);
+        int dz=(origin.getZ()>>4)-(p.getZ()>>4);
+        return parts[dx+2*dz];
     }
 }

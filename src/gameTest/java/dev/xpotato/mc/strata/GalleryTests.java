@@ -32,9 +32,9 @@ final class GalleryTests {
 
     static void verify(GameTestHelper h,KarstGallery site,Area area) {
         for(int t=-20;t<=20;t++) {
-            var p=site.at(t,site.meander(t),-11);
+            var p=site.at(t,0,-11);
             h.assertTrue(area.read(p).is(Blocks.WATER) && area.read(p.above(2)).isAir(),"channel "+p);
-            if(t<20) h.assertTrue(area.read(p.relative(site.axis())).is(Blocks.WATER),"broken river "+t);
+            if(t<20) h.assertTrue(p.distManhattan(site.at(t+1,0,-11))==1,"broken river "+t);
         }
         h.assertTrue(area.read(site.at(0,0,-14)).is(Blocks.WATER) && area.read(site.at(0,0,-15)).blocksMotion(),"lake");
         for(int i=-10;i<=4;i++) h.assertTrue(area.read(site.at(17,site.meander(17),i)).isAir(),"spring opening");
@@ -44,27 +44,27 @@ final class GalleryTests {
         var level=h.getLevel();
         var registry=level.registryAccess().registryOrThrow(Registries.BIOME);
         for(var dir:Direction.Plane.HORIZONTAL) {
-            var site=new KarstGallery(new ChunkPos(-3,-4).getMiddleBlockPosition(99),dir,1);
+            var site=new KarstGallery(new BlockPos(-48,99,-64),dir,1);
             Area previous=null;
             for(int sign:new int[]{1,-1}) {
                 var area=new Area();
-                for(int i=-1;i<=1;i++) {
-                    var pos=new ChunkPos(site.at(sign*i*16,0,0));
+                for(int i=0;i<4;i++) {
+                    var pos=member(site,sign>0?i:3-i);
                     var chunk=new ProtoChunk(pos,UpgradeData.EMPTY,level,registry,null);
                     chunk.setPersistedStatus(ChunkStatus.NOISE);
                     for(var p:BlockPos.betweenClosed(pos.getMinBlockX(),83,pos.getMinBlockZ(),pos.getMaxBlockX(),99,pos.getMaxBlockZ()))
                         chunk.setBlockState(p,Blocks.STONE.defaultBlockState(),false);
-                    if(i==1) h.assertTrue(!site.place(area) && area.writes==0,"missing neighbor");
+                    if(i==3) h.assertTrue(!site.place(area) && area.writes==0,"missing neighbor");
                     area.add(chunk);
                 }
                 var neighbor=(ProtoChunk)area.chunks.get(new ChunkPos(site.at(16,0,0)));
-                neighbor.setPersistedStatus(ChunkStatus.INITIALIZE_LIGHT);
+                neighbor.setPersistedStatus(ChunkStatus.FEATURES);
                 h.assertTrue(!site.place(area) && area.writes==0,"protected completed neighbor");
                 neighbor.setPersistedStatus(ChunkStatus.NOISE);
                 area.denied=site.at(20,2,-8);
                 h.assertTrue(!site.place(area) && area.writes==0,"read-only neighbor");
                 area.denied=null;
-                var obstacle=site.at(20,site.meander(20),-10);
+                var obstacle=site.at(20,0,-10);
                 var last=area.chunks.get(new ChunkPos(obstacle));
                 for(var b:java.util.List.of(Blocks.IRON_ORE,Blocks.WATER,Blocks.LAVA,Blocks.OAK_PLANKS)) {
                     last.setBlockState(obstacle,b.defaultBlockState(),false);
@@ -97,8 +97,8 @@ final class GalleryTests {
             plans++;
             var area=new Area();
             area.add(center);
-            for(var d:Direction.Plane.HORIZONTAL) {
-                var p=site.origin().relative(d,16);
+            for(int i=1;i<4;i++) {
+                var p=member(site,i).getMiddleBlockPosition(0);
                 area.add(TerrainProbe.run(h,g,state,p.getX(),p.getZ(),Landform.Kind.BASE));
             }
             site=site.tryDirections(area);
@@ -111,6 +111,9 @@ final class GalleryTests {
         h.assertTrue(false,"no gallery "+probes+" "+plans);
     }
 
+    private static ChunkPos member(KarstGallery site,int i) {
+        return new ChunkPos((site.origin().getX()>>4)-(i&1),(site.origin().getZ()>>4)-(i>>1));
+    }
     static void decorated(GameTestHelper h) {
         var key=net.minecraft.resources.ResourceKey.create(Registries.DIMENSION,
                 net.minecraft.resources.ResourceLocation.parse("strata:cave_probe"));
@@ -137,15 +140,15 @@ final class GalleryTests {
                 var outlet=trial.at(17,trial.meander(17),-11);
                 if(!world.getBlockState(outlet).is(Blocks.WATER) || !world.canSeeSky(outlet.above())) continue;
                 var area=new Area();
-                for(int t:new int[]{-16,0,16}) area.add(world.getChunkAt(trial.at(t,0,0)));
+                for(int i=0;i<4;i++) area.add(world.getChunkAt(member(site,i).getMiddleBlockPosition(0)));
                 verify(h,trial,area);
                 var reverse=h.getLevel().getServer().getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION,
                         net.minecraft.resources.ResourceLocation.parse("strata:reverse_probe")));
                 h.assertTrue(reverse!=null && reverse.getSeed()==seed,"second test world");
                 var other=new Area();
-                for(int offset:new int[]{16,0,-16}) other.add(reverse.getChunkAt(trial.at(offset,0,0)));
+                for(int i=3;i>=0;i--) other.add(reverse.getChunkAt(member(site,i).getMiddleBlockPosition(0)));
                 verify(h,trial,other);
-                for(int u=-20;u<=20;u++) for(int v=-6;v<=6;v++) for(int y=-15;y<=-2;y++) {
+                for(int u=-20;u<=20;u++) for(int v=-trial.halfWidth(u);v<=trial.halfWidth(u);v++) for(int y=-15;y<=-2;y++) {
                     var at=trial.at(u,v,y);
                     for(var generated:new Area[]{area,other}) {
                         if(!generated.read(at).isAir()) continue;
