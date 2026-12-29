@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,21).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,22).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -58,6 +58,8 @@ final class Continents extends NoiseBasedChunkGenerator {
         var result=layout>=7?Region.inlet(p,baseShape,sea):baseShape;
         var fjord=layout>=21?Fjord.at(state.sampler(),x,z):null;
         if(fjord!=null) result=fjord.apply(x,z,p,result,sea);
+        var valley=layout>=22 && fjord!=null?Fjord.valley(state.sampler(),x,z):null;
+        if(valley!=null) result=valley.apply(x,z,result,sea);
         var site=layout>=17?Cataract.at(state.sampler(),x,z):null;
         return site==null?result:site.apply(x,z,result);
     }
@@ -76,7 +78,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         int original=super.getBaseHeight(x,z,type,world,state);
         var point=point(state,x,z);
         boolean waterCounts=type.isOpaque().test(Blocks.WATER.defaultBlockState());
-        if(waterCounts && original==getSeaLevel() &&
+        if(waterCounts && original==getSeaLevel() && (layout<22 || Fjord.valley(state.sampler(),x,z)==null) &&
                 (point.coast()<=(layout>=2?-.22:-.10) || Math.abs(point.valley())>=.20)) return original;
         int floor=waterCounts && original<=getSeaLevel()
                 ?super.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,state)-1:original-1;
@@ -201,6 +203,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         if(getBiomeSource() instanceof TropicalShelf shelf) shelf.sand(chunk,shapes,x0,z0,getSeaLevel()-1);
         if((finish || shore) && layout>=4) Erosion.surface(chunk,shapes,x0,z0);
         if(finish) Channels.finish(chunk,grid,shapes,x0,z0,getSeaLevel()-1);
+        if(grid.valley!=null) grid.valley.finish(chunk,shapes,x0,z0,getSeaLevel()-1);
         if(grid.cataract!=null) grid.cataract.green(chunk,shapes,x0,z0);
     }
 }

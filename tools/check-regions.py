@@ -21,7 +21,7 @@ assets = "assets/strata/"
 prefix = "data/strata/"
 langs = [data(assets+"lang/"+lang) for lang in ("en_us","ja_jp")]
 source = data(prefix+"worldgen/world_preset/continents")["dimensions"]["minecraft:overworld"]["generator"]
-assert source["layout"] == 21
+assert source["layout"] == 22
 for key in source["biome_source"]["regions"].values():
     name = key.split(":")[1]
     assert len(data(prefix+"worldgen/biome/"+name)["features"]) == 11

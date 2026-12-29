@@ -23,7 +23,7 @@ final class FjordTests {
                         "fjord obstruction "+f+" "+t+" "+side+" "+shape);
                 min=Math.min(min,62-shape.floor());
                 if(side==0 && (x%16==0 || z%16==0)) {
-                    var grid=new Landform(sampler,x&~15,z&~15,21);
+                    var grid=new Landform(sampler,x&~15,z&~15,g.layout);
                     h.assertTrue(grid.column(x&15,z&15,96,62).equals(shape),"fjord seam");
                 }
             }

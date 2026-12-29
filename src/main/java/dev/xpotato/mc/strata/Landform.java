@@ -41,6 +41,7 @@ final class Landform {
     }
     private final Climate.Sampler climate;
     final Cataract cataract;
+    final HangingValley valley;
     private final Fjord fjord;
     private final boolean modern;
     final boolean inlandFlow,relief;
@@ -74,6 +75,7 @@ final class Landform {
         var base=coastal?Coasts.profile(p,s,sea,originX+x,originZ+z,dunes):s;
         var result=inlets?Region.inlet(p,base,sea):base;
         if(fjord!=null) result=fjord.apply(originX+x,originZ+z,p,result,sea);
+        if(valley!=null) result=valley.apply(originX+x,originZ+z,result,sea);
         return cataract==null?result:cataract.apply(originX+x,originZ+z,result);
     }
     Shape localNeighbour(int x,int z,int sea) {
@@ -81,6 +83,7 @@ final class Landform {
         var s=shape(p,sea,sea,modern,relief);
         // Only wet channels enter routing. Banks need no decoration outside this chunk.
         var result=eroded && s.channel()?Erosion.pool(p,s,sea,this,climate,x,z,relief):s;
+        if(valley!=null) result=valley.apply(originX+x,originZ+z,result,sea);
         return cataract==null?result:cataract.apply(originX+x,originZ+z,result);
     }
     private final Point[] nodes=new Point[25];
@@ -91,6 +94,7 @@ final class Landform {
         this(sampler,x,z,modern?3:1);
     }
     Landform(Climate.Sampler sampler,int x,int z,int layout) {
+        valley=layout>=22?Fjord.valley(sampler,x+8,z+8):null;
         fjord=layout>=21?Fjord.at(sampler,x+8,z+8):null;
         cataract=layout>=17?Cataract.at(sampler,x+8,z+8):null;
         eroded=layout>=4;

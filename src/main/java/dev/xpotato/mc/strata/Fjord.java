@@ -11,6 +11,8 @@ record Fjord(int x,int z,int dx,int dz,int bend,int depth) {
     private static final class Cache {
         WeakReference<Climate.Sampler> owner=new WeakReference<>(null);
         final Fjord[] sites=new Fjord[16];
+        final HangingValley[] valleys=new HangingValley[16];
+        int planned;
         final long[] keys=new long[16];
         int valid;
     }
@@ -22,17 +24,31 @@ record Fjord(int x,int z,int dx,int dz,int bend,int depth) {
         if(cache.owner.get()!=sampler) {
             cache.owner=new WeakReference<>(sampler);
             cache.valid=0;
+            cache.planned=0;
         }
         int i=(a&3)+4*(b&3);
         long key=((long)a<<32)|(b&0xffffffffL);
         if((cache.valid&(1<<i))==0 || cache.keys[i]!=key) {
             int hash=(a*73428767)^(b*912931);
             int u=a*1024+480+(hash&60),v=b*1024+480+((hash>>>9)&60);
+            cache.planned&=~(1<<i);
             cache.sites[i]=locate(sampler,u,v);
             cache.keys[i]=key;
             cache.valid|=1<<i;
         }
         return cache.sites[i];
+    }
+
+    static HangingValley valley(Climate.Sampler sampler,int a,int b) {
+        var f=at(sampler,a,b);
+        if(f==null) return null;
+        var cache=LAST.get();
+        int i=((a>>10)&3)+4*((b>>10)&3);
+        if((cache.planned&(1<<i))==0) {
+            cache.valleys[i]=HangingValley.locate(sampler,f);
+            cache.planned|=1<<i;
+        }
+        return cache.valleys[i];
     }
 
     private static Fjord locate(Climate.Sampler sampler,int x,int z) {
