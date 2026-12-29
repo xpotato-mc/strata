@@ -105,7 +105,7 @@ public final class TerrainTests {
         HarbourTests.check(h,(Continents)generator,state);
         ShelfTests.check(h,(Continents)generator,state);
         GrottoTests.check(h);
-        FjordTests.check(h,(Continents)generator,galleries,state);
+        FjordTests.check(h,(Continents)generator,galleries,state,42L);
         GalleryTests.check(h,(Continents)generator,state);
         CavernTests.check(h,(Continents)generator,previousWater,state);
         CataractTests.check(h,(Continents)generator,previousRelief,previousGorge,state);

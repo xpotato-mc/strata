@@ -62,11 +62,26 @@ record Fjord(int x,int z,int dx,int dz,int bend,int depth) {
     private Point sample(Climate.Sampler sampler,int t,int side) {
         return single(sampler,worldX(t,side),worldZ(t,side));
     }
+    boolean overlaps(Cataract falls) {
+        if(falls==null) return false;
+        // Conservative projection: the falls and their rim extend at most 136
+        // blocks along either world axis from their anchor.
+        int along=(falls.x()-x)*dx+(falls.z()-z)*dz;
+        int across=(falls.z()-z)*dx-(falls.x()-x)*dz;
+        return along>=-432-136 && along<=408+136 && Math.abs(across)<=232+136;
+    }
+
     private boolean clear(Climate.Sampler sampler) {
+        // The four 512 m cataract cells are wholly contained in this 1024 m cell.
+        for(int i=0;i<4;i++) {
+            int a=(x&~1023)+256+512*(i&1),b=(z&~1023)+256+512*(i>>1);
+            if(overlaps(Cataract.at(sampler,a,b))) return false;
+        }
         // Reject land barriers offshore and crossings of existing inland river belts.
         for(int t=-416;t<=320;t+=16) for(int side=-32;side<=32;side+=32) {
             var p=sample(sampler,t,side);
-            if(t<=-352 && p.coast()>-.29 || p.coast()>-.22 && Math.abs(p.valley())<.26) return false;
+            if((t<=-352 && p.coast()>-.29) || (p.coast()>-.22 && Math.abs(p.valley())<.26)
+                    || (p.erosion()>.26 && Coasts.inShoreBand(p))) return false;
         }
         return true;
     }

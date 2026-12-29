@@ -27,8 +27,12 @@ final class ReliefSurvey {
                     int x=i&15,z=i>>4;
                     var s=cols[i];
                     var prev=before[i];
-                    if(g.layout<21 || prev.channel() || s.channel() || Fjord.at(state.sampler(),a+x,b+z)==null)
-                        h.assertTrue(prev.kind()==s.kind(),"channel footprint");
+                    if(prev.kind()!=s.kind()) {
+                        var f=g.layout>=21?Fjord.at(state.sampler(),a+x,b+z):null;
+                        var prior=new Landform(state.sampler(),a,b,20).column(x,z,75,62);
+                        h.assertTrue(f!=null && !prev.channel() && !s.channel() && prior.kind()==prev.kind()
+                                && f.apply(a+x,b+z,grid.at(x,z),prior,62).equals(s),"channel footprint");
+                    }
                     if(!s.channel()) continue;
                     if(x==0||z==0||x==15||z==15) {
                         var pt=network(single(state.sampler(),a+x,b+z));
