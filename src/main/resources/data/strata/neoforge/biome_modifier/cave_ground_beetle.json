@@ -2,7 +2,9 @@
   "type": "neoforge:add_spawns",
   "biomes": [
     "minecraft:lush_caves",
-    "minecraft:dripstone_caves"
+    "minecraft:dripstone_caves",
+    "strata:limestone_caves",
+    "strata:crystal_vault"
   ],
   "spawners": [
     {

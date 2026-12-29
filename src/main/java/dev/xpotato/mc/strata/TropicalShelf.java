@@ -28,7 +28,8 @@ final class TropicalShelf extends BiomeSource {
             Biome.CODEC.fieldOf("lagoon").forGetter(s->s.lagoon),
             Biome.CODEC.fieldOf("reef").forGetter(s->s.reef),
             Inland.CODEC.optionalFieldOf("inland").forGetter(s->s.inland),
-            Region.CODEC.optionalFieldOf("regions").forGetter(s->s.regions)
+            Region.CODEC.optionalFieldOf("regions").forGetter(s->s.regions),
+            CaveRegions.CODEC.optionalFieldOf("caves").forGetter(s->s.caves)
     ).apply(b,TropicalShelf::new));
     static void register(IEventBus bus) {
         var types=DeferredRegister.create(Registries.BIOME_SOURCE,"strata");
@@ -38,13 +39,17 @@ final class TropicalShelf extends BiomeSource {
     final BiomeSource base;
     final Holder<Biome> lagoon,reef;
     final Optional<Region> regions;
+    final Optional<CaveRegions> caves;
     final Optional<Inland> inland;
-    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions) {
-        this(base,lagoon,reef,inland,regions,false,false);
+    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions,Optional<CaveRegions> caves) {
+        this(base,lagoon,reef,inland,regions,caves,false,false);
     }
     private final boolean relief,cataracts;
-    TropicalShelf withRelief(boolean falls) { return new TropicalShelf(base,lagoon,reef,inland,regions,true,falls); }
-    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions,boolean relief,boolean falls) {
+    TropicalShelf withRelief(boolean falls,boolean underground) {
+        return new TropicalShelf(base,lagoon,reef,inland,regions,underground?caves:Optional.empty(),true,falls);
+    }
+    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions,Optional<CaveRegions> caves,boolean relief,boolean falls) {
+        this.caves=caves;
         this.cataracts=falls;
         this.relief=relief;
         this.regions=regions;
@@ -57,10 +62,14 @@ final class TropicalShelf extends BiomeSource {
     @Override protected Stream<Holder<Biome>> collectPossibleBiomes() {
         return Stream.concat(Stream.concat(base.possibleBiomes().stream(),Stream.of(lagoon,reef)),
                 Stream.concat(inland.stream().flatMap(i->Stream.of(i.lake,i.stream,i.delta)),
-                        regions.stream().flatMap(Region::all)));
+                        Stream.concat(regions.stream().flatMap(Region::all),caves.stream().flatMap(CaveRegions::all))));
     }
     @Override public Holder<Biome> getNoiseBiome(int x,int y,int z,Climate.Sampler sampler) {
         var original=base.getNoiseBiome(x,y,z,sampler);
+        if(caves.isPresent() && y>=-12 && y<=8) {
+            var cave=caves.get().choose(original,x,y,z,sampler);
+            if(cave!=null) return cave;
+        }
         if(regions.isPresent()) {
             if(cataracts && y>=14 && y<=43 && regions.get().gorge().isPresent()
                     && !original.is(Biomes.LUSH_CAVES) && !original.is(Biomes.DRIPSTONE_CAVES) && !original.is(Biomes.DEEP_DARK)) {

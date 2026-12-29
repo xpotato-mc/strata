@@ -27,7 +27,7 @@ record Region(Holder<Biome> woods,Holder<Biome> marsh,Holder<Biome> kelp,Holder<
     Stream<Holder<Biome>> all() { return Stream.concat(Stream.of(woods,marsh,kelp,vent),Stream.concat(montane.stream(),gorge.stream())); }
 
     // Aligned quart columns recur through vertical sections. Retain no world or registry references.
-    private record Column(int x,int z,double coast,boolean vent,boolean marsh,boolean forest) {}
+    private record Column(int x,int z,double coast,Landform.Point geology,boolean vent,boolean marsh,boolean forest) {}
     private static final class Grid {
         java.lang.ref.WeakReference<Climate.Sampler> last=new java.lang.ref.WeakReference<>(null);
         final Column[] cells=new Column[64];
@@ -44,10 +44,11 @@ record Region(Holder<Biome> woods,Holder<Biome> marsh,Holder<Biome> kelp,Holder<
             boolean tidal=p.coast()<-.105 && p.coast()>-.23 && p.erosion()>.28;
             boolean forest=p.coast()>.04 && p.erosion()<.25;
             boolean river=(tidal || forest) && Math.abs(p.valley())<.20 && shape(p,62,62,true).channel();
-            return cells[slot]=new Column(x,z,p.coast(),ridge,tidal && !river,forest && !river);
+            return cells[slot]=new Column(x,z,p.coast(),p,ridge,tidal && !river,forest && !river);
         }
     }
     private static final ThreadLocal<Grid> GRID=ThreadLocal.withInitial(Grid::new);
+    static Landform.Point geology(Climate.Sampler sampler,int x,int z) { return GRID.get().at(sampler,x,z).geology; }
 
     Holder<Biome> choose(Holder<Biome> base,int x,int y,int z,Climate.Sampler sampler) {
         if(y>38 || y< -12) return null;

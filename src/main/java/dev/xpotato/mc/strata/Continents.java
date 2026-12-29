@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,23).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,24).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -41,7 +41,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     final Holder<NoiseGeneratorSettings> base;
     final int layout;
     private Continents(BiomeSource source,Holder<NoiseGeneratorSettings> settings,int layout) {
-        super(layout>=16 && source instanceof TropicalShelf shelf?shelf.withRelief(layout>=17):source,layout>=2?Basins.expand(settings,layout):settings);
+        super(layout>=16 && source instanceof TropicalShelf shelf?shelf.withRelief(layout>=17,layout>=24):source,layout>=2?Basins.expand(settings,layout):settings);
         this.base=settings;
         this.layout=layout;
     }
@@ -162,6 +162,8 @@ final class Continents extends NoiseBasedChunkGenerator {
         super.applyBiomeDecoration(w,chunk,structures);
         if(enabled) KarstGallery.skylight(w,chunk,gallery);
         if(gallery) return;
+        if(layout>=24 && RiverNavigation.caverns() && getBiomeSource() instanceof TropicalShelf shelf && shelf.caves.isPresent())
+            CaveFeatures.decorate(chunk,w.getSeed(),shelf.caves.get());
         // A successful cavity owns this structure-free chunk's remaining geology pass.
         // In particular, no later spring or waterfall gallery can breach its checked shell.
         if(layout>=19 && cavern(chunk,w.getSeed(),RiverNavigation.caverns(),RiverNavigation.groundwater(),RiverNavigation.SPRINGS.get())!=null)

@@ -1,6 +1,8 @@
 {
   "values": [
     "minecraft:lush_caves",
-    "minecraft:dripstone_caves"
+    "minecraft:dripstone_caves",
+    "strata:subterranean_lake",
+    "strata:limestone_caves"
   ]
 }

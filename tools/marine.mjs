@@ -41,7 +41,7 @@ export function marine({json,pixels,a,d,names}) {
  shelf({json,pixels,a,d,names});
  json(d+"tags/worldgen/biome/coastal_waters",{values:["#strata:reef_waters","minecraft:lukewarm_ocean","minecraft:ocean"]});
  for(const [name,values] of Object.entries({
-   cave_waters:["minecraft:lush_caves","minecraft:dripstone_caves"],
+   cave_waters:["minecraft:lush_caves","minecraft:dripstone_caves","strata:subterranean_lake","strata:limestone_caves"],
    stream_waters:["strata:mist_gorge","strata:mountain_stream","minecraft:frozen_river"],
    river_waters:["minecraft:river"],
    estuary_waters:["strata:river_delta","strata:salt_marsh"],
@@ -92,11 +92,11 @@ function wildlife({json,pixels,a,d,names}) {
   ["lemming", "レミング", "Lemming", "937144 db9c54 f6dfbb 211814 553629", ["minecraft:snowy_plains", "minecraft:snowy_taiga", "minecraft:grove", "minecraft:snowy_slopes"], 3],
   ["fennec", "フェネック", "Fennec Fox", "d6a263 eec389 fff0cd 362321 ad6950", ["minecraft:desert", "minecraft:badlands", "minecraft:eroded_badlands"], 2],
   ["desert_locust", "サバクトビバッタ", "Desert Locust", "b98b32 dcbc54 f2dd8b 281d17 885438", ["minecraft:desert", "minecraft:badlands", "minecraft:eroded_badlands"], 3],
-  ["cave_salamander", "洞窟サンショウウオ", "Cave Salamander", "84534c b77a62 edc892 201718 4e383c", ["minecraft:lush_caves", "minecraft:dripstone_caves"], 1],
-  ["cave_ground_beetle","メクラチビゴミムシ","Cave Ground Beetle","bb7445 ffdaa1 e5af77 78462e 915832",["minecraft:lush_caves","minecraft:dripstone_caves"],1],
-  ["greater_horseshoe_bat","キクガシラコウモリ","Greater Horseshoe Bat","705243 a7896c 402e2d 20181d dbab88",["minecraft:dripstone_caves"],2],
-  ["little_brown_bat","トビイロホオヒゲコウモリ","Little Brown Bat","483637 88655a 30252d 17151a c7917a",["minecraft:lush_caves"],2],
-  ["cave_cricket", "カマドウマ", "Cave Cricket", "846045 b1855e d5ab7a 211610 533424", ["minecraft:lush_caves", "minecraft:dripstone_caves"], 1],
+  ["cave_salamander", "洞窟サンショウウオ", "Cave Salamander", "84534c b77a62 edc892 201718 4e383c", ["minecraft:lush_caves", "minecraft:dripstone_caves","strata:fungal_caves","strata:subterranean_lake"], 1],
+  ["cave_ground_beetle","メクラチビゴミムシ","Cave Ground Beetle","bb7445 ffdaa1 e5af77 78462e 915832",["minecraft:lush_caves","minecraft:dripstone_caves","strata:limestone_caves","strata:crystal_vault"],1],
+  ["greater_horseshoe_bat","キクガシラコウモリ","Greater Horseshoe Bat","705243 a7896c 402e2d 20181d dbab88",["minecraft:dripstone_caves","strata:limestone_caves","strata:crystal_vault"],2],
+  ["little_brown_bat","トビイロホオヒゲコウモリ","Little Brown Bat","483637 88655a 30252d 17151a c7917a",["minecraft:lush_caves","strata:fungal_caves","strata:subterranean_lake"],2],
+  ["cave_cricket", "カマドウマ", "Cave Cricket", "846045 b1855e d5ab7a 211610 533424", ["minecraft:lush_caves", "minecraft:dripstone_caves","strata:fungal_caves","strata:limestone_caves"], 1],
   ["wild_boar","イノシシ","Wild Boar","573c30 765342 f4dba6 1c1614 36261f",["autumn_woods","minecraft:forest","minecraft:dark_forest"],2],
   ["raccoon_dog","タヌキ","Raccoon Dog","886e54 aa8860 e3caa3 110f10 382c29",["autumn_woods","minecraft:forest","minecraft:birch_forest"],2],
   ["large_japanese_field_mouse","アカネズミ","Large Japanese Field Mouse","935630 b6784e f1dcbb 161218 db977d",["autumn_woods","montane_forest","minecraft:forest","minecraft:taiga"],2],

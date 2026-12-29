@@ -44,7 +44,7 @@ final class ShelfTests {
             var b=src.getNoiseBiome(x,15,z,sampler);
             var deep=src.getNoiseBiome(x,0,z,sampler);
             var below=src.base.getNoiseBiome(x,0,z,sampler);
-            if(!deep.equals(below)) {
+            if(!deep.equals(below) && !CaveFeatures.member(src.caves.orElseThrow(),deep)) {
                 var point=Landform.single(sampler,x*4,z*4);
                 h.assertTrue(deep.is(Region.VENT) && below.is(BiomeTags.IS_DEEP_OCEAN) && point.coast()<-.56
                         && Landform.oceanRidge(point)>.38,"deep ocean ridge only");

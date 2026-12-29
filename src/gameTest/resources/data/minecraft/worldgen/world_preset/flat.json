@@ -26,7 +26,7 @@
       "type": "minecraft:overworld",
       "generator": {
         "type": "strata:continents",
-        "layout": 23,
+        "layout": 24,
         "biome_source": {
           "type": "strata:tropical_shelf",
           "base": {
@@ -35,7 +35,7 @@
           },
           "lagoon": "strata:lagoon",
           "reef": "strata:coral_reef",
-          "regions": {
+          "caves":{"limestone":"strata:limestone_caves","crystal":"strata:crystal_vault","lake":"strata:subterranean_lake","volcanic":"strata:lava_tubes","fungal":"strata:fungal_caves"},"regions": {
             "gorge": "strata:mist_gorge",
             "montane": "strata:montane_forest",
             "woods": "strata:autumn_woods",
@@ -56,7 +56,7 @@
       "type": "minecraft:overworld",
       "generator": {
         "type": "strata:continents",
-        "layout": 23,
+        "layout": 24,
         "biome_source": {
           "type": "strata:tropical_shelf",
           "base": {
@@ -65,7 +65,7 @@
           },
           "lagoon": "strata:lagoon",
           "reef": "strata:coral_reef",
-          "regions": {
+          "caves":{"limestone":"strata:limestone_caves","crystal":"strata:crystal_vault","lake":"strata:subterranean_lake","volcanic":"strata:lava_tubes","fungal":"strata:fungal_caves"},"regions": {
             "gorge": "strata:mist_gorge",
             "montane": "strata:montane_forest",
             "woods": "strata:autumn_woods",
