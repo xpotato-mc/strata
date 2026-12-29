@@ -114,7 +114,7 @@ final class GalleryTests {
         long seed=world.getSeed();
         var rng=new java.util.Random(20027);
         int attempts=0;
-        for(int n=0;n<150000 && attempts<6;n++) {
+        for(int n=0;n<150000 && attempts<12;n++) {
             int x=rng.nextInt(-4096,4096),z=rng.nextInt(-4096,4096);
             if(!KarstGallery.owner(seed,x,z)) continue;
             var p=new ChunkPos(x,z).getMiddleBlockPosition(0);
@@ -124,6 +124,7 @@ final class GalleryTests {
             if(site==null) continue;
             attempts++;
             world.getChunk(x,z);
+            com.mojang.logging.LogUtils.getLogger().info("KARST_PROBE {} {} {}",x,z,world.getBlockState(site.origin().below(11)));
             if(!world.getBlockState(site.origin().below(11)).is(Blocks.WATER)) continue;
             for(var d:Direction.Plane.HORIZONTAL) {
                 var trial=new KarstGallery(site.origin(),d,site.bend());

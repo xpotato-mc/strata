@@ -25,7 +25,7 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
         if(!owner(seed,pos.x,pos.z)) return null;
         var p=pos.getMiddleBlockPosition(0);
         int y=center.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,p.getX(),p.getZ());
-        if(y<74 || y>192 || y-17<center.getMinBuildHeight() || y+6>=center.getMaxBuildHeight()) return null;
+        if(y<74 || y>192 || y-19<center.getMinBuildHeight() || y+7>=center.getMaxBuildHeight()) return null;
         if(!center.getBlockState(p.atY(y-5)).is(Geology.KARST.block.get())
                 || !center.getBlockState(p.atY(y-6)).is(Geology.KARST.block.get())) return null;
         long hash=Cavern.sample(seed,pos.x,pos.z);
