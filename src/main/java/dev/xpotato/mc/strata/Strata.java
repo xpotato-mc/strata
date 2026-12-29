@@ -77,6 +77,7 @@ public final class Strata {
         Wildlife.register(bus,ITEMS);
         GrasslandAnimal.register(bus,ITEMS);
         AlpineAnimal.register(bus,ITEMS);
+        RainforestAnimal.register(bus,ITEMS);
         FieldAnimal.register(bus,ITEMS);
         ITEMS.registerSimpleBlockItem("spring_sinter",SINTER);
         Geology.register(BLOCKS,ITEMS);

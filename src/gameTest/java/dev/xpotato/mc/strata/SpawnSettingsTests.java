@@ -29,6 +29,7 @@ public final class SpawnSettingsTests {
         for(var k:FieldAnimal.Species.values()) entities.add(k.type.get().create(w));
         for(var k:GrasslandAnimal.Species.values()) entities.add(k.type.get().create(w));
         for(var k:AlpineAnimal.Species.values()) entities.add(k.type.get().create(w));
+        for(var k:RainforestAnimal.Species.values()) entities.add(k.type.get().create(w));
         for(var k:MarineLife.Species.values()) entities.add(k.type.get().create(w));
         for(var e:entities) e.moveTo(p,0,0);
         var chunk=w.getChunkAt(p);

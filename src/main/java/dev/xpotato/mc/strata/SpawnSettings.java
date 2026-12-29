@@ -60,6 +60,7 @@ public final class SpawnSettings {
         var waters=source("/strata-waters.json");
         for(var k:GrasslandAnimal.Species.values()) define(b,k.id,null);
         for(var k:AlpineAnimal.Species.values()) define(b,k.id,null);
+        for(var k:RainforestAnimal.Species.values()) define(b,k.id,null);
         for(var k:Wildlife.Species.values()) define(b,k.id,null);
         for(var k:FieldAnimal.Species.values()) define(b,k.id,null);
         for(var k:MarineLife.Species.values()) define(b,k.id,waters.getAsJsonObject(k.id));

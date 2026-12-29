@@ -51,7 +51,8 @@ public final class SpawnSurvey {
         w.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false,server);
         w.getChunkSource().setSpawnSettings(false,true);
         var survey=new SpawnSurvey();
-        survey.target=biome.equals("forest")?SpawnSettings.WOODLAND:GrasslandAnimal.CATEGORY;
+        if(biome.equals("jungle")) jungle(w);
+        survey.target=biome.equals("forest") || biome.equals("jungle")?SpawnSettings.WOODLAND:GrasslandAnimal.CATEGORY;
         SpawnSettings.caps.forEach((name,value)->survey.caps.put(name,value.getAsInt()));
         var rule=w.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
         rule.set(false,server);
@@ -83,6 +84,21 @@ public final class SpawnSurvey {
                     h.succeed();
                 }
             });
+        }
+    }
+
+    // Synthetic habitat, not a claim about jungle density in generated terrain.
+    private static void jungle(ServerLevel w) {
+        var leaves=net.minecraft.world.level.block.Blocks.JUNGLE_LEAVES.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT,true);
+        for(int x=43;x<=57;x++) for(int z=43;z<=57;z++) {
+            if(x==50 && z==50) continue;
+            for(int dx:new int[]{3,11}) for(int dz:new int[]{3,11}) {
+                var base=new net.minecraft.core.BlockPos(x*16+dx,w.getMinBuildHeight()+4,z*16+dz);
+                for(int y=0;y<5;y++) w.setBlock(base.above(y),net.minecraft.world.level.block.Blocks.JUNGLE_LOG.defaultBlockState(),2);
+                for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) w.setBlock(base.offset(i,5,j),leaves,2);
+                w.setBlock(base.offset(2,-1,0),net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(),2);
+            }
         }
     }
 

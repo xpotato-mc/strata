@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        biome: [plains, forest, savanna]
+        biome: [plains, forest, savanna, jungle]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

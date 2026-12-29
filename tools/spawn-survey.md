@@ -4,19 +4,20 @@ Strata 0.43.0-dev の動物がプレイヤーの周囲で自然発生するか�
 
 ## 再実行
 
-GitHub Actions の「Natural spawn survey」を手動で実行すると、3種類のバイオームで個別に起動し、それぞれのログを保存する。ローカルでは次のコマンドで1地域ずつ実行する。
+GitHub Actions の「Natural spawn survey」を手動で実行すると、4種類のバイオームで個別に起動し、それぞれのログを保存する。ローカルでは次のコマンドで1地域ずつ実行する。
 
 ```sh
 STRATA_SPAWN_SURVEY=plains ./gradlew --no-daemon runGameTestServer
 STRATA_SPAWN_SURVEY=forest ./gradlew --no-daemon runGameTestServer
 STRATA_SPAWN_SURVEY=savanna ./gradlew --no-daemon runGameTestServer
+STRATA_SPAWN_SURVEY=jungle ./gradlew --no-daemon runGameTestServer
 ```
 
 作業先は地域別の `build/spawn-survey-*`。テスト専用の新しい作業ディレクトリで実行する。通常のGameTestとは分離してあり、計測中はゲームルールの変更と自然発生したMobの除去を行う。プレイ用のワールドは使わない。
 
 ## 条件と読み方
 
-- Minecraft Java 1.21.1、NeoForge 21.1.268、Strata単体。草ブロックの平地でバイオームだけを変更する。木、川、構造物は生成しない。1.21.1 の FlatLevelSource は spawnOriginalMobs が空で、チャンク生成時に動物を配置しない。昼・晴れで、敵対Mobの自然発生を停止する。
+- Minecraft Java 1.21.1、NeoForge 21.1.268、Strata単体。草ブロックの平地でバイオームだけを変更する。平原・森林・サバンナでは木、川、構造物は生成しない。ジャングル試験ではプレイヤーのいるチャンクを除き、15×15チャンクに各4本の試験木と浅い水場を置く。1.21.1 の FlatLevelSource は spawnOriginalMobs が空で、チャンク生成時に動物を配置しない。昼・晴れで、敵対Mobの自然発生を停止する。
 - 模擬プレイヤー1人を固定し、400ティック準備する。サーバーがプレイヤー位置を追跡し、対象チャンク数が289であることを確認する。
 - Strataの6枠をすべて0にした条件をA、設定ファイルどおりの条件をBとして、A→B→B→Aの順で各1,200ティック観察する。各区間の開始時に自然発生したMobを除去する。AでもStrataは読み込まれている。
 - 20ティックおきに読み込み済みのオーバーワールド内で、生きている自然発生個体を数える。バニラは minecraft 名前空間の CREATURE、Strataは strata 名前空間が対象。ログの vanilla と strata は各60標本の平均同時個体数、peaks は種ごとの最大同時個体数。出現回数や視界内の数とは異なる。
