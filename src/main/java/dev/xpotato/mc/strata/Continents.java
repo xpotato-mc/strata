@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,19).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,20).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -148,6 +148,8 @@ final class Continents extends NoiseBasedChunkGenerator {
 
     @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel w,ChunkAccess chunk,StructureManager structures) {
         super.applyBiomeDecoration(w,chunk,structures);
+        if(layout>=20 && RiverNavigation.caverns() && RiverNavigation.groundwater()
+                && KarstGallery.generate(w,chunk)) return;
         // A successful cavity owns this structure-free chunk's remaining geology pass.
         // In particular, no later spring or waterfall gallery can breach its checked shell.
         if(layout>=19 && cavern(chunk,w.getSeed(),RiverNavigation.caverns(),RiverNavigation.groundwater(),RiverNavigation.SPRINGS.get())!=null)
