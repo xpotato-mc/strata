@@ -112,11 +112,10 @@ record KarstGallery(BlockPos origin,Direction axis,int bend) {
         // Retain mineral inclusions outside the navigation corridor as solid pillars.
         boolean[] pillar=new boolean[41*13];
         for(int t=-20;t<=20;t++) {
-            var p=at(t,0,0);
-            var chunk=part(parts,p);
             for(int s=-halfWidth(t);s<=halfWidth(t);s++) {
                 int base=floor(t,s),cap=roof(t,s);
                 var col=at(t,s,0);
+                var chunk=part(parts,col);
                 if(!access.writable(col.above(base+1)) || !access.writable(col.above(cap))) return false;
                 int surface=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,col.getX(),col.getZ())-origin.getY();
                 if(cap>0 && (surface< -3 || surface>8)) return false;

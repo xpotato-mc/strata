@@ -76,8 +76,8 @@ final class GalleryTests {
                 h.assertTrue(site.place(area) && area.read(pillar).is(Blocks.IRON_ORE)
                         && area.read(pillar.below()).is(Blocks.STONE),"preserve ore pillar "+dir);
                 verify(h,site,area);
-                if(previous!=null) for(int t=-21;t<=21;t++) for(int s=-7;s<=7;s++) for(int y=-16;y<=10;y++) {
-                    var p=site.at(t,s,y);
+                if(previous!=null) for(int t=-16;t<16;t++) for(int s=-16;s<16;s++) for(int y=-16;y<=10;y++) {
+                    var p=site.origin().offset(t,y,s);
                     h.assertTrue(previous.read(p).equals(area.read(p)),"order "+p);
                 }
                 previous=area;
