@@ -21,12 +21,13 @@ final class Workings {
         if((hash&7)!=0) return null;
         boolean rich=OreBelt.rich(seed,pos.x,pos.z);
         if(!rich && (hash&31)!=0) return null;
+        int low=Math.max(-44,c.getMinBuildHeight()+2),high=Math.min(31,c.getMaxBuildHeight()-4);
         int attempts=0;
         var scan=new BlockPos.MutableBlockPos();
         for(int i=0;i<8;i++) {
             var dir=Direction.from2DDataValue(((int)(hash>>>9)+i) & 3);
             var start=pos.getMiddleBlockPosition(0).relative(dir.getOpposite(),4).relative(dir.getClockWise(),i<4?-3:2);
-            for(int y=-44;y<=31;y++) {
+            for(int y=low;y<=high;y++) {
                 scan.set(start.getX(),y,start.getZ());
                 if(!c.getBlockState(scan).isAir() || !rock(c.getBlockState(scan.below()))
                         || !rock(c.getBlockState(scan.relative(dir)))) continue;

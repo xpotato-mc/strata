@@ -25,9 +25,16 @@ final class MineTimbers {
         var normal=registry.get(MINE);
         var mesa=regional?registry.get(MESA):null;
         var pos=chunk.getPos();
-        for(var mine:chunk.getAllReferences().keySet()) {
-            if(mine!=normal && mine!=mesa) continue;
-            for(var start:manager.startsForStructure(pos,s->s==mine)) for(var piece:start.getPieces()) {
+        // First success wins. Hash iteration must not choose which corridor gets the cut.
+        for(int i=0;i<(regional?2:1);i++) {
+            var mine=i==0?normal:mesa;
+            if(mine==null || chunk.getReferencesForStructure(mine).isEmpty()) continue;
+            var starts=manager.startsForStructure(pos,s->s==mine);
+            if(regional && starts.size()>1) {
+                starts=new java.util.ArrayList<>(starts);
+                starts.sort(java.util.Comparator.comparingLong(s->s.getChunkPos().toLong()));
+            }
+            for(var start:starts) for(var piece:start.getPieces()) {
                 var box=piece.getBoundingBox();
                 if(box.getYSpan()!=3 || Math.min(box.getXSpan(),box.getZSpan())!=3) continue;
                 if(inspect(w,box,pos.getMinBlockX(),pos.getMinBlockZ(),drifts,RiverNavigation.mineTimbers(),
