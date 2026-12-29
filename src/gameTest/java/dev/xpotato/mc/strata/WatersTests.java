@@ -47,6 +47,11 @@ public final class WatersTests {
         var gorge=Landform.shape(new Landform.Point(.5,-.65,0),110,62,true);
         h.assertTrue(channel(lake,lake.water())==LAKE && channel(gorge,gorge.water())==STREAM
                 && channel(lake,lake.floor())==null && channel(gorge,gorge.water()+1)==null,"terrain");
+        h.assertTrue(BLUE_SHARK.inhabits(OFFSHORE) && !BLUE_SHARK.inhabits(INSHORE)
+                && MOON_JELLY.inhabits(OFFSHORE) && MOON_JELLY.inhabits(INSHORE)
+                && HAWKSBILL.inhabits(INSHORE) && RED_STINGRAY.inhabits(INSHORE)
+                && bed(RED_STINGRAY,Strata.CORAL_SAND.get().defaultBlockState())
+                && !bed(RED_STINGRAY,Blocks.STONE.defaultBlockState()),"marine niches");
         int species=0;
         for(var water:Waters.values()) {
             for(var k:MarineLife.Species.values()) {
@@ -55,7 +60,7 @@ public final class WatersTests {
                 if(found) species++;
             }
         }
-        h.assertTrue(species==19,"habitat entries including overlaps");
+        h.assertTrue(species==24,"habitat entries including overlaps");
         var p=h.absolutePos(new BlockPos(10,46,3));
         w.setBlock(p.below(),Blocks.GRAVEL.defaultBlockState(),2);
         for(int i=0;i<5;i++) w.setBlock(p.above(i),Blocks.WATER.defaultBlockState(),2);

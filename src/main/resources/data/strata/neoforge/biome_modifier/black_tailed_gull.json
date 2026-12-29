@@ -1,0 +1,17 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": [
+    "minecraft:beach",
+    "minecraft:stony_shore",
+    "strata:salt_marsh",
+    "strata:river_delta"
+  ],
+  "spawners": [
+    {
+      "type": "strata:black_tailed_gull",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 3
+    }
+  ]
+}

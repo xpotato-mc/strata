@@ -87,6 +87,7 @@ enum Waters {
     }
     static boolean bed(MarineLife.Species kind,BlockState state) {
         boolean sediment=state.is(BlockTags.SAND) || state.is(Blocks.MUD) || state.is(Blocks.CLAY);
+        if(kind==MarineLife.Species.RED_STINGRAY) return sediment || state.is(Strata.CORAL_SAND.get());
         if(kind==MarineLife.Species.BRACKISH_CLAM) return sediment;
         if(kind==MarineLife.Species.YELLOWFIN_GOBY || kind==MarineLife.Species.JAPANESE_EEL)
             return sediment || state.is(Blocks.GRAVEL) || state.is(Strata.BED.get()) && state.getValue(Riverbed.NATURAL);

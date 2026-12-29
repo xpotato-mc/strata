@@ -76,6 +76,22 @@ public final class MarineTests {
                 && w.getBlockState(p.above(6)).is(Blocks.WATER)
                 && w.getBlockState(p).is(Blocks.CALCITE),"submerged shoal with one block clearance");
         for(int i=6;i>=-1;i--) w.setBlock(p.above(i),Blocks.AIR.defaultBlockState(),2);
+        var strand=reg.registryOrThrow(Registries.PLACED_FEATURE).get(ResourceLocation.parse("strata:strand"));
+        h.assertTrue(strand!=null && biomes.getHolderOrThrow(Region.key("lagoon")).value().getGenerationSettings().hasFeature(strand)
+                && !biomes.getHolderOrThrow(Region.key("coral_reef")).value().getGenerationSettings().hasFeature(strand),"shore coverage");
+        w.setBlock(p.below(),Blocks.SAND.defaultBlockState(),2);
+        h.assertTrue(Strand.deposit(w,p,p.getY(),true,2) && w.getBlockState(p).is(Strata.BURROW.get()),"burrow");
+        h.assertTrue(!Strand.deposit(w,p,p.getY(),false,9),"preserve detail");
+        w.setBlock(p,Blocks.AIR.defaultBlockState(),2);
+        h.assertTrue(Strand.deposit(w,p,p.getY(),false,9) && w.getBlockState(p).is(Strata.DRIFTWOOD.get()),"driftwood");
+        w.setBlock(p,Blocks.AIR.defaultBlockState(),2);
+        h.assertTrue(Strand.deposit(w,p,p.getY(),false,2) && w.getBlockState(p).is(Strata.SHELLS.get()),"shells");
+        w.setBlock(p,Blocks.WATER.defaultBlockState(),2);
+        h.assertTrue(!Strand.deposit(w,p,p.getY()+2,false,2),"incomplete column");
+        w.setBlock(p.above(),Blocks.WATER.defaultBlockState(),2);
+        h.assertTrue(Strand.deposit(w,p,p.getY()+2,false,2) && w.getBlockState(p).is(Strata.EELGRASS.get())
+                && w.getFluidState(p).isSource(),"eelgrass");
+        for(int i=1;i>=-1;i--) w.setBlock(p.above(i),Blocks.AIR.defaultBlockState(),2);
         com.mojang.logging.LogUtils.getLogger().info("STRATA_MARINE_OK species={}",MarineLife.Species.values().length);
         h.succeed();
     }

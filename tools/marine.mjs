@@ -1,5 +1,11 @@
+import {strand} from "./strand.mjs";
 import {shelf} from "./shelf.mjs";
 const species=[
+ ["blue_shark","ヨシキリザメ","Blue Shark","456688 1e426c e0ebed 0c2137 597c98","pelagic_waters"],
+ ["red_stingray","アカエイ","Red Stingray","9c694b 684637 edd8b6 1c1614 b98056","inshore_waters"],
+ ["moon_jelly","ミズクラゲ","Moon Jelly","b2d7e6 759ebc e4f3f4 a588be c6b6ed","inshore_waters"],
+ ["hawksbill","タイマイ","Hawksbill Turtle","9e6634 503728 f1d489 241c17 847243","inshore_waters"],
+
  ["ayu","アユ","Ayu","97a678 435946 e3deb4 162215 ffd74d","river_waters"],
  ["japanese_eel","ニホンウナギ","Japanese Eel","4c5144 323834 e7d6a3 13171a 967d54","river_waters"],
  ["flathead_mullet","ボラ","Flathead Grey Mullet","99adaf 526773 d3e0df 1e242a 849fa1","estuary_waters"],
@@ -25,6 +31,7 @@ const species=[
  ["giant_isopod","ダイオウグソクムシ","Giant Isopod","887988 594b60 d4bcb6 171420 a98f90","abyssal_waters"]
 ];
 export function marine({json,pixels,a,d,names}) {
+ strand({json,pixels,a,d,names});
  wildlife({json,pixels,a,d,names});
  shelf({json,pixels,a,d,names});
  json(d+"tags/worldgen/biome/coastal_waters",{values:["#strata:reef_waters","minecraft:lukewarm_ocean","minecraft:ocean"]});

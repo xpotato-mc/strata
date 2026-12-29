@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#strata:strand",
+  "features": "strata:strand",
+  "step": "vegetal_decoration"
+}

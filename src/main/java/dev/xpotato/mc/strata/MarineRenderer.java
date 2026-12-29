@@ -92,6 +92,53 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
                     for(int s:new int[]{-1,1}) box(2,s*.7f,2.8f,-2,.4f,1.4f,.45f);
                     count=2;
                 }
+                case BLUE_SHARK -> {
+                    box(0,0,4,0,5,4.5f,13);
+                    box(2,0,2.2f,-1,4.8f,1.5f,12);
+                    box(0,0,3.9f,-7,3.8f,2.6f,3);
+                    box(1,0,7,0,.7f,3,3);
+                    box(1,0,9,.7f,.6f,1.4f,1.5f);
+                    for(int s:new int[]{-1,1}) {
+                        box(3,s*2.45f,4.2f,-5.6f,.36f,.72f,.8f);
+                        box(4,s*4,3,.6f,4,.55f,2.7f);
+                        for(int i=0;i<3;i++) box(1,s*2.5f,4,-3.6f+i*.6f,.12f,1.6f,.2f);
+                    }
+                    box(0,0,4,7.8f,2.6f,2.7f,4);
+                    box(1,0,4.6f,10,1,5,2);
+                    box(1,0,7.4f,11,.8f,2.5f,1.6f);
+                    count=3;
+                }
+                case RED_STINGRAY -> {
+                    box(0,0,1.6f,0,6,1.8f,8);
+                    box(2,0,.7f,0,6,.65f,7);
+                    box(1,0,1,8,.48f,.46f,10);
+                    for(int s:new int[]{-1,1}) {
+                        box(3,s*1.4f,2.6f,-2.1f,.68f,.62f,.72f);
+                        box(4,s*3,1.5f,-1.5f,3,1,6);
+                    }
+                    for(int s:new int[]{-1,1}) box(0,s*5,1.4f,.2f,5,.65f,5.4f);
+                    count=2;
+                }
+                case MOON_JELLY -> {
+                    box(0,0,6.4f,0,7,1.9f,7);
+                    box(2,0,7.6f,0,5,1,5);
+                    for(int s:new int[]{-1,1}) for(int t:new int[]{-1,1})
+                        box(3,s*1.25f,8.16f,t*1.25f,1,.18f,1);
+                    for(int i=0;i<8;i++) box(i%2==0?4:1,2.4f*Mth.sin(i*.7854f),3.6f,2.4f*Mth.cos(i*.7854f),.48f,4+i%2,.48f);
+                    count=8;
+                }
+                case HAWKSBILL -> {
+                    box(1,0,3,0,8,3,10);
+                    box(2,0,1.7f,0,7.6f,1,9.6f);
+                    for(int i=-1;i<=1;i++) for(int s:new int[]{-1,1})
+                        box(i==0?0:4,s*1.65f,4.7f,i*2.85f,3,1.4f,2.6f);
+                    box(4,0,3,-6,3.4f,3.2f,3.6f);
+                    box(2,0,2.4f,-8,1.6f,1.3f,1);
+                    for(int s:new int[]{-1,1}) box(3,s*1.65f,3.4f,-6.7f,.4f,.65f,.7f);
+                    for(int s:new int[]{-1,1}) box(4,s*3.1f,2,5,2.4f,.72f,3);
+                    for(int s:new int[]{-1,1}) box(4,s*5,2.5f,-2,5,1,2.6f);
+                    count=2;
+                }
                 case BRACKISH_CLAM -> {
                     box(1,0,.4f,0,3.7f,.8f,3.2f);
                     box(0,0,1,0,3.2f,.65f,2.7f);
@@ -207,6 +254,18 @@ public final class MarineRenderer extends MobRenderer<MarineAnimal,MarineRendere
             for(int i=0;i<count;i++) {
                 var part=moving[i];
                 float wave=Mth.sin(age*.3f+i*1.4f);
+                if(animal.kind==MarineLife.Species.RED_STINGRAY || animal.kind==MarineLife.Species.HAWKSBILL) {
+                    part.zRot=(i==0?-1:1)*Mth.sin(age*.16f)*(animal.kind==MarineLife.Species.RED_STINGRAY?.18f:.55f);
+                    continue;
+                }
+                if(animal.kind==MarineLife.Species.MOON_JELLY) {
+                    part.xRot=.22f*Mth.sin(age*.17453f+i*.6f);
+                    continue;
+                }
+                if(animal.kind==MarineLife.Species.BLUE_SHARK) {
+                    part.x=(i==0?.4f:1.35f)*Mth.sin(age*.21f);
+                    continue;
+                }
                 if(animal.kind==MarineLife.Species.JAPANESE_EEL) {
                     float phase=age*.23f-i*.62f;
                     part.x=(i+1)*.19f*Mth.sin(phase);

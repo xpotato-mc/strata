@@ -86,14 +86,15 @@ public final class FieldRenderer extends MobRenderer<FieldAnimal,FieldRenderer.B
         private void bird(FieldAnimal.Species k) {
             boolean owl=k==FieldAnimal.Species.URAL_OWL,heron=k==FieldAnimal.Species.GREY_HERON;
             boolean fisher=k==FieldAnimal.Species.COMMON_KINGFISHER,pecker=k==FieldAnimal.Species.GREAT_SPOTTED_WOODPECKER;
-            float scale=heron?1.6f:owl?1.55f:k==FieldAnimal.Species.JAPANESE_TIT?.78f:1;
+            float scale=k==FieldAnimal.Species.BLACK_TAILED_GULL?1.36f:heron?1.6f:owl?1.55f:k==FieldAnimal.Species.JAPANESE_TIT?.78f:1;
             float y=heron?10:scale*4,hy=heron?18:y+scale*2.6f,hz=owl?-1.1f:-2.2f*scale;
-            float head=owl?6:3.6f*scale, beak=heron?7:fisher?3.4f:pecker?2.3f:1.2f;
+            float head=owl?6:3.6f*scale, beak=k==FieldAnimal.Species.BLACK_TAILED_GULL?2.8f:heron?7:fisher?3.4f:pecker?2.3f:1.2f;
             cube("body",0,0,y,0,4*scale,4*scale,5*scale);
             cube("belly",1,0,y-.45f*scale,-1.6f*scale,3.5f*scale,3.4f*scale,2.3f*scale);
             cube("head",2,0,hy,hz,head,head,head);
             cube("bill",5,0,hy-.5f,hz-(head+beak)*.5f,scale,.8f*scale,beak);
             cube("tail",3,0,y,3*scale,2.4f*scale,.8f*scale,(fisher || k==FieldAnimal.Species.BROWN_DIPPER?1.5f:3.5f)*scale);
+            if(k==FieldAnimal.Species.BLACK_TAILED_GULL) cube("tailBand",4,0,y+.1f,4.1f*scale,3.4f,1.1f,1.2f);
             if(heron) cube("neck",1,0,14,-3,2.6f,8,2.8f);
             if(pecker) cube("cap",3,0,hy+head*.46f,hz+.7f,3,.65f,2);
             for(int s:new int[]{-1,1}) {

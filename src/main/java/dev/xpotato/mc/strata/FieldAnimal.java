@@ -32,6 +32,7 @@ final class FieldAnimal extends PathfinderMob {
         GREAT_SPOTTED_WOODPECKER(Habitat.WOODS,.41f,.58f,0x242430,0xd73b32),
         JAPANESE_TIT(Habitat.WOODS,.32f,.39f,0x849646,0xf2ebc5),
         URAL_OWL(Habitat.WOODS,.58f,.83f,0x77634e,0xe9dfc6),
+        BLACK_TAILED_GULL(Habitat.WATER_EDGE,.52f,.60f,0xeeeeea,0xf6bf42),
         BROWN_DIPPER(Habitat.WATER_EDGE,.36f,.43f,0x50392e,0x74523c),
         COMMON_KINGFISHER(Habitat.WATER_EDGE,.36f,.43f,0x0087ac,0xf99030),
         GREY_HERON(Habitat.WATER_EDGE,.61f,1.32f,0x798da4,0xf3bc48),

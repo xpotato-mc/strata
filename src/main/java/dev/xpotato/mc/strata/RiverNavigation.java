@@ -38,6 +38,8 @@ final class RiverNavigation {
     static boolean litter() { return LITTER.get(); }
     private static final ModConfigSpec.BooleanValue ROCKS=CONFIG.comment("Place small surface rocks on exposed natural slopes and shores.").define("generateSurfaceRocks",true);
     static boolean rocks() { return ROCKS.get(); }
+    private static final ModConfigSpec.BooleanValue STRAND=CONFIG.comment("Generate eelgrass, shell beds, crab burrows and driftwood.").define("generateShoreDetails",true);
+    static boolean strand() { return STRAND.get(); }
     private static final ModConfigSpec.BooleanValue REEFS=CONFIG.comment("Add small coral gardens to shallow warm ocean floors.").define("generateReefs",true);
     private static final ModConfigSpec.BooleanValue SEA_LIFE=CONFIG.comment("Allow natural spawning of Strata marine animals.").define("spawnMarineLife",true);
     private static final ModConfigSpec.BooleanValue WATER_EDGES=CONFIG.comment("Decorate banks and extend spring runs in the Continents preset.").define("generateWaterEdges",true);

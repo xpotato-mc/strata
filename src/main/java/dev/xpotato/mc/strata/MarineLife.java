@@ -28,6 +28,10 @@ final class MarineLife {
         BLUE_DORIS(true,.34f,.20f,0x2458b4,0xffda40),
         SHORE_CRAB(true,.50f,.28f,0x714734,0xec8046),
         CLEANER_SHRIMP(true,.38f,.29f,0xd53824,0xfff9df),
+        BLUE_SHARK(false,.88f,.56f,0x456688,0x597c98,Waters.OFFSHORE,1,1,1),
+        RED_STINGRAY(true,.84f,.24f,0x9c694b,0xb98056,Waters.INSHORE,1,1,1),
+        MOON_JELLY(false,.49f,.53f,0xb2d7e6,0xc6b6ed,Waters.INSHORE,2,1,3,Waters.OFFSHORE),
+        HAWKSBILL(false,.72f,.40f,0x9e6634,0x847243,Waters.INSHORE,1,1,1),
         AYU(false,.51f,.28f,0x97a678,0xffd74d,Waters.RIVER,6,2,5),
         JAPANESE_EEL(true,.77f,.19f,0x4c5144,0x967d54,Waters.RIVER,2,1,1,Waters.ESTUARY),
         FLATHEAD_MULLET(false,.68f,.33f,0x99adaf,0x849fa1,Waters.ESTUARY,4,2,4,Waters.INSHORE),
@@ -98,6 +102,7 @@ final class MarineLife {
             }
         });
         var features=DeferredRegister.create(Registries.FEATURE,"strata");
+        features.register("strand",Strand::new);
         features.register("reef_garden",ReefGarden::new);
         features.register(bus);
     }
@@ -105,7 +110,7 @@ final class MarineLife {
         Waters.prepare();
         for(var k:Species.values()) e.put(k.type.get(),Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH,k.width>.6f?8:3)
-                .add(Attributes.MOVEMENT_SPEED,k.bottom?.14:.42).build());
+                .add(Attributes.MOVEMENT_SPEED,k==Species.MOON_JELLY?.075:k.bottom?.14:.42).build());
     }
     private static void placements(RegisterSpawnPlacementsEvent e) {
         for(var k:Species.values()) e.register(k.type.get(),SpawnPlacementTypes.IN_WATER,

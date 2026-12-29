@@ -43,6 +43,8 @@ public final class Strata {
         ITEMS.registerSimpleBlockItem(name,block);
         return block;
     }
+    static final Supplier<Block> SHELLS=litter("shells"), BURROW=litter("crab_burrow"), DRIFTWOOD=litter("driftwood");
+    static final Supplier<Block> EELGRASS=BLOCKS.register("eelgrass",()->new SeagrassBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SEAGRASS)) {});
     static final Supplier<Block> LITTER=litter("leaf_litter"), MAPLE=litter("maple_litter"), GINKGO=litter("ginkgo_litter");
     static final Supplier<Block> TWIG=BLOCKS.register("thin_branch",()->new TreeDetail(TreeDetail.Kind.TWIG));
     static final Supplier<Block> DEAD=BLOCKS.register("dead_branch",()->new TreeDetail(TreeDetail.Kind.DEAD));
@@ -54,6 +56,7 @@ public final class Strata {
         ITEMS.registerSimpleBlockItem("dead_branch",DEAD);
         ITEMS.registerSimpleBlockItem("tree_hollow",HOLLOW);
         ITEMS.registerSimpleBlockItem("twig_nest",NEST);
+        ITEMS.registerSimpleBlockItem("eelgrass",EELGRASS);
         MarineLife.register(bus,ITEMS);
         Wildlife.register(bus,ITEMS);
         FieldAnimal.register(bus,ITEMS);
@@ -87,6 +90,7 @@ public final class Strata {
                 e.accept(NEST.get());
                 e.accept(TWIG.get()); e.accept(DEAD.get()); e.accept(HOLLOW.get());
                 e.accept(CORAL_SAND.get());
+                e.accept(SHELLS.get()); e.accept(BURROW.get()); e.accept(DRIFTWOOD.get()); e.accept(EELGRASS.get());
                 e.accept(LITTER.get()); e.accept(MAPLE.get()); e.accept(GINKGO.get());
                 for(var plant:WildPlants.PLANTS.values()) e.accept(plant.get());
                 for(var wood:RegionalTrees.WOODS.values()) {

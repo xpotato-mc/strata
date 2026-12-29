@@ -23,6 +23,9 @@ final class MarineAnimal extends AbstractFish {
     @Override protected boolean canRandomSwim() { return !kind.bottom; }
     @Override public void aiStep() {
         super.aiStep();
+        if(!level().isClientSide && kind==MarineLife.Species.MOON_JELLY && isInWater() && !isNoAi()
+                && (tickCount+getId())%36==0 && level().getBlockState(blockPosition().above()).is(Blocks.WATER))
+            setDeltaMovement(getDeltaMovement().add(0,.055,0));
         if(level().isClientSide || !kind.bottom || !isInWater() || isNoAi()) return;
         if(!onGround()) setDeltaMovement(getDeltaMovement().add(0,-.018,0));
         if(kind==MarineLife.Species.BRACKISH_CLAM) return;

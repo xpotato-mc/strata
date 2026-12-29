@@ -1,0 +1,9 @@
+{
+  "values": [
+    "#strata:estuary_waters",
+    "#strata:inshore_waters",
+    "minecraft:beach",
+    "minecraft:stony_shore",
+    "strata:kelp_forest"
+  ]
+}

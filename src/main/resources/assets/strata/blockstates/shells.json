@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "strata:block/shells",
+        "y": 0
+      },
+      {
+        "model": "strata:block/shells",
+        "y": 90
+      },
+      {
+        "model": "strata:block/shells",
+        "y": 180
+      },
+      {
+        "model": "strata:block/shells",
+        "y": 270
+      }
+    ]
+  }
+}

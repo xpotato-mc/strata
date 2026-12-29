@@ -6,6 +6,7 @@ const species=[
  ["great_spotted_woodpecker","アカゲラ","Great Spotted Woodpecker",[...woods,"minecraft:old_growth_pine_taiga","minecraft:old_growth_spruce_taiga"],2,2,"22212a f3e3cb 191c24 d7342b 100e16 85817a f8f4e2 554d47"],
  ["japanese_tit","シジュウカラ","Japanese Tit",woods.filter(b=>b!=="strata:montane_forest"),3,3,"8b9748 ebdca5 212534 4c6475 111321 45404a f6f5df 384354"],
  ["ural_owl","フクロウ","Ural Owl",[...woods.filter(b=>b!=="minecraft:flower_forest"),"minecraft:dark_forest","minecraft:old_growth_spruce_taiga"],1,2,"81705d d3c7ac b8aa91 685446 16151c cca146 ede4c7 574333"],
+ ["black_tailed_gull","ウミネコ","Black-tailed Gull",["minecraft:beach","minecraft:stony_shore","strata:salt_marsh","strata:river_delta"],2,3,"e6ebed f7f4ee ebedea 657383 212332 f1ba40 ffffff d2a543"],
  ["brown_dipper","カワガラス","Brown Dipper",["strata:mist_gorge","strata:mountain_stream"],3,1,"50392e 684739 392d2a 332a29 141119 282524 74523c 605042"],
  ["common_kingfisher","カワセミ","Common Kingfisher",[...streams,...wet],2,1,"038ca7 f28a30 026486 1cb4ce 171822 34323c f8edcd e46129"],
  ["grey_heron","アオサギ","Grey Heron",[...streams,...wet],2,1,"7f90a2 d5dee1 e1e5e6 526379 161c27 e6ab3e faf4e7 a17b55"],
