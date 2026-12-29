@@ -4,7 +4,7 @@ license="All Rights Reserved"
 [[mods]]
 modId="strata"
 version="${modVersion}"
-displayName="Strata"
+displayName="Principia: Strata"
 description="Forests and terrain for Minecraft"
 [[dependencies.strata]]
 modId="neoforge"

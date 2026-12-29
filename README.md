@@ -1,6 +1,8 @@
-# Strata
+# Principia: Strata
 
 Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を入れずに動く森林・地形拡張の開発版。
+
+[世界生成の開発計画と完成条件](tools/world-foundations.md)
 
 ### 大陸と深海のワールドを作る
 
