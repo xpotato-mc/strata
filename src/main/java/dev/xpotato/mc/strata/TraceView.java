@@ -92,6 +92,7 @@ public final class TraceView {
     private static int ground(int x,int z) {
         int top=world.getHeight(Heightmap.Types.MOTION_BLOCKING,x,z)-1;
         var probe=new BlockPos.MutableBlockPos();
+        if(world.getBlockState(probe.set(x,top+1,z)).is(Blocks.SNOW)) return top+1;
         for(int i=0;i<16;i++) {
             var state=world.getBlockState(probe.set(x,top-i,z));
             if(!state.isAir() && !state.is(net.minecraft.tags.BlockTags.LEAVES)) return top-i;
@@ -100,8 +101,11 @@ public final class TraceView {
     }
     // Inspect one deterministic 8x8 cell per tick, using client heightmaps only.
     private static void trail(BlockPos eye) {
-        int i=cursor++%81;
-        int cx=Math.floorDiv(eye.getX(),8)+i%9-4,cz=Math.floorDiv(eye.getZ(),8)+i/9-4;
+        int radius=(range.getAsInt()+4)/8;
+        int width=2*radius+1;
+        int i=cursor%(width*width);
+        cursor=(i+1)%(width*width);
+        int cx=Math.floorDiv(eye.getX(),8)+i%width-radius,cz=Math.floorDiv(eye.getZ(),8)+i/width-radius;
         int h=trailHash(cx,cz);
         if((h&7)!=0) return;
         int x=cx*8+4,z=cz*8+4;
@@ -114,7 +118,10 @@ public final class TraceView {
         var ids=SpawnSettings.trailSpecies.get(id.get().location().toString());
         if(ids==null) return;
         boolean enabled=false;
-        for(String key:ids) if(SpawnSettings.species.get(key).selection.getAsInt()!=0) { enabled=true; break; }
+        for(String key:ids) {
+            var profile=SpawnSettings.species.get(key);
+            if(profile!=null && profile.selection.getAsInt()!=0) { enabled=true; break; }
+        }
         if(!enabled) return;
         var d=Direction.from2DDataValue(h>>>4&3);
         for(int n=-3;n<=3;n++) {

@@ -52,7 +52,8 @@ final class TraceMarks {
             case AFRICAN_ELEPHANT -> Sign.ROUND;
             default -> g.kind.predator()?Sign.PAW:Sign.HOOF;
         };
-        var k=((LargeAnimal)a).kind;
+        if(!(a instanceof LargeAnimal large)) return Sign.PAW;
+        var k=large.kind;
         return k.predator() || k==LargeAnimal.Species.BROWN_BEAR?Sign.PAW:Sign.HOOF;
     }
     static boolean soil(BlockState s) {
