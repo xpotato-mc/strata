@@ -58,3 +58,7 @@ tasks.register('atlasJar', Jar) {
     destinationDirectory = layout.buildDirectory.dir('atlas')
     manifest { attributes('Main-Class': 'dev.xpotato.atlas.Atlas') }
 }
+
+tasks.withType(Jar).configureEach {
+    from('LICENSE') { into 'META-INF' }
+}
