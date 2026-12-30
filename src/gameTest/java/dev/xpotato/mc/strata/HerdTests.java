@@ -21,6 +21,32 @@ import static dev.xpotato.mc.strata.GrasslandAnimal.Species.*;
 @PrefixGameTestTemplate(false)
 public final class HerdTests {
     @GameTest(templateNamespace="strata",template="channel")
+    public static void standGround(GameTestHelper h) {
+        var w=h.getLevel();
+        var bear=LargeAnimal.Species.BROWN_BEAR.type.get().create(w);
+        h.assertTrue(bear.holdsGround() && BISON.type.get().create(w).holdsGround()
+                && !ZEBRA.type.get().create(w).holdsGround() && !LION.type.get().create(w).holdsGround(),"species");
+        var g=new LandAnimal.Guard();
+        h.assertTrue(g.step(0,1,3,30,120,false)==LandAnimal.Activity.WARN,"first warning");
+        h.assertTrue(g.step(29,1,1.5,30,120,true)==LandAnimal.Activity.WARN,"grace period");
+        h.assertTrue(g.step(30,1,1.8,30,120,true)==LandAnimal.Activity.WATCH,"withdrawal");
+        h.assertTrue(g.step(31,1,1,30,120,true)==LandAnimal.Activity.WATCH,"no instant re-attack");
+        g.clear();
+        h.assertTrue(g.step(32,1,1,30,120,true)==LandAnimal.Activity.WARN,"lost sight resets");
+        h.assertTrue(g.step(62,2,1,30,120,true)==LandAnimal.Activity.WARN,"new visitor");
+        h.assertTrue(g.step(92,2,1,30,120,true)==LandAnimal.Activity.STRIKE,"single hit");
+        h.assertTrue(g.step(93,2,1,30,120,true)==LandAnimal.Activity.WATCH,"stop");
+        g.clear();
+        g.step(94,3,1,30,120,true);
+        h.assertTrue(g.step(124,3,1,30,120,true)==LandAnimal.Activity.WATCH,"cooldown");
+        h.assertTrue(g.step(220,3,1,30,120,true)!=LandAnimal.Activity.STRIKE,"no delayed hit");
+        g.clear();
+        g.step(221,4,1.4,30,120,true);
+        h.assertTrue(g.step(251,4,1.45,30,120,true)==LandAnimal.Activity.WARN,"slight retreat");
+        h.assertTrue(g.step(281,4,1.4,30,120,true)==LandAnimal.Activity.WATCH,"warning expires");
+        h.succeed();
+    }
+    @GameTest(templateNamespace="strata",template="channel")
     public static void dailyRhythm(GameTestHelper h) {
         var w=h.getLevel();
         var p=h.absolutePos(new BlockPos(5,32,5));

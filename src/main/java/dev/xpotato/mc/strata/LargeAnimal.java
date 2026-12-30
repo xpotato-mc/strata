@@ -195,6 +195,9 @@ final class LargeAnimal extends LandAnimal {
         }
         return false;
     }
+    @Override boolean holdsGround() {
+        return kind==Species.BROWN_BEAR || kind==Species.MOOSE || kind==Species.EUROPEAN_BISON || kind==Species.MUSK_OX;
+    }
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
         boolean nightActive=kind==Species.LEOPARD || kind==Species.SNOW_LEOPARD;
