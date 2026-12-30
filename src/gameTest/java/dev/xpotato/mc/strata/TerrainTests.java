@@ -35,8 +35,8 @@ public final class TerrainTests {
             h.assertTrue(site!=null && site.biomes().contains(forest),"montane structure "+name);
         }
         json.getAsJsonObject().addProperty("layout",25);
-        var previous=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
-        h.assertTrue(previous.layout==25,"preserve original mountain and shelf profiles");
+        var oldTerrain=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
+        h.assertTrue(oldTerrain.layout==25,"preserve original mountain and shelf profiles");
         TransitionTests.check(h);
         json.getAsJsonObject().addProperty("layout",24);
         var depths=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
