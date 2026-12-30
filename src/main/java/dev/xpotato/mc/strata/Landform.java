@@ -77,7 +77,7 @@ final class Landform {
         var result=inlets?Region.inlet(p,base,sea):base;
         if(abyss) result=Abyss.shape(p,result,sea,originX+x,originZ+z);
         if(fjord!=null) result=fjord.apply(originX+x,originZ+z,p,result,sea);
-        if(valley!=null) result=valley.apply(originX+x,originZ+z,result,sea);
+        if(valley!=null) result=valley.apply(originX+x,originZ+z,result,sea,transitions);
         return cataract==null?result:cataract.apply(originX+x,originZ+z,result);
     }
     Shape localNeighbour(int x,int z,int sea) {
@@ -85,7 +85,7 @@ final class Landform {
         var s=shape(p,sea,sea,modern,relief);
         // Only wet channels enter routing. Banks need no decoration outside this chunk.
         var result=eroded && s.channel()?Erosion.pool(p,s,sea,this,climate,x,z,relief):s;
-        if(valley!=null) result=valley.apply(originX+x,originZ+z,result,sea);
+        if(valley!=null) result=valley.apply(originX+x,originZ+z,result,sea,transitions);
         return cataract==null?result:cataract.apply(originX+x,originZ+z,result);
     }
     private final Point[] nodes=new Point[25];

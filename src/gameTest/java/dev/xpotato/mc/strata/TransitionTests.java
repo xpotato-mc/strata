@@ -5,6 +5,16 @@ import static dev.xpotato.mc.strata.Landform.*;
 
 final class TransitionTests {
     static void check(GameTestHelper h) {
+        var cliff=new HangingValley(-32,64,-1,0,41,10,1);
+        var ocean=new Shape(Kind.SEA,30,62);
+        for(int u=48;u<60;u++) for(int v=-30;v<=30;v++) {
+            int x=cliff.a(u,v),z=cliff.b(u,v);
+            var before=cliff.apply(x,z,ocean,62);
+            var after=cliff.apply(x,z,ocean,62,true);
+            if(Math.abs(v)<=3 || Math.abs(v)>=27 || u==48)
+                h.assertTrue(before.equals(after),"coastal plunge and perimeter");
+            if(Math.abs(v)==9 && u==59) h.assertTrue(after.floor()>62,"coastal buttress");
+        }
         var peak=new Point(.35,-.68,.67);
         var beach=new Point(-.35,.4,.5);
         int last=66,bed=62;
