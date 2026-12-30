@@ -84,11 +84,26 @@ record HangingValley(int x,int z,int dx,int dz,int drop,int step,int bend) {
         return u>=48 && u<308 && Math.abs(across(a,b))<76;
     }
     Shape apply(int a,int b,Shape original,int sea) {
+        return apply(a,b,original,sea,false);
+    }
+    Shape apply(int a,int b,Shape original,int sea,boolean rockSpurs) {
         int u=along(a,b),v=across(a,b);
         if(u<48 || u>=308 || Math.abs(v)>=76 || original.channel() || original.kind()==Kind.BANK) return original;
         double d=Math.abs(v-centre(u)),r=radius(u);
         double edge=d-r;
         if(u<COAST) {
+            // Keep the seven-wide curtain and its plunge channel open. Vary the
+            // length of each buttress across the lip, fading out inside the site.
+            if(rockSpurs && Math.abs(v)>3 && Math.abs(v)<27 && u>48) {
+                double side=Math.abs(v);
+                double reach=8+2.5*Math.sin(.62*v+bend)+1.5*Math.sin(1.37*v);
+                double blend=ramp(COAST-reach,COAST+1,u)*ramp(3,8,side)*ramp(27,9,side);
+                int bed=d>9?original.floor():Math.min(original.floor(),sea-12);
+                int rim=level(COAST,sea)+2+(int)Math.round(9*ramp(4,17,side));
+                int y=bed+(int)Math.round((rim-bed)*blend);
+                if(y!=bed) return y>sea?new Shape(Kind.BANK,y,y,Erosion.Form.WALL):
+                        new Shape(Kind.SEA,y,sea,Erosion.Form.SHELF);
+            }
             if(d>9) return original;
             // The foot opens directly into the deep sea. Never backfill it.
             int floor=Math.min(original.floor(),sea-12);
