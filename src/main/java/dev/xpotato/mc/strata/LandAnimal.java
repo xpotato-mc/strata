@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 
 // Short-lived server decisions. Only a change in posture crosses the network.
 abstract class LandAnimal extends PathfinderMob {
-    enum Activity { ACTIVE, WATCH, FLEE, REST, SLEEP, FEED }
+    enum Activity { ACTIVE, WATCH, FLEE, REST, SLEEP, FEED, WARN, STRIKE }
     private static final Activity[] STATES=Activity.values();
     private static final EntityDataAccessor<Byte> STATE=SynchedEntityData.defineId(LandAnimal.class,EntityDataSerializers.BYTE);
     private int nextRoute,nextRest,until;
@@ -32,7 +32,7 @@ abstract class LandAnimal extends PathfinderMob {
         if(!level().isClientSide) return;
         oldTuck=tuck; oldTilt=tilt;
         float folded=switch(activity()) {case SLEEP -> 1; case REST -> .48f; default -> 0;};
-        float angle=switch(activity()) {case WATCH -> -.18f; case SLEEP -> .43f; case REST -> .21f; case FEED -> .75f; default -> 0;};
+        float angle=switch(activity()) {case WARN -> -.48f; case STRIKE -> .52f; case WATCH -> -.18f; case SLEEP -> .43f; case REST -> .21f; case FEED -> .75f; default -> 0;};
         tuck+=Math.clamp(folded-tuck,-.13f,.06f);
         tilt+=Math.clamp(angle-tilt,-.11f,.09f);
     }
@@ -48,16 +48,89 @@ abstract class LandAnimal extends PathfinderMob {
         return squared>watch*watch?Activity.ACTIVE:squared<=flee*flee?Activity.FLEE:Activity.WATCH;
     }
 
+    abstract boolean holdsGround();
+
+    // No attack goal or path to the player. A new visitor must get their own warning.
+    static final class Guard {
+        int visitor,ready,cooldown;
+        boolean engaged;
+        double nearest;
+        boolean spent;
+        Activity step(int now,int id,double distance,int delay,int recovery,boolean contact) {
+            if(!engaged || visitor!=id) {
+                engaged=true;
+                visitor=id;
+                ready=now+delay;
+                nearest=distance;
+                spent=false;
+            }
+            if(distance>nearest+.25) spent=true;
+            nearest=Math.min(nearest,distance);
+            if(now<cooldown) spent=true;
+            if(spent) return Activity.WATCH;
+            if(now>=ready && contact && distance<=nearest+.01) {
+                spent=true;
+                cooldown=now+recovery;
+                return Activity.STRIKE;
+            }
+            return Activity.WARN;
+        }
+        void clear() { engaged=false; }
+    }
+    private final Guard guard=new Guard();
+    private Player visitor;
+    private Vec3 anchor;
+    private void release() {
+        if(visitor==null) return;
+        visitor=null;
+        anchor=null;
+        guard.clear();
+        navigation.stop();
+        posture(Activity.ACTIVE);
+    }
+    private boolean eligible(Player p) {
+        return p.isAlive() && !p.isRemoved() && p.level()==level() && !p.isSpectator()
+                && !p.isCreative() && !p.isInvisible() && !p.isInvulnerable() && !isAlliedTo(p);
+    }
+    private boolean guardStep() {
+        var p=visitor;
+        int range=SpawnSettings.guardRadius.getAsInt();
+        if(!eligible(p) || distanceToSqr(p)>range*range || position().distanceToSqr(anchor)>1
+                || !loadedBetween(p.blockPosition()) || !hasLineOfSight(p)) {
+            release();
+            return false;
+        }
+        navigation.stop();
+        getLookControl().setLookAt(p,30,25);
+        double distance=distanceTo(p);
+        boolean contact=distance<=getBbWidth()*.5+p.getBbWidth()*.5+.7 && Math.abs(getY()-p.getY())<1.25;
+        var action=guard.step(tickCount,p.getId(),distance,SpawnSettings.warningTicks.getAsInt(),
+                SpawnSettings.guardCooldown.getAsInt(),contact);
+        if(action==Activity.WARN && activity()!=Activity.WARN)
+            playSound(net.minecraft.sounds.SoundEvents.POLAR_BEAR_WARNING,.65f,.85f);
+        int damage=SpawnSettings.guardDamage.getAsInt();
+        if(action==Activity.STRIKE && damage>0 && level().getDifficulty()!=net.minecraft.world.Difficulty.PEACEFUL)
+            p.hurt(damageSources().mobAttack(this),damage);
+        posture(action);
+        return true;
+    }
+
     // Never relay a player's presence between animals. A hidden player must not mask a visible one.
     private Activity observe(boolean bold) {
         Activity strongest=Activity.ACTIVE;
         Player seen=null;
         double nearest=Double.MAX_VALUE;
+        boolean defend=holdsGround() && SpawnSettings.defence.get();
+        int radius=SpawnSettings.guardRadius.getAsInt();
         for(Player player:level().players()) {
-            if(!player.isAlive() || player.isSpectator() || player.isCreative() || player.isInvisible()) continue;
+            if(!eligible(player)) continue;
             double distance=distanceToSqr(player);
             Activity response=reaction(distance,player.isShiftKeyDown(),player.isSprinting(),bold);
-            if(response==Activity.ACTIVE || (strongest==Activity.FLEE && response!=strongest)
+            if(defend) {
+                if(distance<=radius*radius) response=Activity.WARN;
+                else if(response==Activity.FLEE) response=Activity.WATCH;
+            }
+            if(response==Activity.ACTIVE || (strongest==Activity.WARN && response!=strongest) || (strongest==Activity.FLEE && response!=strongest)
                     || (response==strongest && distance>=nearest)) continue;
             if(!loadedBetween(player.blockPosition()) || !hasLineOfSight(player)) continue;
             strongest=response;
@@ -65,6 +138,12 @@ abstract class LandAnimal extends PathfinderMob {
             nearest=distance;
         }
         if(seen!=null) {
+            if(strongest==Activity.WARN) {
+                visitor=seen;
+                anchor=position();
+                guardStep();
+                return activity();
+            }
             if(strongest==Activity.FLEE) retreat(seen);
             else {
                 navigation.stop();
@@ -109,8 +188,14 @@ abstract class LandAnimal extends PathfinderMob {
     // Existing panic/float goals always win. Predator alarms bypass the player scan interval.
     final boolean routine(boolean wild,boolean bold,boolean nocturnal,LivingEntity predator) {
         if(!wild || isInWater() || isOnFire() || getLastHurtByMob()!=null || hurtTime>0) {
+            release();
             posture(Activity.ACTIVE);
             return false;
+        }
+        if(visitor!=null) {
+            if(predator==null && SpawnSettings.vigilance.get() && SpawnSettings.defence.get()) {
+                if(guardStep()) return true;
+            } else release();
         }
         if(predator!=null) {
             posture(Activity.FLEE);

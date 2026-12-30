@@ -174,6 +174,9 @@ final class GrasslandAnimal extends LandAnimal {
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(1,new PanicGoal(this,1.4));
     }
+    @Override boolean holdsGround() {
+        return kind==Species.AFRICAN_ELEPHANT || kind==Species.BISON;
+    }
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
         boolean natural=wild();

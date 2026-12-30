@@ -30,6 +30,8 @@ public final class SpawnSettings {
     static ModConfigSpec.IntValue local,predators,radius,vertical;
     static ModConfigSpec.IntValue bankLimit,bankRadius,bankVertical,crocLimit;
     static ModConfigSpec.IntValue largeLimit,largeRadius,largeVertical,largePredators;
+    static ModConfigSpec.BooleanValue defence;
+    static ModConfigSpec.IntValue warningTicks,guardRadius,guardDamage,guardCooldown;
     static ModConfigSpec.BooleanValue vigilance,restCycles,grazing;
     static ModConfigSpec.IntValue watchRadius,flightRadius,scanTicks,repathTicks;
     private static ModConfigSpec spec;
@@ -71,6 +73,11 @@ public final class SpawnSettings {
         bankVertical=b.defineInRange("verticalRadius",12,1,64);
         b.pop().comment("Wild grassland and large woodland/alpine mammals. Distances in blocks, intervals in ticks.").push("behaviour");
         vigilance=b.define("playerAwareness",true);
+        defence=b.define("defensiveEncounters",true);
+        warningTicks=b.defineInRange("warningTicks",30,10,200);
+        guardRadius=b.defineInRange("warningRadius",4,2,8);
+        guardDamage=b.comment("Zero allows warnings only.").defineInRange("defensiveDamage",4,0,12);
+        guardCooldown=b.defineInRange("defenceCooldownTicks",120,20,1200);
         restCycles=b.define("restCycles",true);
         grazing=b.define("grasslandGrazing",true);
         watchRadius=b.defineInRange("watchRadius",12,1,24);
