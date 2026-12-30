@@ -87,7 +87,7 @@ record HangingValley(int x,int z,int dx,int dz,int drop,int step,int bend) {
     // The owner cell has at least 480 blocks of clearance from the fjord
     // anchor. Even with its 42-block bend and the 288-block tributary offset
     // the head and both flanks stay within that cell (458 and 448 blocks).
-    Shape profile(int a,int b,Shape original,int sea,int layout,Point p) {
+    Shape profile(int a,int b,Shape original,int sea,int layout,Climate.Sampler sampler) {
         Shape shore=apply(a,b,original,sea,layout>=26,layout>=27);
         if(layout<28 || shore.channel() || original.channel() || original.kind()==Kind.BANK) return shore;
         int u=along(a,b),v=across(a,b);
@@ -103,13 +103,15 @@ record HangingValley(int x,int z,int dx,int dz,int drop,int step,int bend) {
         double back=ramp(-27,21,head)*ramp(128,53,lateral);
         double crest=Math.max(flank,back);
         // Do not build a wall across existing river corridors.
-        double river=ramp(-.25,-.20,p.coast())*ramp(.29,.18,Math.abs(p.valley()));
+        double clearance=CirqueClearance.factor(sampler,this,u,v);
         double relief=26+10*Math.sin(.063*u+.041*v+phase)
                 +7*Math.cos(.091*v-.035*u)+4*Math.sin(.17*v+.13*u);
         double target=level(OUTLET,sea)+6+crest*(relief+16*back);
         double fade=Math.max(ramp(13,43,lateral)*ramp(360,276,u),ramp(-37,-4,head));
-        double support=weight*fade*(1-river);
-        int y=original.floor()+(int)Math.round(support*Math.max(0,target-original.floor()));
+        double support=weight*fade*clearance;
+        int foundation=Math.max(original.floor(),sea-8);
+        int y=foundation+(int)Math.round(support*Math.max(0,target-foundation));
+        if(y<=sea && foundation>original.floor()) return shore;
         if(y<=shore.floor()) return shore;
         return y<=sea?new Shape(Kind.SEA,y,sea,Erosion.Form.SHELF):
                 new Shape(Kind.BANK,y,y,Erosion.Form.WALL);

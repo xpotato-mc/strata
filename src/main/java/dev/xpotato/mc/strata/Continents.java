@@ -61,7 +61,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         var fjord=layout>=21?Fjord.at(state.sampler(),x,z):null;
         if(fjord!=null) result=fjord.apply(x,z,p,result,sea);
         var valley=layout>=22 && fjord!=null?Fjord.valley(state.sampler(),x,z):null;
-        if(valley!=null) result=valley.profile(x,z,result,sea,layout,p);
+        if(valley!=null) result=valley.profile(x,z,result,sea,layout,state.sampler());
         var site=layout>=17?Cataract.at(state.sampler(),x,z):null;
         return site==null?result:site.apply(x,z,result);
     }
