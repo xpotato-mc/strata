@@ -32,6 +32,11 @@ public final class FieldTests {
             mob.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.NATURAL,null);
         }
         h.assertTrue(Banks.canCatch(bird,ayu) && !Banks.canCatch(bird,eel) && Banks.canCatch(croc,eel),"fish diet");
+        boolean fishing=RiverNavigation.BANK_HUNT.get();
+        try {
+            RiverNavigation.BANK_HUNT.set(false);
+            h.assertTrue(!Banks.canCatch(bird,ayu) && !Banks.canCatch(croc,eel),"no fishing");
+        } finally { RiverNavigation.BANK_HUNT.set(fishing); }
         ayu.setFromBucket(true);
         h.assertTrue(!Banks.canCatch(bird,ayu),"bucket protection");
         eel.setCustomName(net.minecraft.network.chat.Component.literal("pet"));
@@ -46,8 +51,12 @@ public final class FieldTests {
         w.setBlock(p,Blocks.WATER.defaultBlockState(),2);
         w.setBlock(p.below(),Blocks.CLAY.defaultBlockState(),2);
         h.assertTrue(Banks.forage(flamingo),"shallow");
+        w.setBlock(p.west().below(),Blocks.MUD.defaultBlockState(),2);
+        h.assertTrue(Banks.site(GREATER_FLAMINGO,w,p.west()),"shallow bank");
         w.setBlock(p.below(),Blocks.WATER.defaultBlockState(),2);
         h.assertTrue(!Banks.forage(flamingo),"deep");
+        h.assertTrue(!Banks.site(GREATER_FLAMINGO,w,p.west()),"deep bank");
+        w.setBlock(p.west().below(),Blocks.AIR.defaultBlockState(),2);
         w.setBlock(p,Blocks.AIR.defaultBlockState(),2);
         w.setBlock(p.below(),Blocks.AIR.defaultBlockState(),2);
         for(var k:java.util.List.of(EURASIAN_BEAVER,CAPYBARA,SALTWATER_CROCODILE,GREATER_FLAMINGO)) {

@@ -8,8 +8,8 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 base.archivesName = 'strata-neoforge-1.21.1'
 def surveyBiome = providers.environmentVariable('STRATA_SPAWN_SURVEY').orNull
 def spawnSurvey = surveyBiome != null
-if (spawnSurvey && !(surveyBiome in ['swamp','plains','forest','snowy_plains','meadow','savanna','jungle','dripstone_caves'])) {
-    throw new GradleException('STRATA_SPAWN_SURVEY must be swamp, snowy_plains, meadow, plains, forest, savanna, jungle or dripstone_caves')
+if (spawnSurvey && !(surveyBiome in ['mangrove_swamp','swamp','plains','forest','snowy_plains','meadow','savanna','jungle','dripstone_caves'])) {
+    throw new GradleException('STRATA_SPAWN_SURVEY must be mangrove_swamp, swamp, snowy_plains, meadow, plains, forest, savanna, jungle or dripstone_caves')
 }
 sourceSets {
     atlas {}

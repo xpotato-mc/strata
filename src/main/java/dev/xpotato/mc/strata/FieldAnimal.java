@@ -364,7 +364,9 @@ final class FieldAnimal extends PathfinderMob {
                 entityData.set(FEEDING,true);
                 mealUntil=tickCount+(kind==Species.EURASIAN_BEAVER?180:55);
                 nextMeal=tickCount+300;
+                // Carry a branch while moving. Grazers stay still until the animation ends.
                 if(kind!=Species.EURASIAN_BEAVER) rest=55;
+                else rest=0;
             }
             if(scared || rest==0 && (active || flying())) {
                 if(!scared && (kind==Species.CAPYBARA || kind==Species.GREATER_FLAMINGO) && Banks.wild(this))

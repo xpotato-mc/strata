@@ -32,6 +32,8 @@ final class Banks {
                 && w.getBlockState(water.below()).isFaceSturdy(w,water.below(),Direction.UP);
     }
     static boolean site(FieldAnimal.Species k,ServerLevelAccessor w,BlockPos p) {
+        // Never query live entities through a worldgen region or a worker thread.
+        if(!(w instanceof net.minecraft.server.level.ServerLevel server) || !server.getServer().isSameThread()) return false;
         var floor=p.below();
         var soil=w.getBlockState(floor);
         if(!soil.is(BlockTags.DIRT) && !soil.is(BlockTags.SAND) && !soil.is(Blocks.MUD)
@@ -43,7 +45,7 @@ final class Banks {
             if(!w.getBlockState(q).is(Blocks.WATER)) continue;
             if(k==GREATER_FLAMINGO && !shallow(w,q)) break;
             int r=SpawnSettings.bankRadius.getAsInt();
-            return room(k,w.getLevel().getEntitiesOfClass(FieldAnimal.class,
+            return room(k,server.getEntitiesOfClass(FieldAnimal.class,
                     new AABB(p).inflate(r,SpawnSettings.bankVertical.getAsInt(),r),a->a.kind.bank()));
         }
         return false;
@@ -97,7 +99,7 @@ final class Banks {
             if(a.kind==EURASIAN_BEAVER && (s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES)
                     || s.is(Strata.TWIG.get()))) return true;
             if(a.kind==CAPYBARA && (s.is(Blocks.SHORT_GRASS) || s.is(Blocks.FERN)
-                    || w.getBlockState(q.below()).is(Blocks.GRASS_BLOCK))) return true;
+                    || (s.isAir() && w.getBlockState(q.below()).is(Blocks.GRASS_BLOCK)))) return true;
         }
         return false;
     }
