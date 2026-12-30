@@ -68,11 +68,12 @@ final class Landform {
         if(u!=0) bottom=bottom.mix(node(a+1,b+1),u);
         return route(top.mix(bottom,v));
     }
-    private final boolean eroded,coastal,dunes,inlets,abyss;
+    private final boolean eroded,coastal,dunes,inlets,abyss,transitions;
     Shape column(int x,int z,int ground,int sea) {
         var p=border(x,z);
         var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z,relief):shape(p,ground,sea,modern);
         var base=coastal?Coasts.profile(p,s,sea,originX+x,originZ+z,dunes):s;
+        if(transitions) base=transition(p,base,ground,sea);
         var result=inlets?Region.inlet(p,base,sea):base;
         if(abyss) result=Abyss.shape(p,result,sea,originX+x,originZ+z);
         if(fjord!=null) result=fjord.apply(originX+x,originZ+z,p,result,sea);
@@ -105,6 +106,7 @@ final class Landform {
         dunes=layout>=6;
         inlets=layout>=7;
         abyss=layout>=23;
+        transitions=layout>=26;
         this.modern=layout>=2;
         climate=sampler;
         originX=x; originZ=z;
@@ -135,6 +137,21 @@ final class Landform {
     static double oceanRidge(Point p) {
         return ramp(.48,.68,-p.coast)*(1-ramp(.012,.105,Math.abs(p.erosion)));
     }
+    // Layout 26. Blend only the extra relief, never the original terrain.
+    // Do this before inlets and special sites so navigation cuts keep their depth.
+    static Shape transition(Point p,Shape s,int ground,int sea) {
+        if(s.kind==Kind.RIDGE && ground<sea+44) {
+            int lift=(int)Math.round((s.floor-ground)*ramp(4,44,ground-sea));
+            return lift==0?new Shape(Kind.BASE,ground,ground):new Shape(Kind.RIDGE,ground+lift,ground+lift);
+        }
+        int depth=sea-ground;
+        if(s.kind!=Kind.SEA || depth>=16 || s.floor>=ground || p.coast<=-.46 || p.erosion<=-.35) return s;
+        // Fade into cliff coasts and the open ocean, retain the deepest original channels.
+        double ease=ramp(-.46,-.36,p.coast)*ramp(-.35,-.15,p.erosion)*ramp(16,1,depth);
+        int bed=s.floor+(int)Math.round((ground-s.floor)*ease);
+        return bed==s.floor?s:new Shape(Kind.SEA,bed,sea,s.form);
+    }
+
     static double fault(Point p) {
         return (1-ramp(.008,.065,Math.abs(p.erosion+.48)))*ramp(.04,.24,p.coast);
     }
