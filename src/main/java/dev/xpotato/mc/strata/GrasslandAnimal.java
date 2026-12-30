@@ -19,7 +19,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
 
-final class GrasslandAnimal extends PathfinderMob {
+final class GrasslandAnimal extends LandAnimal {
     static final MobCategory CATEGORY=MobCategory.valueOf("STRATA_GRASSLAND");
     enum Species {
         BISON(1.6f,1.8f,38,.23,0x654331,0x382723),
@@ -68,10 +68,38 @@ final class GrasslandAnimal extends PathfinderMob {
         return tickCount<alertUntil && threat!=null && threat.wild() && threat.level()==level() && wild()
                 && distanceToSqr(threat)<400;
     }
-    private void escape(GrasslandAnimal enemy) {
-        var away=position().subtract(enemy.position()).multiply(1,0,1).normalize().scale(10);
-        if(!travel(BlockPos.containing(position().add(away)),1.45))
-            travel(BlockPos.containing(position().add(away.scale(.5))),1.45);
+    private int grazeUntil,nextGraze;
+    private BlockPos food;
+    static boolean browse(Species k,net.minecraft.world.level.block.state.BlockState state) {
+        if(k.predator()) return false;
+        if(k==Species.GIRAFFE) return state.is(net.minecraft.tags.BlockTags.LEAVES);
+        return state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.FERN);
+    }
+    boolean graze() {
+        if(kind.predator() || !SpawnSettings.grazing.get() || !RiverNavigation.REGIONAL_FEED.get()) return false;
+        if(food!=null && tickCount<grazeUntil && blockPosition().closerThan(food,5)
+                && level().hasChunkAt(food) && browse(kind,level().getBlockState(food))) return true;
+        food=null;
+        if(tickCount<nextGraze || (tickCount+getId())%40!=0 || !navigation.isDone() || !onGround()) return false;
+        for(var d:Direction.Plane.HORIZONTAL) {
+            var side=blockPosition().relative(d);
+            if(!level().hasChunkAt(side)) continue;
+            int top=kind==Species.GIRAFFE?4:0;
+            for(int dy=top;dy>=top-1;dy--) {
+                var at=side.above(dy);
+                if(!browse(kind,level().getBlockState(at))) continue;
+                if(dy<0 && !level().getBlockState(side).getCollisionShape(level(),side).isEmpty()) continue;
+                food=at;
+                grazeUntil=tickCount+48;
+                nextGraze=tickCount+320;
+                getLookControl().setLookAt(at.getX()+.5,at.getY()+.5,at.getZ()+.5);
+                return true;
+            }
+        }
+        return false;
+    }
+    boolean nocturnal() {
+        return kind==Species.RED_FOX || kind==Species.LION || kind==Species.SPOTTED_HYENA || kind==Species.EUROPEAN_HARE;
     }
     GrasslandAnimal(EntityType<GrasslandAnimal> type,Level w,Species kind) {
         super(type,w);
@@ -147,16 +175,25 @@ final class GrasslandAnimal extends PathfinderMob {
     }
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
-        if(!mobile() || isInWater() || isOnFire() || getLastHurtByMob()!=null) {
+        boolean natural=wild();
+        if(routine(natural,kind.predator() || kind==Species.AFRICAN_ELEPHANT || kind==Species.BISON,
+                nocturnal(),alerted()?threat:null)) {
+            leader=null;
+            food=null;
+            return;
+        }
+        if(!mobile() || hurtTime>0 || isInWater() || isOnFire() || getLastHurtByMob()!=null) {
             leader=null;
             return;
         }
         boolean scan=(tickCount+getId())%40==0;
-        if(alerted()) {
-            if(scan || navigation.isDone() && (tickCount+getId())%10==0) escape(threat);
+        threat=null;
+        if(natural && graze()) {
+            posture(Activity.FEED);
             return;
         }
-        threat=null;
+        food=null;
+        posture(Activity.ACTIVE);
         if(follows() && !(kind.predator() && scan)) {
             // Steer locally. Only leaders request routes and search for prey and water.
             double gap=1.8+kind.width;
@@ -196,7 +233,8 @@ final class GrasslandAnimal extends PathfinderMob {
             } else {
                 threat=target;
                 alertUntil=tickCount+50;
-                escape(target);
+                posture(Activity.FLEE);
+                retreat(target);
             }
             return;
         }
