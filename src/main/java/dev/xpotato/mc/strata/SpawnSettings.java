@@ -33,6 +33,8 @@ public final class SpawnSettings {
     static ModConfigSpec.BooleanValue defence;
     static ModConfigSpec.IntValue warningTicks,guardRadius,guardDamage,guardCooldown;
     static ModConfigSpec.BooleanValue vigilance,restCycles,grazing;
+    static ModConfigSpec.IntValue firstMeal,huntHealth,pursuitTicks,pursuitRange,huntRoute,retryTicks,mealTicks,digestTicks;
+    static ModConfigSpec.IntValue youngPercent,youngDuration,protectRadius;
     static ModConfigSpec.IntValue watchRadius,flightRadius,scanTicks,repathTicks;
     private static ModConfigSpec spec;
 
@@ -84,6 +86,18 @@ public final class SpawnSettings {
         flightRadius=b.comment("Clamped to watchRadius.").defineInRange("flightRadius",6,1,24);
         scanTicks=b.defineInRange("playerScanTicks",10,5,40);
         repathTicks=b.defineInRange("escapeRepathTicks",30,20,100);
+        b.pop().comment("Wild mammal hunts. Durations in loaded ticks, distances in blocks.").push("predation");
+        firstMeal=b.comment("First hunger occurs between this delay and twice the delay.").defineInRange("initialHungerTicks",600,0,48000);
+        huntHealth=b.defineInRange("minimumHealthPercent",60,0,100);
+        pursuitTicks=b.defineInRange("maxPursuitTicks",240,20,1200);
+        pursuitRange=b.defineInRange("maxPursuitRadius",24,4,32);
+        huntRoute=b.defineInRange("repathTicks",30,10,80);
+        retryTicks=b.defineInRange("failedHuntRestTicks",600,40,24000);
+        mealTicks=b.defineInRange("satietyTicks",4800,200,96000);
+        digestTicks=b.defineInRange("postMealRestTicks",200,0,2400);
+        youngPercent=b.defineInRange("juvenileFollowerPercent",20,0,100);
+        youngDuration=b.defineInRange("juvenileTicks",24000,200,96000);
+        protectRadius=b.defineInRange("adultProtectionRadius",5,0,10);
         b.pop().comment("Weight -1 and group sizes 0 inherit the spawn table. Weight 0 disables natural spawning.",
                 "If minCount exceeds maxCount, maxCount takes precedence.").push("species");
         var waters=source("/strata-waters.json");

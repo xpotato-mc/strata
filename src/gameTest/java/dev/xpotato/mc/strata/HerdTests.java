@@ -21,6 +21,71 @@ import static dev.xpotato.mc.strata.GrasslandAnimal.Species.*;
 @PrefixGameTestTemplate(false)
 public final class HerdTests {
     @GameTest(templateNamespace="strata",template="channel")
+    public static void boundedHunts(GameTestHelper h) {
+        var w=h.getLevel();
+        var p=h.absolutePos(new BlockPos(5,80,5));
+        var lion=LION.type.get().create(w);
+        var zebra=ZEBRA.type.get().create(w);
+        var calf=THOMSONS_GAZELLE.type.get().create(w);
+        var adult=THOMSONS_GAZELLE.type.get().create(w);
+        for(var a:List.of(lion,zebra,calf,adult)) {
+            a.moveTo(p.east(),0,0);
+            a.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.NATURAL,null);
+            a.setOnGround(true);
+        }
+        lion.moveTo(p,0,0);
+        var start=new net.minecraft.nbt.CompoundTag();
+        h.assertTrue(!lion.beginHunt(zebra),"no spawn kill");
+        lion.addAdditionalSaveData(start);
+        int hunger=start.getInt("StrataMealDelay");
+        h.assertTrue(hunger>=600 && hunger<=1200,"staggered hunger");
+        lion.tickCount=hunger;
+        lion.setHealth(9);
+        h.assertTrue(!lion.beginHunt(zebra),"injured hunter");
+        lion.setHealth(lion.getMaxHealth());
+        h.assertTrue(lion.preyCost(calf)<lion.preyCost(zebra),"size and injury risk");
+        calf.setYoungTicks(300);
+        adult.moveTo(p.east(3),0,0);
+        h.assertTrue(w.addFreshEntity(adult),"adult added");
+        try {
+            h.assertTrue(calf.sheltered() && !lion.beginHunt(calf),"adult protects calf");
+            var age=new net.minecraft.nbt.CompoundTag();
+            calf.addAdditionalSaveData(age);
+            var loaded=THOMSONS_GAZELLE.type.get().create(w);
+            loaded.readAdditionalSaveData(age);
+            h.assertTrue(loaded.isBaby() && loaded.getBbWidth()<adult.getBbWidth(),"age and size survive reload");
+        } finally { adult.discard(); }
+        h.assertTrue(!calf.sheltered(),"no ghost guardian");
+        float hp=zebra.getHealth();
+        h.assertTrue(lion.beginHunt(zebra) && zebra.getHealth()==hp-4 && lion.pursuing(),"first strike");
+        var saved=new net.minecraft.nbt.CompoundTag();
+        lion.addAdditionalSaveData(saved);
+        h.assertTrue(saved.getInt("StrataMealDelay")==600,"reload cannot reset chase");
+        lion.tickCount+=240;
+        lion.customServerAiStep();
+        h.assertTrue(!lion.pursuing() && !lion.hungry() && zebra.getHealth()==hp-4,"timeout before hit");
+        lion.tickCount+=600;
+        h.assertTrue(lion.beginHunt(zebra),"retry");
+        zebra.moveTo(p.east(25),0,0);
+        lion.tickCount++;
+        lion.customServerAiStep();
+        h.assertTrue(!lion.pursuing() && lion.getNavigation().isDone(),"distance abort");
+        lion.tickCount+=600;
+        calf.setHealth(1);
+        h.assertTrue(lion.beginHunt(calf) && !calf.isAlive() && !lion.pursuing(),"successful hunt");
+        lion.tickCount++;
+        lion.customServerAiStep();
+        h.assertTrue(lion.activity()==LandAnimal.Activity.REST && !lion.hungry(),"digest");
+        lion.addAdditionalSaveData(saved);
+        var reloaded=LION.type.get().create(w);
+        reloaded.readAdditionalSaveData(saved);
+        reloaded.tickCount=4798;
+        h.assertTrue(!reloaded.hungry(),"satiety saved");
+        reloaded.tickCount++;
+        h.assertTrue(reloaded.hungry(),"satiety expires");
+        h.succeed();
+    }
+    @GameTest(templateNamespace="strata",template="channel")
     public static void standGround(GameTestHelper h) {
         var w=h.getLevel();
         var bear=LargeAnimal.Species.BROWN_BEAR.type.get().create(w);

@@ -132,22 +132,17 @@ final class LargeAnimal extends LandAnimal {
         return a instanceof AlpineAnimal alpine && alpine.kind==(kind==Species.ARCTIC_FOX
                 ?AlpineAnimal.Species.PIKA:AlpineAnimal.Species.ALPINE_IBEX);
     }
+    @Override boolean preyAllowed(Mob prey) { return canHunt(prey); }
     private boolean hunt() {
-        if(!wild(this) || !hunting()) return false;
+        if(!wild(this) || !hunting() || !hungry()) return false;
         Mob target=null;
-        double nearest=144;
+        double best=Double.POSITIVE_INFINITY;
         Class<? extends Mob> prey=kind.cold()?AlpineAnimal.class:Wildlife.class;
         for(var a:level().getEntitiesOfClass(prey,getBoundingBox().inflate(12,4,12),this::canHunt)) {
-            double d=distanceToSqr(a);
-            if(d<nearest && hasLineOfSight(a)) { target=a; nearest=d; }
+            double score=preyCost(a);
+            if(distanceToSqr(a)<144 && score<best && hasLineOfSight(a)) { target=a; best=score; }
         }
-        if(target==null) return false;
-        getLookControl().setLookAt(target,25,20);
-        if(nearest<4) {
-            navigation.stop();
-            if(target.hurt(damageSources().mobAttack(this),4) && !target.isAlive()) nextMeal=tickCount+2400;
-        } else navigation.moveTo(target,nearest>36?.72:1.24);
-        return true;
+        return target!=null && beginHunt(target);
     }
 
     // A local nibble never harvests a crop, breaks foliage or consumes a player's berries.
@@ -222,7 +217,7 @@ final class LargeAnimal extends LandAnimal {
         if(!calm || (tickCount+getId())%40!=0) return;
         var p=blockPosition();
         if(!level().hasChunksAt(p.offset(-26,0,-26),p.offset(26,0,26))) return;
-        if(foraging() && tickCount>=nextMeal && (kind.predator()?hunt():nibble())) return;
+        if(foraging() && (kind.predator()?hunt():tickCount>=nextMeal && nibble())) return;
         if(!navigation.isDone()) return;
         if(kind==Species.MOOSE && random.nextInt(3)==0 && approachBank()) return;
         if(kind==Species.EUROPEAN_BISON || kind==Species.MUSK_OX) {
