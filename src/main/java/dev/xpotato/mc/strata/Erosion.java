@@ -9,7 +9,7 @@ import static dev.xpotato.mc.strata.Landform.*;
 
 /** Layout 4. Heights are shared by single-column queries and the surface pass. */
 final class Erosion {
-    enum Form { NONE, POOL, BAR, TERRACE, WALL, BEACH, FLAT, CLIFF, SHELF, TRENCH, SUBMARINE_CANYON, SEAMOUNT }
+    enum Form { NONE, POOL, BAR, TERRACE, WALL, BEACH, FLAT, CLIFF, SHELF, TRENCH, SUBMARINE_CANYON, SEAMOUNT, GRAVEL_BAR, SILT, BRAID }
 
     private static Point sample(Landform grid,Climate.Sampler climate,int x,int z) {
         return grid!=null?grid.border(x,z):network(single(climate,x,z));

@@ -21,7 +21,7 @@ assets = "assets/strata/"
 prefix = "data/strata/"
 langs = [data(assets+"lang/"+lang) for lang in ("en_us","ja_jp")]
 source = data(prefix+"worldgen/world_preset/continents")["dimensions"]["minecraft:overworld"]["generator"]
-assert source["layout"] == 28
+assert source["layout"] == 29
 caves = source["biome_source"]["caves"]
 assert set(caves)=={"limestone","crystal","lake","volcanic","fungal"}
 assert set(caves.values())==set(data("data/c/tags/worldgen/biome/is_underground")["values"])

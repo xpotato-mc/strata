@@ -42,6 +42,9 @@ final class WaterEdges {
     static Block sediment(Shape s,Point pt,boolean lakeEdge,int sea,int x,int z) {
         boolean patch=((Math.floorDiv(x,4)*31+Math.floorDiv(z,3)*13)&3)==0;
         if(s.kind()==Kind.LAKE && s.water()-s.floor()<=2) return patch?Blocks.GRAVEL:Blocks.CLAY;
+        if(s.form()==Erosion.Form.GRAVEL_BAR) return Blocks.GRAVEL;
+        if(s.form()==Erosion.Form.SILT) return Blocks.MUD;
+        if(s.form()==Erosion.Form.BRAID) return Blocks.SAND;
         if(s.kind()!=Kind.BANK || s.wet() || s.form()==Erosion.Form.WALL) return null;
         if(lakeEdge) return patch?Blocks.CLAY:Blocks.MUD;
         if(pt.coast()<0 && s.floor()<=sea+2) return patch?Blocks.GRAVEL:Blocks.SAND;

@@ -73,6 +73,8 @@ final class Landform {
     Shape column(int x,int z,int ground,int sea) {
         var p=border(x,z);
         var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z,relief):shape(p,ground,sea,modern);
+        if(layout>=29 && s.kind()==Kind.BANK) s=Alluvium.bank(p,s,sea,originX+x,originZ+z,
+                x>=0 && z>=0 && x<=16 && z<=16?raw(x,z):single(climate,originX+x,originZ+z));
         var base=coastal?Coasts.profile(p,s,sea,originX+x,originZ+z,dunes):s;
         if(transitions) base=transition(p,base,ground,sea);
         var result=inlets?Region.inlet(p,base,sea):base;
