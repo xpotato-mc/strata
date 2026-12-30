@@ -79,10 +79,42 @@ record HangingValley(int x,int z,int dx,int dz,int drop,int step,int bend) {
         return u>=150 && u<=180 && Math.abs(u-167+.009*v*v)<=6 && Math.abs(v)<=38;
     }
 
-    boolean contains(int a,int b) {
+    boolean contains(int a,int b,int layout) {
         int u=along(a,b);
+        if(layout>=28 && u>170 && u<416 && Math.abs(across(a,b))<160) return true;
         return u>=48 && u<308 && Math.abs(across(a,b))<76;
     }
+    // The owner cell has at least 480 blocks of clearance from the fjord
+    // anchor. Even with its 42-block bend and the 288-block tributary offset
+    // the head and both flanks stay within that cell (458 and 448 blocks).
+    Shape profile(int a,int b,Shape original,int sea,int layout,Point p) {
+        Shape shore=apply(a,b,original,sea,layout>=26,layout>=27);
+        if(layout<28 || shore.channel() || original.channel() || original.kind()==Kind.BANK) return shore;
+        int u=along(a,b),v=across(a,b);
+        if(u<=170 || u>=416 || Math.abs(v)>=160) return shore;
+        // The headwall continues inland past the lake. The two spurs taper
+        // independently towards the outlet, leaving the downstream view open.
+        double phase=((31*x+17*z)&255)*(Math.PI/128);
+        double side=v-8*Math.sin(.039*u+phase);
+        double head=u-289-11*Math.sin(.051*v-phase);
+        double lateral=Math.abs(side);
+        double weight=ramp(170,235,u)*ramp(416,320,u)*ramp(160,75,Math.abs(v));
+        double flank=ramp(26,63,lateral)*ramp(345,274,u);
+        double back=ramp(-27,21,head)*ramp(128,53,lateral);
+        double crest=Math.max(flank,back);
+        // Do not build a wall across existing river corridors.
+        double river=ramp(-.25,-.20,p.coast())*ramp(.29,.18,Math.abs(p.valley()));
+        double relief=26+10*Math.sin(.063*u+.041*v+phase)
+                +7*Math.cos(.091*v-.035*u)+4*Math.sin(.17*v+.13*u);
+        double target=level(OUTLET,sea)+6+crest*(relief+16*back);
+        double fade=Math.max(ramp(13,43,lateral)*ramp(360,276,u),ramp(-37,-4,head));
+        double support=weight*fade*(1-river);
+        int y=original.floor()+(int)Math.round(support*Math.max(0,target-original.floor()));
+        if(y<=shore.floor()) return shore;
+        return y<=sea?new Shape(Kind.SEA,y,sea,Erosion.Form.SHELF):
+                new Shape(Kind.BANK,y,y,Erosion.Form.WALL);
+    }
+
     Shape apply(int a,int b,Shape original,int sea) {
         return apply(a,b,original,sea,false);
     }

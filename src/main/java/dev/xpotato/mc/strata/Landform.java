@@ -68,7 +68,8 @@ final class Landform {
         if(u!=0) bottom=bottom.mix(node(a+1,b+1),u);
         return route(top.mix(bottom,v));
     }
-    private final boolean eroded,coastal,dunes,inlets,abyss,transitions,glacial;
+    private final boolean eroded,coastal,dunes,inlets,abyss,transitions;
+    private final int layout;
     Shape column(int x,int z,int ground,int sea) {
         var p=border(x,z);
         var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z,relief):shape(p,ground,sea,modern);
@@ -77,7 +78,7 @@ final class Landform {
         var result=inlets?Region.inlet(p,base,sea):base;
         if(abyss) result=Abyss.shape(p,result,sea,originX+x,originZ+z);
         if(fjord!=null) result=fjord.apply(originX+x,originZ+z,p,result,sea);
-        if(valley!=null) result=valley.apply(originX+x,originZ+z,result,sea,transitions,glacial);
+        if(valley!=null) result=valley.profile(originX+x,originZ+z,result,sea,layout,p);
         return cataract==null?result:cataract.apply(originX+x,originZ+z,result);
     }
     Shape localNeighbour(int x,int z,int sea) {
@@ -85,7 +86,7 @@ final class Landform {
         var s=shape(p,sea,sea,modern,relief);
         // Only wet channels enter routing. Banks need no decoration outside this chunk.
         var result=eroded && s.channel()?Erosion.pool(p,s,sea,this,climate,x,z,relief):s;
-        if(valley!=null) result=valley.apply(originX+x,originZ+z,result,sea,transitions,glacial);
+        if(valley!=null) result=valley.profile(originX+x,originZ+z,result,sea,layout,p);
         return cataract==null?result:cataract.apply(originX+x,originZ+z,result);
     }
     private final Point[] nodes=new Point[25];
@@ -107,7 +108,7 @@ final class Landform {
         inlets=layout>=7;
         abyss=layout>=23;
         transitions=layout>=26;
-        glacial=layout>=27;
+        this.layout=layout;
         this.modern=layout>=2;
         climate=sampler;
         originX=x; originZ=z;

@@ -31,7 +31,7 @@ final class ReliefSurvey {
                         var prior=new Landform(state.sampler(),a,b,21).column(x,z,75,62);
                         if(g.layout>=26) prior=transition(grid.at(x,z),prior,75,62);
                         if(!prior.equals(s)) {
-                            h.assertTrue(!prior.channel() && grid.valley.apply(a+x,b+z,prior,62,g.layout>=26,g.layout>=27).equals(s),"tributary footprint");
+                            h.assertTrue(!prior.channel() && grid.valley.profile(a+x,b+z,prior,62,g.layout,grid.at(x,z)).equals(s),"tributary footprint");
                             continue;
                         }
                     }
