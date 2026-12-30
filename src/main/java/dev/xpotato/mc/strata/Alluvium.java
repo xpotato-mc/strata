@@ -35,7 +35,7 @@ final class Alluvium {
         boolean between=(c<.04 || raw.valley()>0) && w<offset && w>.023 && offset-w>.016;
         double join=between?ramp(.135,.070,offset):0;
         double span=.037+.019*delta+.013*join-.014*outer;
-        double strength=flat*ramp(.079,span,edge);
+        double strength=flat*ramp(.079,Math.min(.070,span),edge);
         if(strength<=0) return s;
         // On tidal reaches the side arm rejoins the main channel as the
         // crest of the bend passes. It is slack water, without a second push.

@@ -47,7 +47,7 @@ final class AlluviumSurvey {
             var state=RandomState.create(g.generatorSettings().value(),noises,seed);
             if(seed==42) island(h,state,g.layout,-26400,-2912);
             if(seed==-731) island(h,state,g.layout,-14816,5328);
-            if(seed==20261227) island(h,state,g.layout,-4784,2144);
+            if(seed==20261227) island(h,state,g.layout,-4784,21488);
             if(seed==20261229) island(h,state,g.layout,-17312,-31040);
             var rng=new java.util.Random(49281);
             int routes=0,side=0,bars=0,plain=0,seams=0,best=0,bx=0,bz=0;

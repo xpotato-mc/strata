@@ -46,15 +46,18 @@ final class Continents extends NoiseBasedChunkGenerator {
         this.layout=layout;
     }
     @Override protected MapCodec<? extends ChunkGenerator> codec() { return FORMAT; }
-    private Landform.Point point(RandomState state,int x,int z) {
-        var p=Landform.single(state.sampler(),x,z);
-        return layout>=2?Landform.network(p):p;
+    private Landform.Shape sampleProfile(RandomState state,int x,int z,int ground) {
+        var raw=Landform.single(state.sampler(),x,z);
+        return profile(state,x,z,ground,layout>=2?Landform.network(raw):raw,raw);
     }
     Landform.Shape profile(RandomState state,int x,int z,int ground,Landform.Point p) {
+        return profile(state,x,z,ground,p,null);
+    }
+    private Landform.Shape profile(RandomState state,int x,int z,int ground,Landform.Point p,Landform.Point raw) {
         int sea=getSeaLevel()-1;
         var s=layout>=4?Erosion.shape(p,ground,sea,null,state.sampler(),x,z,layout>=16)
                 :Landform.shape(p,ground,sea,layout>=2);
-        if(layout>=29 && s.kind()==Landform.Kind.BANK) s=Alluvium.bank(p,s,sea,x,z,Landform.single(state.sampler(),x,z));
+        if(layout>=29 && s.kind()==Landform.Kind.BANK) s=Alluvium.bank(p,s,sea,x,z,raw!=null?raw:Landform.single(state.sampler(),x,z));
         var baseShape=layout>=5?Coasts.profile(p,s,sea,x,z,layout>=6):s;
         if(layout>=26) baseShape=Landform.transition(p,baseShape,ground,sea);
         var result=layout>=7?Region.inlet(p,baseShape,sea):baseShape;
@@ -73,13 +76,14 @@ final class Continents extends NoiseBasedChunkGenerator {
         var previous=lastWater;
         if(previous!=null && previous.state==state && previous.x==x && previous.z==z && previous.floor==floor)
             return previous.shape;
-        var result=profile(state,x,z,floor,point(state,x,z));
+        var result=sampleProfile(state,x,z,floor);
         lastWater=new Sample(state,x,z,floor,result);
         return result;
     }
     @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {
         int original=super.getBaseHeight(x,z,type,world,state);
-        var point=point(state,x,z);
+        var raw=Landform.single(state.sampler(),x,z);
+        var point=layout>=2?Landform.network(raw):raw;
         boolean waterCounts=type.isOpaque().test(Blocks.WATER.defaultBlockState());
         if(waterCounts && original==getSeaLevel() &&
                 (point.coast()<=(layout>=2?-.22:-.10) || Math.abs(point.valley())>=.20)) {
@@ -88,7 +92,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         }
         int floor=waterCounts && original<=getSeaLevel()
                 ?super.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,state)-1:original-1;
-        var shape=profile(state,x,z,floor,point);
+        var shape=profile(state,x,z,floor,point,raw);
         return shape.kind()==Landform.Kind.BASE?original:1+(waterCounts?shape.water():shape.floor());
     }
 
@@ -98,7 +102,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         while(top>=world.getMinBuildHeight() && column.getBlock(top).isAir()) top--;
         int floor=top;
         while(floor>=world.getMinBuildHeight() && !column.getBlock(floor).blocksMotion()) floor--;
-        var shape=profile(state,x,z,floor,point(state,x,z));
+        var shape=sampleProfile(state,x,z,floor);
         if(shape.kind()!=Landform.Kind.BASE)
             shapeColumn(shape,floor,top,world,column::setBlock);
         return column;
