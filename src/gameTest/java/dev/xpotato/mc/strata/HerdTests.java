@@ -40,6 +40,10 @@ public final class HerdTests {
         g.step(94,3,1,30,120,true);
         h.assertTrue(g.step(124,3,1,30,120,true)==LandAnimal.Activity.WATCH,"cooldown");
         h.assertTrue(g.step(220,3,1,30,120,true)!=LandAnimal.Activity.STRIKE,"no delayed hit");
+        g.clear();
+        g.step(221,4,1.4,30,120,true);
+        h.assertTrue(g.step(251,4,1.45,30,120,true)==LandAnimal.Activity.WARN,"slight retreat");
+        h.assertTrue(g.step(281,4,1.4,30,120,true)==LandAnimal.Activity.WATCH,"warning expires");
         h.succeed();
     }
     @GameTest(templateNamespace="strata",template="channel")

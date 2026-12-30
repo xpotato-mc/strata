@@ -66,7 +66,7 @@ abstract class LandAnimal extends PathfinderMob {
             }
             if(distance>nearest+.25) spent=true;
             nearest=Math.min(nearest,distance);
-            if(now<cooldown) spent=true;
+            if(now<cooldown || now>=ready+delay) spent=true;
             if(spent) return Activity.WATCH;
             if(now>=ready && contact && distance<=nearest+.01) {
                 spent=true;
@@ -95,7 +95,7 @@ abstract class LandAnimal extends PathfinderMob {
     private boolean guardStep() {
         var p=visitor;
         int range=SpawnSettings.guardRadius.getAsInt();
-        if(!eligible(p) || distanceToSqr(p)>range*range || position().distanceToSqr(anchor)>1
+        if(!eligible(p) || distanceToSqr(p)>range*range
                 || !loadedBetween(p.blockPosition()) || !hasLineOfSight(p)) {
             release();
             return false;
@@ -103,6 +103,8 @@ abstract class LandAnimal extends PathfinderMob {
         navigation.stop();
         getLookControl().setLookAt(p,30,25);
         double distance=distanceTo(p);
+        // Displacement can cancel a strike, never start a new encounter.
+        if(position().distanceToSqr(anchor)>1) guard.spent=true;
         boolean contact=distance<=getBbWidth()*.5+p.getBbWidth()*.5+.7 && Math.abs(getY()-p.getY())<1.25;
         var action=guard.step(tickCount,p.getId(),distance,SpawnSettings.warningTicks.getAsInt(),
                 SpawnSettings.guardCooldown.getAsInt(),contact);
