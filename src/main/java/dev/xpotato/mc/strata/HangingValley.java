@@ -109,9 +109,11 @@ record HangingValley(int x,int z,int dx,int dz,int drop,int step,int bend) {
         double target=level(OUTLET,sea)+6+crest*(relief+16*back);
         double fade=Math.max(ramp(13,43,lateral)*ramp(360,276,u),ramp(-37,-4,head));
         double support=weight*fade*clearance;
-        int foundation=Math.max(original.floor(),sea-8);
-        int y=foundation+(int)Math.round(support*Math.max(0,target-foundation));
-        if(y<=sea && foundation>original.floor()) return shore;
+        // Follow the old submerged slope all the way to the outer boundary.
+        // Never restore peaks cut away by the pre-existing lake profile.
+        int base=Math.min(shore.floor(),original.floor());
+        double foundation=base+ramp(0,.55,support)*Math.max(0,sea-8-base);
+        int y=(int)Math.round(foundation+support*Math.max(0,target-foundation));
         if(y<=shore.floor()) return shore;
         return y<=sea?new Shape(Kind.SEA,y,sea,Erosion.Form.SHELF):
                 new Shape(Kind.BANK,y,y,Erosion.Form.WALL);
