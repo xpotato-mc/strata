@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,26).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,27).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -61,7 +61,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         var fjord=layout>=21?Fjord.at(state.sampler(),x,z):null;
         if(fjord!=null) result=fjord.apply(x,z,p,result,sea);
         var valley=layout>=22 && fjord!=null?Fjord.valley(state.sampler(),x,z):null;
-        if(valley!=null) result=valley.apply(x,z,result,sea,layout>=26);
+        if(valley!=null) result=valley.apply(x,z,result,sea,layout>=26,layout>=27);
         var site=layout>=17?Cataract.at(state.sampler(),x,z):null;
         return site==null?result:site.apply(x,z,result);
     }

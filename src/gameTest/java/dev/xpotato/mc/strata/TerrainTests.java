@@ -23,7 +23,7 @@ public final class TerrainTests {
         var presets=reg.registryOrThrow(Registries.WORLD_PRESET);
         var preset=presets.get(ResourceLocation.parse("strata:continents"));
         var generator=preset.overworld().orElseThrow().generator();
-        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==26 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
+        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==27 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
         h.assertTrue(!(presets.get(WorldPresets.NORMAL).overworld().orElseThrow().generator() instanceof Continents),"normal isolation");
         var ops=reg.createSerializationContext(JsonOps.INSTANCE);
         JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,generator).getOrThrow();
@@ -34,6 +34,9 @@ public final class TerrainTests {
             var site=reg.registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.parse("minecraft:"+name));
             h.assertTrue(site!=null && site.biomes().contains(forest),"montane structure "+name);
         }
+        json.getAsJsonObject().addProperty("layout",26);
+        var foothills=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
+        h.assertTrue(foothills.layout==26,"preserve previous shores");
         json.getAsJsonObject().addProperty("layout",25);
         var oldTerrain=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
         h.assertTrue(oldTerrain.layout==25,"preserve original mountain and shelf profiles");
@@ -145,6 +148,8 @@ public final class TerrainTests {
             ReliefSurvey.check(h,abyss);
             ReliefSurvey.check(h,depths);
             ReliefSurvey.check(h,oldTerrain);
+            ReliefSurvey.check(h,foothills);
+            GlacialSurvey.check(h,(Continents)generator,foothills);
             ReliefSurvey.check(h,(Continents)generator);
             CascadeSites.check(h,(Continents)generator);
         }

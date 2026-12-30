@@ -87,9 +87,21 @@ record HangingValley(int x,int z,int dx,int dz,int drop,int step,int bend) {
         return apply(a,b,original,sea,false);
     }
     Shape apply(int a,int b,Shape original,int sea,boolean rockSpurs) {
+        return apply(a,b,original,sea,rockSpurs,false);
+    }
+    Shape apply(int a,int b,Shape original,int sea,boolean rockSpurs,boolean glacial) {
         int u=along(a,b),v=across(a,b);
         if(u<48 || u>=308 || Math.abs(v)>=76 || original.channel() || original.kind()==Kind.BANK) return original;
         double d=Math.abs(v-centre(u)),r=radius(u);
+        // Only retreat inside the surveyed shoreline. Preserve the outlet,
+        // centreline, lake head and a solid buffer to unrelated river channels.
+        boolean basin=glacial && u>170;
+        double phase=0;
+        if(basin) {
+            phase=((x*31+z*17)&255)*(Math.PI/128)+1.7*(2*ramp(-8,8,v-centre(u))-1);
+            double lobe=3.6+2.4*Math.sin(.116*u+phase)+1.2*Math.sin(.267*u-phase);
+            r-=lobe*ramp(170,201,u)*ramp(273,235,u);
+        }
         double edge=d-r;
         if(u<COAST) {
             // Keep the seven-wide curtain and its plunge channel open. Vary the
@@ -119,9 +131,19 @@ record HangingValley(int x,int z,int dx,int dz,int drop,int step,int bend) {
         }
         double distance=Math.hypot(Math.max(0,edge),Math.max(0,u-279));
         double blend=ramp(24,4,distance)*ramp(308,284,u);
-        if(blend<=0) return original;
+        if(blend<=0 && !basin) return original;
         // At each lip the cheeks must contain the higher water stage.
         int rim=level(u+1,sea)+2+(int)Math.round(9*ramp(1,14,distance));
+        if(basin && distance>1) {
+            // Broaden the eroded apron and vary exposed bedrock independently
+            // on either shore. Fade to the legacy rim beside the moraine.
+            double weight=ramp(170,194,u)*ramp(1,6,distance);
+            double spur=Math.sin(.123*u+phase)+.55*Math.sin(.154*v-.091*u+phase);
+            double apron=ramp(34+2*spur,5,distance)*ramp(308,284,u)*ramp(76,68,Math.abs(v));
+            blend+=(apron-blend)*weight;
+            rim+=(int)Math.round(weight*(4*spur-3));
+        }
+        if(blend<=0) return original;
         if(moraine(u,v)) rim+=5+(int)Math.round(2*Math.sin(.63*v));
         int ground=(int)Math.round(original.floor()+(rim-original.floor())*blend);
         if(ground<=sea) return new Shape(Kind.SEA,ground,sea,Erosion.Form.SHELF);
