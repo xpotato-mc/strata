@@ -145,9 +145,9 @@ final class Landform {
             return lift==0?new Shape(Kind.BASE,ground,ground):new Shape(Kind.RIDGE,ground+lift,ground+lift);
         }
         int depth=sea-ground;
-        if(s.kind!=Kind.SEA || depth>=16 || s.floor>=ground || p.coast<=-.46 || p.erosion<=-.35) return s;
+        if(s.kind!=Kind.SEA || depth>=16 || s.floor>=ground || p.coast<=-.42 || p.erosion<=-.35) return s;
         // Fade into cliff coasts and the open ocean, retain the deepest original channels.
-        double ease=ramp(-.46,-.36,p.coast)*ramp(-.35,-.15,p.erosion)*ramp(16,1,depth);
+        double ease=ramp(-.42,-.36,p.coast)*ramp(-.35,-.15,p.erosion)*ramp(16,1,depth);
         int bed=s.floor+(int)Math.round((ground-s.floor)*ease);
         return bed==s.floor?s:new Shape(Kind.SEA,bed,sea,s.form);
     }

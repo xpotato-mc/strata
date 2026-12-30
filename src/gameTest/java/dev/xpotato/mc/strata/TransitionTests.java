@@ -22,7 +22,7 @@ final class TransitionTests {
                     && bed-shelf.floor()<=3 && shelf.water()==62 && (i<16 || shelf.equals(old)),"shore "+i);
             bed=shelf.floor();
             h.assertTrue(transition(new Point(-.35,-.5,.5),old,floor,62)==old
-                    && transition(new Point(-.6,.4,.5),old,floor,62)==old,"cliffs and ocean");
+                    && transition(new Point(-.42,.4,.5),old,floor,62)==old,"cliffs and ocean");
         }
     }
 }

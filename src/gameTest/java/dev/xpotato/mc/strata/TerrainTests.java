@@ -144,6 +144,7 @@ public final class TerrainTests {
             ReliefSurvey.check(h,valleys);
             ReliefSurvey.check(h,abyss);
             ReliefSurvey.check(h,depths);
+            ReliefSurvey.check(h,oldTerrain);
             ReliefSurvey.check(h,(Continents)generator);
             CascadeSites.check(h,(Continents)generator);
         }
