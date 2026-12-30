@@ -88,6 +88,7 @@ public final class FieldCamera {
                 for(int x=-7;x<=7;x++) for(int z=-6;z<=6;z++) {
                     var b=z<0?net.minecraft.world.level.block.Blocks.SAND:
                         z<2?net.minecraft.world.level.block.Blocks.GRASS_BLOCK:net.minecraft.world.level.block.Blocks.SNOW_BLOCK;
+                    if(z<0) w.setBlock(new net.minecraft.core.BlockPos(x,213,z),net.minecraft.world.level.block.Blocks.SANDSTONE.defaultBlockState(),3);
                     w.setBlock(new net.minecraft.core.BlockPos(x,214,z),b.defaultBlockState(),3);
                 }
             }
