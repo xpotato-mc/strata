@@ -98,7 +98,7 @@ record HangingValley(int x,int z,int dx,int dz,int drop,int step,int bend) {
         boolean basin=glacial && u>170;
         double phase=0;
         if(basin) {
-            phase=((x*31+z*17)&255)*(Math.PI/128)+1.7*(2*ramp(-8,8,v-centre(u))-1);
+            phase=((x*31+z*17)&255)*(Math.PI/128)+.75*(2*ramp(-8,8,v-centre(u))-1);
             double lobe=3.6+2.4*Math.sin(.116*u+phase)+1.2*Math.sin(.267*u-phase);
             r-=lobe*ramp(170,201,u)*ramp(273,235,u);
         }
