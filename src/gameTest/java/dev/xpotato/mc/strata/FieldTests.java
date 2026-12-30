@@ -18,23 +18,66 @@ import static dev.xpotato.mc.strata.FieldAnimal.Species.*;
 @PrefixGameTestTemplate(false)
 public final class FieldTests {
     @GameTest(templateNamespace="strata",template="channel")
+    public static void bankLife(GameTestHelper h) {
+        var w=h.getLevel();
+        var p=h.absolutePos(new BlockPos(5,34,4));
+        var bird=COMMON_KINGFISHER.type.get().create(w);
+        var croc=SALTWATER_CROCODILE.type.get().create(w);
+        var beaver=EURASIAN_BEAVER.type.get().create(w);
+        var flamingo=GREATER_FLAMINGO.type.get().create(w);
+        var ayu=MarineLife.Species.AYU.type.get().create(w);
+        var eel=MarineLife.Species.JAPANESE_EEL.type.get().create(w);
+        for(var mob:java.util.List.of(bird,croc,beaver,flamingo,ayu,eel)) {
+            mob.moveTo(p,0,0);
+            mob.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.NATURAL,null);
+        }
+        h.assertTrue(Banks.canCatch(bird,ayu) && !Banks.canCatch(bird,eel) && Banks.canCatch(croc,eel),"fish diet");
+        ayu.setFromBucket(true);
+        h.assertTrue(!Banks.canCatch(bird,ayu),"bucket protection");
+        eel.setCustomName(net.minecraft.network.chat.Component.literal("pet"));
+        h.assertTrue(!Banks.canCatch(croc,eel),"named fish");
+        h.assertTrue(Banks.room(CAPYBARA,java.util.List.of(bird,croc)) && !Banks.room(SALTWATER_CROCODILE,java.util.List.of(croc))
+                && !Banks.room(CAPYBARA,java.util.List.of(beaver,croc,flamingo)),"bank budget");
+        h.assertTrue(EURASIAN_BEAVER.active(16000,false) && !EURASIAN_BEAVER.active(6000,false)
+                && CAPYBARA.active(1000,false) && !CAPYBARA.active(6000,false),"activity");
+        w.setBlock(p.east(),Blocks.OAK_LOG.defaultBlockState(),2);
+        h.assertTrue(Banks.forage(beaver) && w.getBlockState(p.east()).is(Blocks.OAK_LOG),"branch");
+        w.setBlock(p.east(),Blocks.AIR.defaultBlockState(),2);
+        w.setBlock(p,Blocks.WATER.defaultBlockState(),2);
+        w.setBlock(p.below(),Blocks.CLAY.defaultBlockState(),2);
+        h.assertTrue(Banks.forage(flamingo),"shallow");
+        w.setBlock(p.below(),Blocks.WATER.defaultBlockState(),2);
+        h.assertTrue(!Banks.forage(flamingo),"deep");
+        w.setBlock(p,Blocks.AIR.defaultBlockState(),2);
+        w.setBlock(p.below(),Blocks.AIR.defaultBlockState(),2);
+        for(var k:java.util.List.of(EURASIAN_BEAVER,CAPYBARA,SALTWATER_CROCODILE,GREATER_FLAMINGO)) {
+            var names=new java.util.HashSet<String>();
+            BankModel.build(k,(name,c,x,y,z,width,height,depth)->h.assertTrue(names.add(name) && c>=0 && c<8
+                && width>0 && height>0 && depth>0 && y>=height/2 && y+height/2<=16*k.height,"mesh "+k+" "+name));
+            h.assertTrue(names.contains("head") && names.contains("body"),"body");
+        }
+        h.succeed();
+    }
+    @GameTest(templateNamespace="strata",template="channel")
     public static void field(GameTestHelper h) {
         var w=h.getLevel();
         var biomes=w.registryAccess().registryOrThrow(Registries.BIOME);
         var p=h.absolutePos(new BlockPos(5,28,5));
         w.setBlock(p.below(),Blocks.GRASS_BLOCK.defaultBlockState(),2);
+        var bed=w.getBlockState(p.below(2).east());
         int total=0;
         for(var k:FieldAnimal.Species.values()) {
             var type=k.type.get();
             var entity=type.create(w);
             boolean woods=k.habitat==FieldAnimal.Habitat.WOODS;
             h.assertTrue(entity!=null && entity.kind==k && SpawnEggItem.byId(type)==k.egg.get(),"registration "+k);
-            var target=woods?Biomes.FOREST:k==MALLARD || k==RED_CROWNED_CRANE?Biomes.SWAMP:k==BLACK_TAILED_GULL?Biomes.BEACH:k==BROWN_DIPPER?Region.GORGE_BIOME:k==FIREFLY?Biomes.SWAMP:Biomes.RIVER;
+            var target=k==GREATER_FLAMINGO || k==SALTWATER_CROCODILE?Biomes.MANGROVE_SWAMP:k==CAPYBARA?Biomes.SWAMP:woods?Biomes.FOREST:k==MALLARD || k==RED_CROWNED_CRANE?Biomes.SWAMP:k==BLACK_TAILED_GULL?Biomes.BEACH:k==BROWN_DIPPER?Region.GORGE_BIOME:k==FIREFLY?Biomes.SWAMP:Biomes.RIVER;
             var choices=biomes.getHolderOrThrow(target).value().getMobSettings().getMobs(k.category()).unwrap();
             h.assertTrue(choices.stream().anyMatch(e->e.type==type),"spawn table "+k);
             h.assertTrue(biomes.getHolderOrThrow(Biomes.DESERT).value().getMobSettings().getMobs(k.category())
                     .unwrap().stream().noneMatch(e->e.type==type),"desert "+k);
             h.assertTrue(SpawnPlacements.checkSpawnRules(type,w,MobSpawnType.NATURAL,p,w.random)==woods,"dry "+k);
+            w.setBlock(p.below(2).east(),Blocks.CLAY.defaultBlockState(),2);
             w.setBlock(p.below().east(),Blocks.WATER.defaultBlockState(),2);
             h.assertTrue(SpawnPlacements.checkSpawnRules(type,w,MobSpawnType.NATURAL,p,w.random),"bank "+k);
             w.setBlock(p.below().east(),Blocks.AIR.defaultBlockState(),2);
@@ -58,7 +101,8 @@ public final class FieldTests {
         h.assertTrue(FieldAnimal.habitat(GREAT_SPOTTED_WOODPECKER,w,p),"perch");
         w.setBlock(p.below(),Blocks.AIR.defaultBlockState(),2);
         generation(h);
-        h.assertTrue(total==12,"species count");
+        w.setBlock(p.below(2).east(),bed,2);
+        h.assertTrue(total==16,"species count");
         com.mojang.logging.LogUtils.getLogger().info("STRATA_FIELD_OK species={}",total);
         h.succeed();
     }
@@ -73,9 +117,10 @@ public final class FieldTests {
         int matched=0;
         try {
             w.setBlock(p.below(),Blocks.GRASS_BLOCK.defaultBlockState(),2);
+            w.setBlock(p.below(2).east(),Blocks.CLAY.defaultBlockState(),2);
             w.setBlock(p.below().east(),Blocks.WATER.defaultBlockState(),2);
             for(var k:FieldAnimal.Species.values()) {
-                var key=k.habitat==FieldAnimal.Habitat.WOODS?Biomes.FOREST:k==MALLARD || k==RED_CROWNED_CRANE || k==FIREFLY
+                var key=k==GREATER_FLAMINGO || k==SALTWATER_CROCODILE?Biomes.MANGROVE_SWAMP:k==CAPYBARA?Biomes.SWAMP:k.habitat==FieldAnimal.Habitat.WOODS?Biomes.FOREST:k==MALLARD || k==RED_CROWNED_CRANE || k==FIREFLY
                         ?Biomes.SWAMP:k==BLACK_TAILED_GULL?Biomes.BEACH:k==BROWN_DIPPER?Region.GORGE_BIOME:Biomes.RIVER;
                 var mobs=biomes.getHolderOrThrow(key).value().getMobSettings();
                 var type=k.type.get();

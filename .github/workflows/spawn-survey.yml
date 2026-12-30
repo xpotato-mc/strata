@@ -8,6 +8,9 @@ on:
       - 'src/main/java/**/RainforestAnimal.java'
       - 'src/main/java/**/LargeAnimal.java'
       - 'tools/grasslands.mjs'
+      - 'tools/field-animals.mjs'
+      - 'src/main/java/**/FieldAnimal.java'
+      - 'src/main/java/**/Banks.java'
       - '.github/workflows/spawn-survey.yml'
 permissions:
   contents: read
@@ -16,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        biome: [snowy_plains, meadow, plains, forest, savanna, jungle, dripstone_caves]
+        biome: [swamp, snowy_plains, meadow, plains, forest, savanna, jungle, dripstone_caves]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

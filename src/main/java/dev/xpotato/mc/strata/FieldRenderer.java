@@ -54,7 +54,8 @@ public final class FieldRenderer extends MobRenderer<FieldAnimal,FieldRenderer.B
         }
         Body(FieldAnimal.Species k) {
             kind=k;
-            if(k.insect()) {
+            if(k.bank()) BankModel.build(k,this::cube);
+            else if(k.insect()) {
                 boolean small=k==FieldAnimal.Species.FIREFLY;
                 cube("body",0,0,1,0,.9f,.8f,small?1.6f:4);
                 cube("head",2,0,1,small?-1:-2,1.2f,1,1);
@@ -111,14 +112,42 @@ public final class FieldRenderer extends MobRenderer<FieldAnimal,FieldRenderer.B
                 cube("foot"+s,7,s*scale,leg/2,0,.5f*scale,leg,.6f*scale);
             }
         }
+        private static final String[] CAP_HEAD={"head","jaw","muzzle","nose","ear1","ear-1","eye1","eye-1"};
+        private static final String[] FACE={"head","eye1","eye-1","bill","tip"};
         @Override public void setupAnim(FieldAnimal animal,float walk,float speed,float age,float yaw,float pitch) {
             if(!kind.flies()) {
-                root.getChild("tail").yRot=.25f*Mth.sin(age*.28f);
+                if(kind==FieldAnimal.Species.EURASIAN_BEAVER) root.getChild("branch").visible=animal.feeding();
+                if(kind==FieldAnimal.Species.CAPYBARA) {
+                    float dip=animal.feeding()?1.6f+.35f*Mth.sin(age*.3f):0;
+                    for(var id:CAP_HEAD) {
+                        var part=root.getChild(id);
+                        part.y=part.getInitialPose().y+dip;
+                    }
+                } else if(kind==FieldAnimal.Species.SALTWATER_CROCODILE) {
+                    float swing=Mth.sin(age*.18f)*Math.min(1,speed*3);
+                    root.getChild("tailEnd").x=swing;
+                    root.getChild("tailTip").x=swing*2;
+                    root.getChild("jaw").xRot=animal.isInWater()?0:.11f+.09f*Mth.sin(age*.05f);
+                } else root.getChild("tail").yRot=.25f*Mth.sin(age*.28f);
                 for(int i=-1;i<=1;i+=2) for(int j=-1;j<=1;j+=2)
                     root.getChild("leg"+i+j).xRot=i*j*speed*Mth.sin(walk*.8f);
                 return;
             }
             boolean fly=animal.flying() || (!animal.onGround() && !(kind==FieldAnimal.Species.MALLARD && animal.isInWater()));
+            if(kind==FieldAnimal.Species.GREATER_FLAMINGO) {
+                if(animal.isInWater()) fly=animal.flying();
+                float a=animal.feeding() && !fly?2.36f+.07f*Mth.sin(age*.26f):0;
+                float dy=5.5f*(1-Mth.cos(a)),dz=-5.5f*Mth.sin(a);
+                var neck=root.getChild("neck");
+                neck.xRot=a;
+                neck.y=neck.getInitialPose().y+dy;
+                neck.z=neck.getInitialPose().z+dz;
+                for(var id:FACE) {
+                    var part=root.getChild(id);
+                    part.y=part.getInitialPose().y+2*dy;
+                    part.z=part.getInitialPose().z+2*dz;
+                }
+            }
             if(kind==FieldAnimal.Species.BROWN_DIPPER)
                 root.getChild("tail").xRot=fly?0:.38f+.16f*Mth.sin(age*.33f);
             lit=kind==FieldAnimal.Species.FIREFLY && kind.active(animal.level().getDayTime(),animal.level().isRainingAt(animal.blockPosition()))
@@ -128,7 +157,7 @@ public final class FieldRenderer extends MobRenderer<FieldAnimal,FieldRenderer.B
                 wing.zRot=s*(fly?.66f*Mth.sin(age*(kind.insect()?2.7f:.78f)):kind.insect()?.16f:1.48f);
                 wing.xScale=fly?sizesForWing():kind.insect()?1.2f:wing.zScale*.67f;
                 if(kind==FieldAnimal.Species.DRAGONFLY) root.getChild("wingBack"+s).zRot=-wing.zRot;
-                if(!kind.insect()) root.getChild("foot"+s).xRot=fly?1.18f:kind==FieldAnimal.Species.RED_CROWNED_CRANE?s*.36f*speed*Mth.sin(walk):0;
+                if(!kind.insect()) root.getChild("foot"+s).xRot=fly?1.18f:(kind==FieldAnimal.Species.RED_CROWNED_CRANE || kind==FieldAnimal.Species.GREATER_FLAMINGO)?s*.36f*speed*Mth.sin(walk):0;
             }
         }
         private float sizesForWing() {

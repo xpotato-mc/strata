@@ -57,6 +57,12 @@ public final class SpawnSurvey {
         if(biome.equals("jungle")) jungle(w);
         survey.target=biome.equals("forest") || biome.equals("jungle")?SpawnSettings.WOODLAND:GrasslandAnimal.CATEGORY;
         if(biome.equals("snowy_plains") || biome.equals("meadow")) survey.target=SpawnSettings.ALPINE;
+        if(biome.equals("swamp")) {
+            survey.target=SpawnSettings.REGIONAL;
+            var water=net.minecraft.world.level.block.Blocks.WATER.defaultBlockState();
+            for(int x=696;x<920;x++) if((x&15)<5) for(int z=696;z<920;z++)
+                w.setBlock(new net.minecraft.core.BlockPos(x,w.getMinBuildHeight()+3,z),water,2);
+        }
         if(biome.equals("dripstone_caves")) {
             cave(w);
             survey.observer=player;

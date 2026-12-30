@@ -73,6 +73,9 @@ final class RiverNavigation {
     static final ModConfigSpec.BooleanValue CAVE_GROWTH=CONFIG.comment("Grow moss and fungi in new wet limestone caverns.").define("generateCaveGrowth",true);
     static final ModConfigSpec.BooleanValue RAINFOREST=CONFIG.comment("Spawn toucans, sloths, tapirs, dart frogs and morphos.").define("spawnRainforestLife",true);
     static final ModConfigSpec.BooleanValue REGIONAL_FEED=CONFIG.comment("Enable foraging and hunting for all six regional groups.").define("regionalForaging",true);
+    static final ModConfigSpec.BooleanValue BANK_LIFE=CONFIG.comment("Allow beavers, crocodiles, capybaras and flamingos to spawn.").define("spawnBankLife",true);
+    static final ModConfigSpec.BooleanValue BANK_HUNT=CONFIG.comment("Kingfisher and crocodile fishing, restricted to wild Strata fish.").define("bankFishing",true);
+    static final ModConfigSpec.BooleanValue BANK_FOOD=CONFIG.comment("Shore feeding and cosmetic beaver branch collection. Never changes blocks.").define("bankForaging",true);
     static final ModConfigSpec.BooleanValue REGIONAL_HUNT=CONFIG.comment("Hunt only wild prey of the same habitat group.").define("regionalPredation",true);
     static final ModConfigSpec.BooleanValue FORAGE=CONFIG.comment("Enable woodland food searches, acorn feeding and hunting.").define("forestForaging",true);
     static final ModConfigSpec.BooleanValue PREDATION=CONFIG.comment("Allow boar and raccoon dogs to hunt wild, unprotected beetles.").define("beetlePredation",true);

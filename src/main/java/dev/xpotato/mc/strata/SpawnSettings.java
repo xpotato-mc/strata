@@ -28,6 +28,7 @@ public final class SpawnSettings {
     static final Map<String,ModConfigSpec.IntValue> caps=new HashMap<>();
     static final Map<String,Profile> species=new HashMap<>();
     static ModConfigSpec.IntValue local,predators,radius,vertical;
+    static ModConfigSpec.IntValue bankLimit,bankRadius,bankVertical,crocLimit;
     static ModConfigSpec.IntValue largeLimit,largeRadius,largeVertical,largePredators;
     private static ModConfigSpec spec;
 
@@ -61,6 +62,11 @@ public final class SpawnSettings {
         largePredators=b.defineInRange("predatorLimit",1,0,64);
         largeRadius=b.defineInRange("horizontalRadius",48,1,96);
         largeVertical=b.defineInRange("verticalRadius",16,1,64);
+        b.pop().comment("Shared by beaver, capybara, flamingo and crocodile.").push("banks");
+        bankLimit=b.defineInRange("localLimit",3,0,64);
+        crocLimit=b.defineInRange("crocodileLimit",1,0,64);
+        bankRadius=b.defineInRange("horizontalRadius",32,1,96);
+        bankVertical=b.defineInRange("verticalRadius",12,1,64);
         b.pop().comment("Weight -1 and group sizes 0 inherit the spawn table. Weight 0 disables natural spawning.",
                 "If minCount exceeds maxCount, maxCount takes precedence.").push("species");
         var waters=source("/strata-waters.json");
