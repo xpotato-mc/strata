@@ -26,6 +26,7 @@ public final class FieldCamera {
     record Shot(String name,int x,int y,int z,float yaw,float pitch,int time) {}
     private static final int SEED=Integer.parseInt(System.getenv("FIELD_SEED"));
     private static final Shot[] SHOTS=switch(SEED) {
+        case 55 -> new Shot[]{new Shot("traces",0,219,0,0,90,5000)};
         case 42 -> new Shot[]{
             new Shot("approach",-4,159,108,0,24,3000),
             new Shot("crest",-4,158,124,0,24,3000),
@@ -81,6 +82,16 @@ public final class FieldCamera {
             var p=server.getPlayerList().getPlayer(id);
             if(p==null) return;
             server.overworld().setDayTime(v.time);
+            if(SEED==55) {
+                // Disposable test world. Only this fixture places a platform.
+                var w=server.overworld();
+                for(int x=-7;x<=7;x++) for(int z=-6;z<=6;z++) {
+                    var b=z<0?net.minecraft.world.level.block.Blocks.SAND:
+                        z<2?net.minecraft.world.level.block.Blocks.GRASS_BLOCK:net.minecraft.world.level.block.Blocks.SNOW_BLOCK;
+                    if(z<0) w.setBlock(new net.minecraft.core.BlockPos(x,213,z),net.minecraft.world.level.block.Blocks.SANDSTONE.defaultBlockState(),3);
+                    w.setBlock(new net.minecraft.core.BlockPos(x,214,z),b.defaultBlockState(),3);
+                }
+            }
             p.teleportTo(server.overworld(),v.x+.5,v.y,v.z+.5,v.yaw,v.pitch);
             System.out.println("FIELD moved "+v.name);
         });
@@ -92,11 +103,23 @@ public final class FieldCamera {
         if(mc.player.distanceToSqr(v.x+.5,v.y,v.z+.5)>.04)return;
         // Relative chunk samples include the far river bank, even on slow software renderers.
         if(since==0) {
-            for(int dx=-10;dx<=10;dx+=2) for(int dz=-10;dz<=10;dz+=2) {
+            if(SEED!=55) for(int dx=-10;dx<=10;dx+=2) for(int dz=-10;dz<=10;dz+=2) {
                 if(dx*dx+dz*dz>100) continue;
                 // ClientLevel.hasChunk may report true even before network delivery.
                 var chunk=mc.level.getChunkSource().getChunk((v.x>>4)+dx,(v.z>>4)+dz,ChunkStatus.FULL,false);
                 if(chunk==null || chunk.isEmpty()) return;
+            }
+            if(SEED==55) {
+                var signs=TraceMarks.Sign.values();
+                for(int i=0;i<signs.length;i++) {
+                    var pos=new net.minecraft.core.BlockPos((i%6)*2-5,214,i/6*2-1);
+                    if(!mc.level.isLoaded(pos) || !TraceMarks.soil(mc.level.getBlockState(pos))) return;
+                    TraceView.place(pos,net.minecraft.core.Direction.UP,signs[i],0,false);
+                }
+                for(int i=0;i<5;i++) {
+                    var pos=new net.minecraft.core.BlockPos(i*2-4,214,2);
+                    TraceView.place(pos,net.minecraft.core.Direction.UP,signs[i],0,false);
+                }
             }
             since=System.nanoTime();
             System.out.println("FIELD radius ready "+v.name);
