@@ -67,13 +67,17 @@ public final class LargeAnimalRenderer extends MobRenderer<LargeAnimal,LargeAnim
         @Override public void setupAnim(LargeAnimal animal,float walk,float speed,float age,float yaw,float pitch) {
             float bend=animal.feedingPose();
             head.xRot=(1-Math.abs(bend))*Mth.clamp(pitch*.01745f,-.32f,.32f)+bend*(reach+.035f*Mth.sin(age*.45f));
+            if(animal.activity()!=LandAnimal.Activity.FEED) head.xRot+=Math.min(.43f,animal.tilt(age-animal.tickCount))*(1-Math.abs(bend));
             head.yRot=Mth.clamp(yaw*.01745f,-.5f,.5f);
             for(int i=0;i<legs.length;i++) {
                 var leg=legs[i];
                 leg.xRot=Mth.cos(walk*.68f)*Math.min(speed,1f)*.58f*(i==0 || i==3?1:-1);
+                float fold=animal.tuck(age-animal.tickCount);
+                leg.xRot=leg.xRot*(1-fold)+(i%2==0?1:-1)*fold*1.03f;
                 leg.z=leg.getInitialPose().z+leg.yScale*.5f*Mth.sin(leg.xRot);
                 leg.y=leg.getInitialPose().y+leg.yScale*.5f*(Mth.cos(leg.xRot)-1);
             }
+            root.y=legs[0].yScale*(1-Mth.cos(animal.tuck(age-animal.tickCount)*1.03f));
         }
         @Override public void renderToBuffer(PoseStack pose,VertexConsumer consumer,int light,int overlay,int color) {
             root.render(pose,consumer,light,overlay,color);

@@ -23,7 +23,7 @@ import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.event.entity.*;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-final class LargeAnimal extends PathfinderMob {
+final class LargeAnimal extends LandAnimal {
     enum Species {
         BROWN_BEAR(1.55f,1.56f,34,.24,0x73503b,0xb58b60),
         MOOSE(1.52f,2.62f,32,.28,0x624438,0xe3bf83),
@@ -162,6 +162,7 @@ final class LargeAnimal extends PathfinderMob {
                 if(!food(kind,level().getBlockState(at))) continue;
                 if(y!=0 && !level().getBlockState(q).getCollisionShape(level(),q).isEmpty()) continue;
                 meal=at;
+                posture(Activity.FEED);
                 restUntil=tickCount+48;
                 nextMeal=tickCount+320;
                 navigation.stop();
@@ -196,7 +197,15 @@ final class LargeAnimal extends PathfinderMob {
     }
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
-        boolean calm=free(this) && !isInWater() && !isOnFire() && getLastHurtByMob()==null;
+        boolean nightActive=kind==Species.LEOPARD || kind==Species.SNOW_LEOPARD;
+        if(routine(wild(this),kind!=Species.CHAMOIS && kind!=Species.ARCTIC_FOX,nightActive,null)) {
+            if(meal!=null) {
+                meal=null;
+                entityData.set(FEEDING,(byte)0);
+            }
+            return;
+        }
+        boolean calm=hurtTime==0 && free(this) && !isInWater() && !isOnFire() && getLastHurtByMob()==null;
         if(meal!=null) {
             if(calm && foraging() && tickCount<restUntil && level().hasChunkAt(meal)
                     && blockPosition().closerThan(meal,3) && food(kind,level().getBlockState(meal))) {
@@ -204,6 +213,7 @@ final class LargeAnimal extends PathfinderMob {
                 return;
             }
             meal=null;
+            posture(Activity.ACTIVE);
             entityData.set(FEEDING,(byte)0);
         }
         if(!calm || (tickCount+getId())%40!=0) return;

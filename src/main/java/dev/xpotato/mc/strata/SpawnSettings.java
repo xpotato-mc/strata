@@ -30,6 +30,8 @@ public final class SpawnSettings {
     static ModConfigSpec.IntValue local,predators,radius,vertical;
     static ModConfigSpec.IntValue bankLimit,bankRadius,bankVertical,crocLimit;
     static ModConfigSpec.IntValue largeLimit,largeRadius,largeVertical,largePredators;
+    static ModConfigSpec.BooleanValue vigilance,restCycles,grazing;
+    static ModConfigSpec.IntValue watchRadius,flightRadius,scanTicks,repathTicks;
     private static ModConfigSpec spec;
 
     private SpawnSettings() {}
@@ -67,6 +69,14 @@ public final class SpawnSettings {
         crocLimit=b.defineInRange("crocodileLimit",1,0,64);
         bankRadius=b.defineInRange("horizontalRadius",32,1,96);
         bankVertical=b.defineInRange("verticalRadius",12,1,64);
+        b.pop().comment("Wild grassland and large woodland/alpine mammals. Distances in blocks, intervals in ticks.").push("behaviour");
+        vigilance=b.define("playerAwareness",true);
+        restCycles=b.define("restCycles",true);
+        grazing=b.define("grasslandGrazing",true);
+        watchRadius=b.defineInRange("watchRadius",12,1,24);
+        flightRadius=b.comment("Clamped to watchRadius.").defineInRange("flightRadius",6,1,24);
+        scanTicks=b.defineInRange("playerScanTicks",10,5,40);
+        repathTicks=b.defineInRange("escapeRepathTicks",30,20,100);
         b.pop().comment("Weight -1 and group sizes 0 inherit the spawn table. Weight 0 disables natural spawning.",
                 "If minCount exceeds maxCount, maxCount takes precedence.").push("species");
         var waters=source("/strata-waters.json");
