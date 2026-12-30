@@ -3,10 +3,45 @@ on:
   push:
     branches: [dev/field-camera]
   workflow_dispatch:
+    inputs:
+      trace_chart:
+        description: Render only the wildlife trace calibration scene
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
+  traces:
+    if: inputs.trace_chart
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FIELD_SEED: 55
+      LIBGL_ALWAYS_SOFTWARE: "true"
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          mkdir run
+          printf 'version:3955\nonboardAccessibility:false\nrenderDistance:5\nsimulationDistance:5\nmaxFps:30\nenableVsync:false\npauseOnLostFocus:false\nsoundCategory_master:0.0\n' > run/options.txt
+          cp tools/field/FieldCamera.java src/main/java/dev/xpotato/mc/strata/
+          xvfb-run -a -s "-screen 0 1280x800x24" ./gradlew --no-daemon runClient
+          test -f run/field/traces.png
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: strata-traces
+          path: |
+            run/field/
+            run/logs/latest.log
+          retention-days: 4
   field:
+    if: ${{ !inputs.trace_chart }}
     runs-on: ubuntu-latest
     timeout-minutes: 24
     strategy:

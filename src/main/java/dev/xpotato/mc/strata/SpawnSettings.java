@@ -26,6 +26,7 @@ public final class SpawnSettings {
     static final MobCategory SMALL=MobCategory.valueOf("STRATA_SMALL");
     static final MobCategory AQUATIC=MobCategory.valueOf("STRATA_AQUATIC");
     static final Map<String,ModConfigSpec.IntValue> caps=new HashMap<>();
+    static final Map<String,java.util.Set<String>> trailSpecies=new HashMap<>();
     static final Map<String,Profile> species=new HashMap<>();
     static ModConfigSpec.IntValue local,predators,radius,vertical;
     static ModConfigSpec.IntValue bankLimit,bankRadius,bankVertical,crocLimit;
@@ -116,8 +117,15 @@ public final class SpawnSettings {
     }
 
     private static void define(ModConfigSpec.Builder b,String id,JsonObject entry) {
-        if(entry==null) entry=source("/data/strata/neoforge/biome_modifier/"+id+".json")
-                .getAsJsonArray("spawners").get(0).getAsJsonObject();
+        if(entry==null) {
+            var data=source("/data/strata/neoforge/biome_modifier/"+id+".json");
+            if(java.util.Set.of("zebra","bison","moose","european_bison","musk_ox","chamois","thomsons_gazelle").contains(id)
+                    && data.get("biomes") instanceof com.google.gson.JsonArray biomes) {
+                for(var biome:biomes) if(biome.isJsonPrimitive())
+                    trailSpecies.computeIfAbsent(biome.getAsString(),ignored->new java.util.HashSet<>()).add(id);
+            }
+            entry=data.getAsJsonArray("spawners").get(0).getAsJsonObject();
+        }
         var profile=new Profile(b,id,entry);
         if(species.put(id,profile)!=null) throw new IllegalStateException("Duplicate spawn profile "+id);
     }

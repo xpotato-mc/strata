@@ -13,6 +13,9 @@ abstract class LandAnimal extends PathfinderMob {
     enum Activity { ACTIVE, WATCH, FLEE, REST, SLEEP, FEED, WARN, STRIKE }
     private static final Activity[] STATES=Activity.values();
     private static final EntityDataAccessor<Byte> STATE=SynchedEntityData.defineId(LandAnimal.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<java.util.Optional<BlockPos>> REMAINS=SynchedEntityData.defineId(LandAnimal.class,EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    private int clearRemains;
+    final BlockPos remains() { return entityData.get(REMAINS).orElse(null); }
     private int nextRoute,nextRest,until;
     private float tuck,tilt,oldTuck,oldTilt;
 
@@ -20,6 +23,7 @@ abstract class LandAnimal extends PathfinderMob {
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(STATE,(byte)0);
+        builder.define(REMAINS,java.util.Optional.empty());
     }
     final Activity activity() { return STATES[entityData.get(STATE)]; }
     final void posture(Activity value) {
@@ -29,7 +33,13 @@ abstract class LandAnimal extends PathfinderMob {
     final float tilt(float partial) { return oldTilt+(tilt-oldTilt)*Math.clamp(partial,0f,1f); }
     @Override public void aiStep() {
         super.aiStep();
-        if(!level().isClientSide) return;
+        if(!level().isClientSide) {
+            if(clearRemains!=0 && tickCount>=clearRemains) {
+                entityData.set(REMAINS,java.util.Optional.empty());
+                clearRemains=0;
+            }
+            return;
+        }
         oldTuck=tuck; oldTilt=tilt;
         float folded=switch(activity()) {case SLEEP -> 1; case REST -> .48f; default -> 0;};
         float angle=switch(activity()) {case WARN -> -.48f; case STRIKE -> .52f; case WATCH -> -.18f; case SLEEP -> .43f; case REST -> .21f; case FEED -> .75f; default -> 0;};
@@ -228,6 +238,10 @@ abstract class LandAnimal extends PathfinderMob {
     private void finishHunt(boolean success) {
         if(quarry==null) return;
         stopChasePath();
+        if(success) {
+            entityData.set(REMAINS,java.util.Optional.of(quarry.getOnPos()));
+            clearRemains=tickCount+20;
+        }
         quarry=null;
         start=null;
         int recovery=success?SpawnSettings.mealTicks.getAsInt():SpawnSettings.retryTicks.getAsInt();

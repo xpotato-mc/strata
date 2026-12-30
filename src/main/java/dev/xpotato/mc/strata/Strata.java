@@ -100,6 +100,7 @@ public final class Strata {
         ITEMS.registerSimpleBlockItem("coral_sand",CORAL_SAND);
         RiverNavigation.register(mod);
         SpawnSettings.register(mod);
+        TraceMarks.register(mod);
         ITEMS.registerSimpleBlockItem("ubame_oak_log",LOG);
         ITEMS.registerSimpleBlockItem("ubame_oak_planks",PLANKS);
         ITEMS.registerSimpleBlockItem("ubame_oak_leaves",LEAVES);
