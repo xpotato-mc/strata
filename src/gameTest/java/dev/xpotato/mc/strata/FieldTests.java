@@ -51,12 +51,12 @@ public final class FieldTests {
         w.setBlock(p,Blocks.WATER.defaultBlockState(),2);
         w.setBlock(p.below(),Blocks.CLAY.defaultBlockState(),2);
         h.assertTrue(Banks.forage(flamingo),"shallow");
-        w.setBlock(p.west().below(),Blocks.MUD.defaultBlockState(),2);
-        h.assertTrue(Banks.site(GREATER_FLAMINGO,w,p.west()),"shallow bank");
+        w.setBlock(p.west(),Blocks.MUD.defaultBlockState(),2);
+        h.assertTrue(Banks.site(GREATER_FLAMINGO,w,p.west().above()),"shallow bank");
         w.setBlock(p.below(),Blocks.WATER.defaultBlockState(),2);
         h.assertTrue(!Banks.forage(flamingo),"deep");
-        h.assertTrue(!Banks.site(GREATER_FLAMINGO,w,p.west()),"deep bank");
-        w.setBlock(p.west().below(),Blocks.AIR.defaultBlockState(),2);
+        h.assertTrue(!Banks.site(GREATER_FLAMINGO,w,p.west().above()),"deep bank");
+        w.setBlock(p.west(),Blocks.AIR.defaultBlockState(),2);
         w.setBlock(p,Blocks.AIR.defaultBlockState(),2);
         w.setBlock(p.below(),Blocks.AIR.defaultBlockState(),2);
         for(var k:java.util.List.of(EURASIAN_BEAVER,CAPYBARA,SALTWATER_CROCODILE,GREATER_FLAMINGO)) {
