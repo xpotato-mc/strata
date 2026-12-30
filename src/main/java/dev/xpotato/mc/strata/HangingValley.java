@@ -66,7 +66,7 @@ record HangingValley(int x,int z,int dx,int dz,int drop,int step,int bend) {
         return u<COAST?sea:sea+drop+step*Math.min(3,(u-COAST)/32);
     }
     boolean lip(int u) { return u>=COAST && u<=OUTLET && (u-COAST)%32==0; }
-    private double centre(int u) {
+    double centre(int u) {
         if(lip(u) || lip(u+1)) return 0;
         return bend*(u<OUTLET?2.4*Math.sin((u-COAST)*Math.PI/32):6*Math.sin((u-OUTLET)*.034));
     }

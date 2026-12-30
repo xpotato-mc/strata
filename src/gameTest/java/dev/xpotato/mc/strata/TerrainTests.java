@@ -41,6 +41,7 @@ public final class TerrainTests {
         var oldTerrain=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
         h.assertTrue(oldTerrain.layout==25,"preserve original mountain and shelf profiles");
         TransitionTests.check(h);
+        if(!"0".equals(System.getenv("STRATA_DRAINAGE"))) GlacialSurvey.check(h,(Continents)generator,foothills);
         json.getAsJsonObject().addProperty("layout",24);
         var depths=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
         h.assertTrue(depths.layout==24 && ((TropicalShelf)depths.getBiomeSource()).caves.isPresent(),"layout 24 caves");
@@ -149,7 +150,6 @@ public final class TerrainTests {
             ReliefSurvey.check(h,depths);
             ReliefSurvey.check(h,oldTerrain);
             ReliefSurvey.check(h,foothills);
-            GlacialSurvey.check(h,(Continents)generator,foothills);
             ReliefSurvey.check(h,(Continents)generator);
             CascadeSites.check(h,(Continents)generator);
         }

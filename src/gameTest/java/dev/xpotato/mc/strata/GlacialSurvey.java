@@ -33,7 +33,7 @@ final class GlacialSurvey {
                             var grid=new Landform(state.sampler(),x,z&~15,g.layout);
                             h.assertTrue(grid.column(0,z&15,75,62).equals(b),"shore seam");
                         }
-                        if(u>=170 && u<=279 && v==0)
+                        if(u>=170 && u<=279 && v==Math.round(valley.centre(u)))
                             h.assertTrue(b.kind()==Kind.LAKE && b.water()==valley.level(u,62),"lake axis");
                         if(a.kind()==Kind.LAKE && b.kind()!=Kind.LAKE) changed++;
                         if(b.kind()==Kind.LAKE && Math.abs(v)<=40 && u>=170 && u<=279) {
