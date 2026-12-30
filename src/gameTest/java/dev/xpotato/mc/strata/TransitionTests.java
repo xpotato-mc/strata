@@ -23,7 +23,7 @@ final class TransitionTests {
             var ridge=shape(peak,y,62,true,true);
             var next=transition(peak,ridge,y,62);
             h.assertTrue(ridge.floor()==y+55 && next.floor()>=last && next.floor()-last<=4
-                    && !next.wet() && (i<40 || next.equals(ridge)),"mountain foot "+i);
+                    && next.kind()==Kind.RIDGE && !next.wet() && (i<40 || next.equals(ridge)),"mountain foot "+i);
             last=next.floor();
             int floor=62-i;
             var old=Coasts.profile(beach,shape(beach,floor,62,true,true),62,0,0,true);

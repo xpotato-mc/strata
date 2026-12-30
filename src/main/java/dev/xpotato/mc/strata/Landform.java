@@ -142,7 +142,7 @@ final class Landform {
     static Shape transition(Point p,Shape s,int ground,int sea) {
         if(s.kind==Kind.RIDGE && ground<sea+44) {
             int lift=(int)Math.round((s.floor-ground)*ramp(4,44,ground-sea));
-            return lift==0?new Shape(Kind.BASE,ground,ground):new Shape(Kind.RIDGE,ground+lift,ground+lift);
+            return new Shape(Kind.RIDGE,ground+lift,ground+lift,s.form);
         }
         int depth=sea-ground;
         if(s.kind!=Kind.SEA || depth>=16 || s.floor>=ground || p.coast<=-.42 || p.erosion<=-.35) return s;
