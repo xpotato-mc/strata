@@ -78,7 +78,8 @@ final class GrasslandAnimal extends LandAnimal {
     boolean graze() {
         if(kind.predator() || !SpawnSettings.grazing.get() || !RiverNavigation.REGIONAL_FEED.get()) return false;
         if(food!=null && tickCount<grazeUntil && blockPosition().closerThan(food,5)
-                && level().hasChunkAt(food) && browse(kind,level().getBlockState(food))) return true;
+                && level().hasChunkAt(food) && browse(kind,level().getBlockState(food))
+                && (!level().getBlockState(food).is(Blocks.GRASS_BLOCK) || food.getY()==getBlockY()-1)) return true;
         food=null;
         if(tickCount<nextGraze || (tickCount+getId())%40!=0 || !navigation.isDone() || !onGround()) return false;
         for(var d:Direction.Plane.HORIZONTAL) {
@@ -87,7 +88,8 @@ final class GrasslandAnimal extends LandAnimal {
             int top=kind==Species.GIRAFFE?4:0;
             for(int dy=top;dy>=top-1;dy--) {
                 var at=side.above(dy);
-                if(!browse(kind,level().getBlockState(at))) continue;
+                var state=level().getBlockState(at);
+                if(!browse(kind,state) || (state.is(Blocks.GRASS_BLOCK) && dy!=-1)) continue;
                 if(dy<0 && !level().getBlockState(side).getCollisionShape(level(),side).isEmpty()) continue;
                 food=at;
                 grazeUntil=tickCount+48;
@@ -142,8 +144,7 @@ final class GrasslandAnimal extends LandAnimal {
         return leader!=null && leader.mobile() && leader.wild()==wild() && leader.level()==level() && distanceToSqr(leader)<400;
     }
     private boolean footing(BlockPos p) {
-        return level().hasChunkAt(p) && level().getBlockState(p).isAir()
-                && level().getBlockState(p.below()).isFaceSturdy(level(),p.below(),Direction.UP);
+        return clearFooting(p);
     }
     // Sample only the bank at our feet's elevation, at most 16 probes per visit.
     BlockPos bank() {
@@ -188,7 +189,7 @@ final class GrasslandAnimal extends LandAnimal {
         }
         boolean scan=(tickCount+getId())%40==0;
         threat=null;
-        if(natural && graze()) {
+        if(natural && (!follows() || distanceToSqr(leader)<16) && graze()) {
             posture(Activity.FEED);
             return;
         }

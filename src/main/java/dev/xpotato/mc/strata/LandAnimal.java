@@ -14,7 +14,7 @@ abstract class LandAnimal extends PathfinderMob {
     private static final Activity[] STATES=Activity.values();
     private static final EntityDataAccessor<Byte> STATE=SynchedEntityData.defineId(LandAnimal.class,EntityDataSerializers.BYTE);
     private int nextRoute,nextRest,until;
-    private float tuck,tilt;
+    private float tuck,tilt,oldTuck,oldTilt;
 
     LandAnimal(EntityType<? extends LandAnimal> type,Level level) { super(type,level); }
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -25,11 +25,12 @@ abstract class LandAnimal extends PathfinderMob {
     final void posture(Activity value) {
         if(activity()!=value) entityData.set(STATE,(byte)value.ordinal());
     }
-    final float tuck() { return tuck; }
-    final float tilt() { return tilt; }
+    final float tuck(float partial) { return oldTuck+(tuck-oldTuck)*Math.clamp(partial,0f,1f); }
+    final float tilt(float partial) { return oldTilt+(tilt-oldTilt)*Math.clamp(partial,0f,1f); }
     @Override public void aiStep() {
         super.aiStep();
         if(!level().isClientSide) return;
+        oldTuck=tuck; oldTilt=tilt;
         float folded=switch(activity()) {case SLEEP -> 1; case REST -> .48f; default -> 0;};
         float angle=switch(activity()) {case WATCH -> -.18f; case SLEEP -> .43f; case REST -> .21f; case FEED -> .75f; default -> 0;};
         tuck+=Math.clamp(folded-tuck,-.13f,.06f);
@@ -77,6 +78,15 @@ abstract class LandAnimal extends PathfinderMob {
         return level().hasChunksAt(new BlockPos(Math.min(p.getX(),other.getX()),p.getY(),Math.min(p.getZ(),other.getZ())),
                 new BlockPos(Math.max(p.getX(),other.getX()),p.getY(),Math.max(p.getZ(),other.getZ())));
     }
+    final boolean clearFooting(BlockPos p) {
+        if(!level().hasChunkAt(p)) return false;
+        var ground=level().getBlockState(p.below());
+        var feet=level().getBlockState(p);
+        if(!ground.isFaceSturdy(level(),p.below(),Direction.UP) || !feet.getFluidState().isEmpty()) return false;
+        return feet.isAir() || feet.is(net.minecraft.world.level.block.Blocks.SNOW)
+                || ((feet.canBeReplaced() || feet.is(net.minecraft.tags.BlockTags.FLOWERS)) && feet.getCollisionShape(level(),p).isEmpty()
+                    && !feet.is(net.minecraft.tags.BlockTags.FIRE));
+    }
     final void retreat(LivingEntity source) {
         if(tickCount<nextRoute) return;
         nextRoute=tickCount+SpawnSettings.repathTicks.getAsInt();
@@ -89,7 +99,7 @@ abstract class LandAnimal extends PathfinderMob {
             var end=BlockPos.containing(position().add(away.scale(i==0?10:5)));
             for(int j=0;j<=8;j++) {
                 var p=end.above((j%2==0?-1:1)*((j+1)/2));
-                if(!level().getBlockState(p).isAir() || !level().getBlockState(p.below()).isFaceSturdy(level(),p.below(),Direction.UP)) continue;
+                if(!clearFooting(p)) continue;
                 if(navigation.moveTo(p.getX()+.5,p.getY(),p.getZ()+.5,1.45)) return;
                 break;
             }

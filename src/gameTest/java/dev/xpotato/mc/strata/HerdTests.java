@@ -47,6 +47,18 @@ public final class HerdTests {
         try {
             w.setBlock(at,Blocks.GRASS_BLOCK.defaultBlockState(),2);
             zebra.tickCount=80-Math.floorMod(zebra.getId(),40);
+            var above=at.above();
+            var prior=w.getBlockState(above);
+            try {
+                for(var plant:List.of(Blocks.SHORT_GRASS,Blocks.FERN,Blocks.POPPY,Blocks.SNOW)) {
+                    w.setBlock(above,plant.defaultBlockState(),2);
+                    h.assertTrue(zebra.clearFooting(above),"escape through "+plant);
+                }
+                w.setBlock(above,Blocks.GRASS_BLOCK.defaultBlockState(),2);
+                h.assertTrue(!zebra.clearFooting(above) && !zebra.graze(),"solid bank");
+                w.setBlock(above,Blocks.WATER.defaultBlockState(),2);
+                h.assertTrue(!zebra.clearFooting(above),"water");
+            } finally { w.setBlock(above,prior,2); }
             h.assertTrue(zebra.graze() && w.getBlockState(at).is(Blocks.GRASS_BLOCK),"non-destructive grazing");
             zebra.posture(LandAnimal.Activity.FEED);
             lion.warnPrey(List.of(zebra));
