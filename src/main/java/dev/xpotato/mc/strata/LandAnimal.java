@@ -154,7 +154,7 @@ abstract class LandAnimal extends PathfinderMob {
         }
         return strongest;
     }
-    private boolean loadedBetween(BlockPos other) {
+    final boolean loadedBetween(BlockPos other) {
         var p=blockPosition();
         return level().hasChunksAt(new BlockPos(Math.min(p.getX(),other.getX()),p.getY(),Math.min(p.getZ(),other.getZ())),
                 new BlockPos(Math.max(p.getX(),other.getX()),p.getY(),Math.max(p.getZ(),other.getZ())));
@@ -187,9 +187,100 @@ abstract class LandAnimal extends PathfinderMob {
         }
     }
 
+    // A predator owns at most one hunt. The prey reference and route never survive a reload.
+    private Mob quarry;
+    private Vec3 start;
+    private int deadline,checkAt,routeAt,strikeAt,restEnd;
+    private int hungryAt=-1;
+    private net.minecraft.world.level.pathfinder.Path chasePath;
+    abstract boolean preyAllowed(Mob prey);
+    final boolean hungry() {
+        if(hungryAt<0) {
+            int delay=SpawnSettings.firstMeal.getAsInt();
+            hungryAt=tickCount+delay+Math.floorMod(getUUID().hashCode(),delay+1);
+        }
+        return tickCount>=hungryAt && getHealth()>=getMaxHealth()*SpawnSettings.huntHealth.getAsInt()/100f;
+    }
+    final double preyCost(Mob prey) {
+        if(!preyAllowed(prey) || prey instanceof GrasslandAnimal a && a.sheltered() || prey.isInvulnerable() || isAlliedTo(prey)) return Double.POSITIVE_INFINITY;
+        double risk=prey.getBbWidth()*prey.getBbHeight()/Math.max(.01,getBbWidth()*getBbHeight());
+        double health=prey.getHealth()/Math.max(1,getHealth());
+        if(health>1.5 && risk>1) return Double.POSITIVE_INFINITY;
+        return distanceToSqr(prey)+12*risk*health;
+    }
+    final boolean pursuing() { return quarry!=null; }
+    final boolean beginHunt(Mob prey) {
+        if(pursuing() || !hungry() || !Double.isFinite(preyCost(prey)) || !visiblePrey(prey)) return false;
+        start=position();
+        quarry=prey;
+        deadline=tickCount+SpawnSettings.pursuitTicks.getAsInt();
+        checkAt=routeAt=strikeAt=tickCount;
+        navigation.stop();
+        return pursue();
+    }
+    private boolean visiblePrey(Mob prey) {
+        return level()==prey.level() && loadedBetween(prey.blockPosition()) && hasLineOfSight(prey);
+    }
+    private void stopChasePath() {
+        if(chasePath!=null && navigation.getPath()==chasePath) navigation.stop();
+        chasePath=null;
+    }
+    private void finishHunt(boolean success) {
+        if(quarry==null) return;
+        stopChasePath();
+        quarry=null;
+        start=null;
+        int recovery=success?SpawnSettings.mealTicks.getAsInt():SpawnSettings.retryTicks.getAsInt();
+        hungryAt=tickCount+recovery;
+        if(success) restEnd=tickCount+Math.min(recovery,SpawnSettings.digestTicks.getAsInt());
+    }
+    private boolean pursue() {
+        int range=SpawnSettings.pursuitRange.getAsInt();
+        Mob prey=quarry;
+        if(tickCount>=deadline || !prey.isAlive() || prey.level()!=level() || !preyAllowed(prey)
+                || prey.isInvulnerable() || !hungry() || distanceToSqr(prey)>range*range
+                || start.distanceToSqr(position())>=range*range || start.distanceToSqr(prey.position())>range*range) {
+            finishHunt(false);
+            return true;
+        }
+        if(tickCount<checkAt) return true;
+        checkAt=tickCount+5;
+        if(!visiblePrey(prey) || !Double.isFinite(preyCost(prey))) {
+            finishHunt(false);
+            return true;
+        }
+        getLookControl().setLookAt(prey,25,20);
+        if(distanceToSqr(prey)<4) {
+            stopChasePath();
+            if(tickCount>=strikeAt) {
+                strikeAt=tickCount+40;
+                if(prey.hurt(damageSources().mobAttack(this),4) && !prey.isAlive()) finishHunt(true);
+            }
+        } else if(tickCount>=routeAt) {
+            routeAt=tickCount+SpawnSettings.huntRoute.getAsInt();
+            var at=blockPosition();
+            if(!level().hasChunksAt(at.offset(-32,0,-32),at.offset(32,0,32))
+                    || !navigation.moveTo(prey.getX(),prey.getY(),prey.getZ(),this instanceof LargeAnimal && distanceToSqr(prey)>36?.72:1.24)) {
+                finishHunt(false);
+            } else chasePath=navigation.getPath();
+        }
+        return true;
+    }
+    @Override public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if(hungryAt>=0) tag.putInt("StrataMealDelay",pursuing()?SpawnSettings.retryTicks.getAsInt():Math.max(0,hungryAt-tickCount));
+        if(restEnd>tickCount) tag.putInt("StrataDigest",restEnd-tickCount);
+    }
+    @Override public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if(tag.contains("StrataMealDelay")) hungryAt=tickCount+Math.clamp(tag.getInt("StrataMealDelay"),0,96000);
+        restEnd=tickCount+Math.clamp(tag.getInt("StrataDigest"),0,2400);
+    }
+
     // Existing panic/float goals always win. Predator alarms bypass the player scan interval.
     final boolean routine(boolean wild,boolean bold,boolean nocturnal,LivingEntity predator) {
         if(!wild || isInWater() || isOnFire() || getLastHurtByMob()!=null || hurtTime>0) {
+            finishHunt(false);
             release();
             posture(Activity.ACTIVE);
             return false;
@@ -200,6 +291,7 @@ abstract class LandAnimal extends PathfinderMob {
             } else release();
         }
         if(predator!=null) {
+            finishHunt(false);
             posture(Activity.FLEE);
             until=tickCount+10;
             retreat(predator);
@@ -209,6 +301,7 @@ abstract class LandAnimal extends PathfinderMob {
         if(SpawnSettings.vigilance.get() && (tickCount+getId())%every==0) {
             var response=observe(bold);
             if(response!=Activity.ACTIVE) {
+                finishHunt(false);
                 posture(response);
                 until=tickCount+every+5;
                 return true;
@@ -218,6 +311,13 @@ abstract class LandAnimal extends PathfinderMob {
         if(mode==Activity.WATCH || mode==Activity.FLEE) {
             if(tickCount<until && SpawnSettings.vigilance.get()) return true;
             posture(Activity.ACTIVE);
+        }
+        if(pursuing()) return pursue();
+        if(tickCount<restEnd && SpawnSettings.restCycles.get() && onGround()) {
+            navigation.stop();
+            posture(Activity.REST);
+            until=restEnd;
+            return true;
         }
         boolean nightRest=sleepWindow(level().getDayTime(),nocturnal);
         boolean resting=mode==Activity.SLEEP || mode==Activity.REST;

@@ -27,6 +27,10 @@ public final class GrasslandRenderer extends MobRenderer<GrasslandAnimal,Grassla
         super(context,new Body(kind),kind.width*.35f);
         texture=ResourceLocation.parse("strata:textures/entity/"+kind.id+".png");
     }
+    @Override protected void scale(GrasslandAnimal animal,PoseStack pose,float partial) {
+        float scale=animal.getAgeScale();
+        pose.scale(scale,scale,scale);
+    }
     @Override public ResourceLocation getTextureLocation(GrasslandAnimal animal) { return texture; }
 
     static final class Body extends EntityModel<GrasslandAnimal> {

@@ -1,5 +1,6 @@
 package dev.xpotato.mc.strata;
 
+import net.minecraft.network.syncher.*;
 import java.util.Locale;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -51,7 +52,7 @@ final class GrasslandAnimal extends LandAnimal {
 
     final Species kind;
     private GrasslandAnimal leader;
-    private int huntAfter,waterAfter;
+    private int waterAfter;
     private GrasslandAnimal threat;
     private int alertUntil;
     // Reuse the hunter's scan, including prey outside their leader's detection radius.
@@ -128,6 +129,65 @@ final class GrasslandAnimal extends LandAnimal {
                 && w.canSeeSky(p) && w.getRawBrightness(p,0)>=9
                 && room(k,w.getLevel().getEntitiesOfClass(GrasslandAnimal.class,new AABB(p).inflate(SpawnSettings.radius.getAsInt(),SpawnSettings.vertical.getAsInt(),SpawnSettings.radius.getAsInt())));
     }
+    // Assign a juvenile only to a follower, never spawn a second entity.
+    private static final EntityDataAccessor<Boolean> YOUNG=SynchedEntityData.defineId(GrasslandAnimal.class,EntityDataSerializers.BOOLEAN);
+    private int youngTicks;
+    private boolean ageAssigned;
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(YOUNG,false);
+    }
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if(key==YOUNG) refreshDimensions();
+    }
+    void setYoungTicks(int ticks) {
+        youngTicks=ticks;
+        ageAssigned=true;
+        entityData.set(YOUNG,ticks>0);
+    }
+    @Override public boolean isBaby() { return entityData.get(YOUNG); }
+    @Override public float getAgeScale() { return isBaby()?.68f:1f; }
+    @Override public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if(ageAssigned) tag.putInt("StrataJuvenileTicks",youngTicks);
+    }
+    @Override public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if(tag.contains("StrataJuvenileTicks")) {
+            setYoungTicks(Math.clamp(tag.getInt("StrataJuvenileTicks"),0,96000));
+        }
+    }
+    private void assignAge(GrasslandAnimal chosen) {
+        if(ageAssigned || !wild() || kind!=Species.ZEBRA && kind!=Species.THOMSONS_GAZELLE) return;
+        ageAssigned=true;
+        if(chosen!=this && !chosen.isBaby() && Math.floorMod(getUUID().hashCode(),100)<SpawnSettings.youngPercent.getAsInt())
+            setYoungTicks(SpawnSettings.youngDuration.getAsInt());
+    }
+    private int guardianCheck=-1;
+    private GrasslandAnimal guardian;
+    private boolean protects(GrasslandAnimal a,int radius) {
+        return a.kind==kind && !a.isBaby() && a.level()==level() && a.wild()
+                && distanceToSqr(a)<=radius*radius && loadedBetween(a.blockPosition()) && hasLineOfSight(a);
+    }
+    boolean sheltered() {
+        if(!isBaby()) return false;
+        int radius=SpawnSettings.protectRadius.getAsInt();
+        if(radius==0) return false;
+        if(guardian!=null && protects(guardian,radius)) return true;
+        if(guardianCheck==tickCount) return false;
+        guardianCheck=tickCount;
+        guardian=null;
+        for(var a:level().getEntitiesOfClass(GrasslandAnimal.class,getBoundingBox().inflate(radius))) {
+            if(protects(a,radius)) { guardian=a; return true; }
+        }
+        return false;
+    }
+    @Override boolean preyAllowed(Mob prey) {
+        return prey instanceof GrasslandAnimal a && kind.hunts(a.kind) && wild() && a.wild() && level()==a.level()
+                && RiverNavigation.REGIONAL_HUNT.get() && RiverNavigation.REGIONAL_FEED.get();
+    }
+
     private boolean mobile() {
         return isAlive() && !isNoAi() && !isLeashed() && !isPassenger() && !isVehicle();
     }
@@ -179,6 +239,8 @@ final class GrasslandAnimal extends LandAnimal {
     }
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
+        if(guardian!=null && guardianCheck+20<tickCount) guardian=null;
+        if(youngTicks>0 && --youngTicks==0) setYoungTicks(0);
         boolean natural=wild();
         if(routine(natural,kind.predator() || kind==Species.AFRICAN_ELEPHANT || kind==Species.BISON,
                 nocturnal(),alerted()?threat:null)) {
@@ -212,28 +274,28 @@ final class GrasslandAnimal extends LandAnimal {
         leader=null;
         if(!scan) return;
         var nearby=level().getEntitiesOfClass(GrasslandAnimal.class,getBoundingBox().inflate(16,6,16),GrasslandAnimal::mobile);
-        warnPrey(nearby);
+        if(kind.predator() && hungry()) warnPrey(nearby);
         var chosen=elect(nearby);
+        assignAge(chosen);
         if(chosen!=this) {
             leader=chosen;
             navigation.stop();
             return;
         }
         GrasslandAnimal target=null;
-        double best=225;
+        double best=Double.POSITIVE_INFINITY;
         boolean hunt=kind.predator();
-        if(wild() && (!hunt || tickCount>=huntAfter && RiverNavigation.REGIONAL_HUNT.get() && RiverNavigation.REGIONAL_FEED.get())) {
+        if(wild() && (!hunt || hungry() && RiverNavigation.REGIONAL_HUNT.get() && RiverNavigation.REGIONAL_FEED.get())) {
             for(var a:nearby) {
                 if(!a.wild() || !(hunt?kind.hunts(a.kind):a.kind.hunts(kind))) continue;
-                double dist=distanceToSqr(a);
-                if(dist<best) { target=a; best=dist; }
+                if(distanceToSqr(a)>=225 || !hunt && !a.hungry()) continue;
+                double dist=hunt?preyCost(a):distanceToSqr(a);
+                if(dist<best && loadedBetween(a.blockPosition()) && hasLineOfSight(a)) { target=a; best=dist; }
             }
         }
         if(target!=null) {
             if(hunt) {
-                if(best<4 && hasLineOfSight(target)) {
-                    if(target.hurt(damageSources().mobAttack(this),4) && !target.isAlive()) huntAfter=tickCount+2400;
-                } else travel(target.blockPosition(),1.25);
+                beginHunt(target);
             } else {
                 threat=target;
                 alertUntil=tickCount+50;
