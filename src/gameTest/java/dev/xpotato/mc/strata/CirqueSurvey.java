@@ -6,7 +6,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import static dev.xpotato.mc.strata.Landform.*;
 
 final class CirqueSurvey {
-    static void check(GameTestHelper h,Continents g,Continents old) {
+    static void check(GameTestHelper h,Continents g,Continents old,Continents current) {
         var noises=h.getLevel().registryAccess().registryOrThrow(Registries.NOISE).asLookup();
         for(long seed:new long[]{42,-731,20261227,20261229}) {
             var state=RandomState.create(g.generatorSettings().value(),noises,seed);
@@ -22,6 +22,9 @@ final class CirqueSurvey {
                     var p=network(single(state.sampler(),x,z));
                     var a=old.profile(state,x,z,75,p);
                     var b=g.profile(state,x,z,75,p);
+                    var now=current.profile(state,x,z,75,p);
+                    if(b.channel() || now.channel()) h.assertTrue(b.equals(now),"valley water changed");
+                    if(!b.equals(now)) h.assertTrue(b.kind()==Kind.BANK && now.kind()==Kind.BANK,"off-bank change");
                     if(u==170 || u==416 || Math.abs(v)==160 || a.channel() || b.channel())
                         h.assertTrue(a.equals(b),"rim or channel changed");
                     if(a.kind()==Kind.LAKE) lake++;

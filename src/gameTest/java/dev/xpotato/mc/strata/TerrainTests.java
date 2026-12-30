@@ -37,6 +37,7 @@ public final class TerrainTests {
         json.getAsJsonObject().addProperty("layout",28);
         var cirques=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
         h.assertTrue(cirques.layout==28,"preserve former rivers");
+        if(!"0".equals(System.getenv("STRATA_DRAINAGE"))) AlluviumSurvey.check(h,(Continents)generator,cirques);
         json.getAsJsonObject().addProperty("layout",27);
         var shores=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
         h.assertTrue(shores.layout==27,"preserve lake shores");
@@ -48,7 +49,7 @@ public final class TerrainTests {
         h.assertTrue(oldTerrain.layout==25,"preserve original mountain and shelf profiles");
         TransitionTests.check(h);
         if(!"0".equals(System.getenv("STRATA_DRAINAGE"))) GlacialSurvey.check(h,shores,foothills);
-        if(!"0".equals(System.getenv("STRATA_DRAINAGE"))) CirqueSurvey.check(h,(Continents)generator,shores);
+        if(!"0".equals(System.getenv("STRATA_DRAINAGE"))) CirqueSurvey.check(h,cirques,shores,(Continents)generator);
         json.getAsJsonObject().addProperty("layout",24);
         var depths=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
         h.assertTrue(depths.layout==24 && ((TropicalShelf)depths.getBiomeSource()).caves.isPresent(),"layout 24 caves");
@@ -159,7 +160,6 @@ public final class TerrainTests {
             ReliefSurvey.check(h,foothills);
             ReliefSurvey.check(h,shores);
             ReliefSurvey.check(h,cirques);
-            AlluviumSurvey.check(h,(Continents)generator,cirques);
             ReliefSurvey.check(h,(Continents)generator);
             CascadeSites.check(h,(Continents)generator);
         }

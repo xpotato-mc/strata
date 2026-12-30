@@ -7,11 +7,48 @@ import static dev.xpotato.mc.strata.Landform.*;
 import static dev.xpotato.mc.strata.Erosion.Form;
 
 final class AlluviumSurvey {
+    // Verify a dry, eight-connected component bounded by both the main channel
+    // and slack water. A sand spit touching the window edge is not an island.
+    private static void island(GameTestHelper h,RandomState state,int layout,int a,int b) {
+        final int size=128;
+        byte[] map=new byte[size*size];
+        for(int i=0;i<size;i+=16) for(int k=0;k<size;k+=16) {
+            var grid=new Landform(state.sampler(),a+i,b+k,layout);
+            for(int f=0;f<256;f++) {
+                var s=grid.column(f&15,f>>4,75,62);
+                map[i+(f&15)+size*(k+(f>>4))]=(byte)(s.form()==Form.BRAID?2:s.channel()?1:s.wet()?3:0);
+            }
+        }
+        int[] queue=new int[map.length];
+        for(int i=0;i<map.length;i++) {
+            if(map[i]!=0) continue;
+            int q=1;
+            queue[0]=i;
+            map[i]=-1;
+            boolean edge=false,river=false,arm=false;
+            for(int v=0;v<q;v++) {
+                int idx=queue[v],x=idx%size,z=idx/size;
+                if(x==0||x==size-1||z==0||z==size-1) { edge=true; continue; }
+                for(int m=-1;m<=1;m++) for(int j=-1;j<=1;j++) {
+                    int r=idx+j+m*size;
+                    if(map[r]==0) { queue[q++]=r;map[r]=-1; }
+                    river|=map[r]==1;
+                    arm|=map[r]==2;
+                }
+            }
+            if(!edge && q>=64 && arm && river) return;
+        }
+        h.assertTrue(false,"missing mid-channel island "+a+" "+b);
+    }
     static void check(GameTestHelper h,Continents g,Continents old) {
         var noises=h.getLevel().registryAccess().registryOrThrow(Registries.NOISE).asLookup();
         int gravel=0,silt=0;
         for(long seed:new long[]{42,-731,20261227,20261229}) {
             var state=RandomState.create(g.generatorSettings().value(),noises,seed);
+            if(seed==42) island(h,state,g.layout,-26400,-2912);
+            if(seed==-731) island(h,state,g.layout,-14816,5328);
+            if(seed==20261227) island(h,state,g.layout,-4784,2144);
+            if(seed==20261229) island(h,state,g.layout,-17312,-31040);
             var rng=new java.util.Random(49281);
             int routes=0,side=0,bars=0,plain=0,seams=0,best=0,bx=0,bz=0;
             var before=new Shape[256];
