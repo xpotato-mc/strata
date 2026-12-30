@@ -21,6 +21,47 @@ import static dev.xpotato.mc.strata.GrasslandAnimal.Species.*;
 @PrefixGameTestTemplate(false)
 public final class HerdTests {
     @GameTest(templateNamespace="strata",template="channel")
+    public static void dailyRhythm(GameTestHelper h) {
+        var w=h.getLevel();
+        var p=h.absolutePos(new BlockPos(5,32,5));
+        var zebra=ZEBRA.type.get().create(w);
+        var lion=LION.type.get().create(w);
+        var bear=LargeAnimal.Species.BROWN_BEAR.type.get().create(w);
+        for(var a:List.of(zebra,lion,bear)) {
+            a.moveTo(p,0,0);
+            a.finalizeSpawn(w,w.getCurrentDifficultyAt(p),MobSpawnType.NATURAL,null);
+            a.setOnGround(true);
+        }
+        h.assertTrue(LandAnimal.reaction(144,false,false,false)==LandAnimal.Activity.WATCH
+                && LandAnimal.reaction(36,false,false,false)==LandAnimal.Activity.FLEE
+                && LandAnimal.reaction(36,true,false,false)==LandAnimal.Activity.ACTIVE
+                && LandAnimal.reaction(49,false,true,false)==LandAnimal.Activity.FLEE
+                && LandAnimal.reaction(36,false,false,true)==LandAnimal.Activity.WATCH,"distance and approach");
+        h.assertTrue(LandAnimal.sleepWindow(13500,zebra.nocturnal()) && !LandAnimal.sleepWindow(22500,false)
+                && LandAnimal.sleepWindow(30000,lion.nocturnal()) && !LandAnimal.sleepWindow(13000,true),"daily windows");
+        h.assertTrue(!GrasslandAnimal.browse(LION,Blocks.GRASS_BLOCK.defaultBlockState())
+                && GrasslandAnimal.browse(GIRAFFE,Blocks.OAK_LEAVES.defaultBlockState())
+                && !GrasslandAnimal.browse(GIRAFFE,Blocks.GRASS_BLOCK.defaultBlockState()),"diet");
+        var at=p.east().below();
+        var old=w.getBlockState(at);
+        try {
+            w.setBlock(at,Blocks.GRASS_BLOCK.defaultBlockState(),2);
+            zebra.tickCount=80-Math.floorMod(zebra.getId(),40);
+            h.assertTrue(zebra.graze() && w.getBlockState(at).is(Blocks.GRASS_BLOCK),"non-destructive grazing");
+            zebra.posture(LandAnimal.Activity.FEED);
+            lion.warnPrey(List.of(zebra));
+            zebra.customServerAiStep();
+            h.assertTrue(zebra.activity()==LandAnimal.Activity.FLEE,"alarm interrupts grazing");
+            zebra.setCustomName(Component.literal("safe"));
+            zebra.customServerAiStep();
+            h.assertTrue(zebra.activity()==LandAnimal.Activity.ACTIVE && !zebra.alerted(),"release on protection");
+        } finally { w.setBlock(at,old,2); }
+        bear.posture(LandAnimal.Activity.SLEEP);
+        bear.hurtTime=5;
+        h.assertTrue(!bear.routine(true,true,false,null) && bear.activity()==LandAnimal.Activity.ACTIVE,"damage wakes");
+        h.succeed();
+    }
+    @GameTest(templateNamespace="strata",template="channel")
     public static void separateCaps(GameTestHelper h) {
         var w=h.getLevel();
         var reg=w.registryAccess().registryOrThrow(Registries.BIOME);
