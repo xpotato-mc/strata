@@ -101,7 +101,7 @@ public final class QuayTests {
                         h.assertTrue(!w.getFluidState(q.at(-6,0,v)).isEmpty(),"irrigation");
                         if(v!=6) for(int u=-9;u<=-3;u++) if(u!=-6)
                             h.assertTrue(w.getBlockState(q.at(u,1,v)).is(v>6?Blocks.WHEAT:
-                                    u<-6?Blocks.CARROTS:Blocks.POTATOES),"field crop");
+                                    u<-6?Blocks.CARROTS:Blocks.POTATOES),"field crop "+q.out+" "+u+" "+v+" "+w.getBlockState(q.at(u,1,v))+" light="+w.getRawBrightness(q.at(u,1,v),0));
                     }
                     System.out.println("FIELD_ACCESS_OK "+q.out);
                 } else h.assertTrue(w.getBlockState(q.at(-9,1,6)).is(Blocks.WHEAT),"legacy farm");

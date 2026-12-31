@@ -181,7 +181,10 @@ final class Quay extends StructurePiece {
             switch(plan) {
                 case MINING -> mineYard();
                 case MINING_CITY -> { mineYard(); mineDistrict(); }
-                case FARM, HIGHLAND -> yard();
+                case FARM, HIGHLAND -> {
+                    yard();
+                    if(plan==Plan.FARM) plant();
+                }
                 case FISHING, TRADE, CITY, CAPITAL -> {
                     put(-6,1,-2,Fittings.NET_RACK.face(out));
                     put(-7,1,-2,Fittings.NET_RACK.face(out));
@@ -262,6 +265,19 @@ final class Quay extends StructurePiece {
                     .setValue(MillHub.WATER,true));
             for(int v=1;v<=4;v++) put(6,0,v,STONE_BRICKS);
         }
+        // Neighbour survival checks during construction see unlit chunks.
+        // Finish the ground first, then plant on validated farmland without causing
+        // further shape updates. Normal crop ticks resume after world generation.
+        void plant() {
+            for(int u=-9;u<=-3;u++) for(int v=2;v<=11;v++) {
+                if(u==-6 || dividedFields && v==6) continue;
+                var p=at(u,1,v);
+                if(!clip.isInside(p) || !w.getBlockState(p.below()).is(FARMLAND)) continue;
+                Block crop=dividedFields && v<6?(u<-6?CARROTS:POTATOES):WHEAT;
+                w.setBlock(p,crop.defaultBlockState().setValue(CropBlock.AGE,3),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
         void yard() {
             boolean farm=plan==Plan.FARM;
             for(int u=-10;u<=10;u++) for(int v=1;v<=12;v++) {
@@ -276,8 +292,6 @@ final class Quay extends StructurePiece {
                         if(u==-6) put(u,0,v,WATER);
                         else {
                             put(u,0,v,FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE,7));
-                            Block crop=dividedFields && v<6?(u<-6?CARROTS:POTATOES):WHEAT;
-                            put(u,1,v,crop.defaultBlockState().setValue(CropBlock.AGE,3));
                         }
                     } else if(v%3==0) {
                         put(u,1,v,SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS,out.getClockWise().getAxis()));
