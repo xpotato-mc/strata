@@ -21,20 +21,22 @@ final class Quay extends StructurePiece {
         int front() { return this==CAPITAL?24:this==CITY?20:14; }
     }
     final Plan plan;
-    final boolean improved,dividedFields;
+    final boolean improved,dividedFields,watermill;
     final BlockPos origin;
     final Direction out;
     Quay(BlockPos p,Direction d) { this(p,d,Plan.FISHING); }
     Quay(BlockPos p,Direction d,Plan plan) { this(p,d,plan,false); }
     Quay(BlockPos p,Direction d,Plan plan,boolean improved) { this(p,d,plan,improved,false); }
-    Quay(BlockPos p,Direction d,Plan plan,boolean improved,boolean fields) {
+    Quay(BlockPos p,Direction d,Plan plan,boolean improved,boolean fields) { this(p,d,plan,improved,fields,false); }
+    Quay(BlockPos p,Direction d,Plan plan,boolean improved,boolean fields,boolean wheel) {
         super(Harbour.PIECE.get(),0,BoundingBox.fromCorners(
                 p.relative(d,plan==Plan.CAPITAL?-55:-22).relative(d.getClockWise(),-plan.width()).below(18),
                 p.relative(d,plan.front()).relative(d.getClockWise(),plan.width()).above(plan.width()>12 || plan==Plan.FARM?15:9)));
-        origin=p; out=d; this.plan=plan; this.improved=improved; dividedFields=fields && plan==Plan.FARM;
+        watermill=wheel && plan==Plan.FARM; origin=p; out=d; this.plan=plan; this.improved=improved; dividedFields=fields && plan==Plan.FARM;
     }
     Quay(StructurePieceSerializationContext ctx,CompoundTag n) {
         super(Harbour.PIECE.get(),n);
+        watermill=n.getBoolean("Watermill");
         dividedFields=n.getBoolean("DividedFields");
         improved=n.getBoolean("Improved");
         plan=n.contains("Plan")?Plan.valueOf(n.getString("Plan")):Plan.LEGACY;
@@ -42,6 +44,7 @@ final class Quay extends StructurePiece {
         out=Direction.from2DDataValue(n.getInt("Seaward"));
     }
     @Override protected void addAdditionalSaveData(StructurePieceSerializationContext ctx,CompoundTag n) {
+        n.putBoolean("Watermill",watermill);
         n.putBoolean("DividedFields",dividedFields);
         n.putBoolean("Improved",improved);
         n.putString("Plan",plan.name());
@@ -221,6 +224,44 @@ final class Quay extends StructurePiece {
             put(6,1,2,BLAST_FURNACE.defaultBlockState().setValue(AbstractFurnaceBlock.FACING,out.getOpposite()));
             put(8,1,2,GRINDSTONE);
         }
+        void waterMill() {
+            // Independent lined race. No trench through the river bank or the navigation lane.
+            for(int v=1;v<=12;v++) {
+                for(int x=9;x<=11;x++) {
+                    put(x,-1,v,STONE_BRICKS);
+                    put(x,0,v,COBBLESTONE);
+                    for(int y=1;y<=5;y++) put(x,y,v,AIR);
+                }
+                if(v>=3 && v<=10) {
+                    put(10,0,v,WATER.defaultBlockState().setValue(LiquidBlock.LEVEL,v-3));
+                }
+            }
+            for(int v:new int[]{2,11}) for(int x=9;x<=11;x++) put(x,1,v,SPRUCE_SLAB);
+            for(int u=5;u<=9;u++) for(int v=5;v<=9;v++) {
+                put(u,0,v,STONE_BRICKS);
+                boolean edge=u==5 || u==9 || v==5 || v==9;
+                for(int y=1;y<=3;y++) {
+                    Block b=AIR;
+                    if(edge && !(u==6 && v==5 && y<=2))
+                        b=(u==5 || u==9) && (v==5 || v==9)?STRIPPED_SPRUCE_LOG:
+                                y==2 && (u==7 || v==7)?GLASS:SPRUCE_PLANKS;
+                    put(u,y,v,b);
+                }
+            }
+            for(int u=4;u<=9;u++) for(int v=4;v<=10;v++) {
+                if(u==4 && v<=5) continue;
+                int height=4+Math.min(9-u,u-4);
+                for(int y=4;y<height;y++) put(u,y,v,v==5 || v==9?SPRUCE_PLANKS:AIR);
+                put(u,height,v,DARK_OAK_SLAB);
+            }
+            var side=out.getClockWise();
+            put(7,1,7,Fittings.MILLSTONE.face(out.getOpposite()));
+            put(7,2,7,Fittings.WOODEN_GEAR.face(side));
+            put(8,2,7,STRIPPED_OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS,side.getAxis()));
+            put(9,2,7,MillHub.block.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,side)
+                    .setValue(MillHub.WATER,true));
+            for(int v=1;v<=4;v++) put(6,0,v,STONE_BRICKS);
+        }
         void yard() {
             boolean farm=plan==Plan.FARM;
             for(int u=-10;u<=10;u++) for(int v=1;v<=12;v++) {
@@ -248,6 +289,7 @@ final class Quay extends StructurePiece {
             put(8,3,-3,Fittings.WOODEN_GEAR.face(out));
             if(farm) {
                 if(improved) well();
+                if(watermill) { waterMill(); return; }
                 // Octagonal stone foot, timber-framed mill and stepped cap.
                 for(int u=-2;u<=2;u++) for(int v=-2;v<=2;v++) {
                     if(Math.abs(u)+Math.abs(v)>3) continue;

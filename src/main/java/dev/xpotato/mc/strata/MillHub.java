@@ -11,6 +11,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** One axle per farm. Sails are visual only and require no server ticker. */
 final class MillHub extends BlockEntity {
+    static final net.minecraft.world.level.block.state.properties.BooleanProperty WATER=
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("water_drive");
     static Supplier<Block> block;
     static Supplier<BlockEntityType<MillHub>> type;
     static void register(DeferredRegister.Blocks blocks,net.neoforged.bus.api.IEventBus bus) {
@@ -25,17 +27,23 @@ final class MillHub extends BlockEntity {
         if(world==null) return false;
         var behind=getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite();
         var head=getBlockPos().relative(behind,2);
+        boolean wheel=getBlockState().getValue(WATER);
+        if(wheel) {
+            var wet=getBlockPos().relative(behind.getOpposite()).below(2);
+            if(!world.hasChunkAt(wet) || !world.getFluidState(wet).is(net.minecraft.tags.FluidTags.WATER)) return false;
+        }
         if(!world.hasChunkAt(head) || !world.getBlockState(getBlockPos().relative(behind)).is(Blocks.STRIPPED_OAK_LOG)
                 || !world.getBlockState(head).is(Fittings.WOODEN_GEAR.block.get())
-                || !world.getBlockState(head.below(7)).is(Fittings.MILLSTONE.block.get())) return false;
+                || !world.getBlockState(head.below(wheel?1:7)).is(Fittings.MILLSTONE.block.get())) return false;
+        if(wheel) return true;
         for(int i=1;i<=6;i++) if(!world.getBlockState(head.below(i)).is(Blocks.CHAIN)) return false;
         return true;
     }
     static float degrees(long time,float partial) { return (Math.floorMod(time,240)+partial)*1.5f; }
     static final class Axle extends Block implements EntityBlock {
-        Axle() { super(BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_PLANKS)); }
+        Axle() { super(BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_PLANKS)); registerDefaultState(defaultBlockState().setValue(WATER,false)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b) {
-            b.add(BlockStateProperties.HORIZONTAL_FACING);
+            b.add(BlockStateProperties.HORIZONTAL_FACING,WATER);
         }
         @Override public BlockEntity newBlockEntity(BlockPos p,BlockState s) { return new MillHub(p,s); }
         @Override protected BlockState rotate(BlockState s,Rotation r) {

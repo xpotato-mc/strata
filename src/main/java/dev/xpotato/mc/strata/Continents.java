@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,41).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,42).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -99,6 +99,16 @@ final class Continents extends NoiseBasedChunkGenerator {
         var result=sampleProfile(state,x,z,floor);
         lastWater=new Sample(state,x,z,floor,result);
         return result;
+    }
+    boolean nearRiver(RandomState state,LevelHeightAccessor world,BlockPos origin) {
+        for(int r=16;r<=64;r+=16) for(int dx=-r;dx<=r;dx+=16) for(int dz=-r;dz<=r;dz+=16) {
+            if(Math.max(Math.abs(dx),Math.abs(dz))!=r || dx*dx+dz*dz>4096) continue;
+            int x=origin.getX()+dx,z=origin.getZ()+dz;
+            int floor=super.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,state)-1;
+            var s=sampleProfile(state,x,z,floor);
+            if(s.kind()==Landform.Kind.RIVER && s.wet() && Math.abs(origin.getY()-s.water())<=8) return true;
+        }
+        return false;
     }
     @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {
         int original=super.getBaseHeight(x,z,type,world,state);
@@ -249,6 +259,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         if(layout<9 || chunk.getAllReferences().isEmpty()) return;
         boolean drifts=layout>=10 && RiverNavigation.PROSPECTS.get();
         if(drifts || RiverNavigation.mineTimbers()) MineTimbers.decorate(w,chunk,structures,drifts,layout>=13,layout>=25);
+        if(layout>=42) MineAccess.decorate(w,chunk,structures);
         if(layout>=10) VillageWood.decorate(w,chunk,structures,layout>=11,layout>=36);
     }
 

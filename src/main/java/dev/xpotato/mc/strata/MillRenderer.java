@@ -32,7 +32,9 @@ public final class MillRenderer implements BlockEntityRenderer<MillHub> {
         pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
         pose.pushPose();
         pose.translate(0,0,.95);
-        pose.mulPose(Axis.ZP.rotationDegrees(MillHub.degrees(hub.getLevel().getGameTime(),partial)));
+        boolean wheel=hub.getBlockState().getValue(MillHub.WATER);
+        float angle=MillHub.degrees(hub.getLevel().getGameTime(),partial);
+        pose.mulPose(Axis.ZP.rotationDegrees(wheel?(hub.connected()?-angle:0):angle));
         int inner=net.minecraft.client.renderer.LevelRenderer.getLightColor(hub.getLevel(),hub.getBlockPos().relative(facing.getOpposite(),2).below(5));
         class Sail {
             boolean indoor;
@@ -47,6 +49,17 @@ public final class MillRenderer implements BlockEntityRenderer<MillHub> {
         var sail=new Sail();
         sail.piece(DARK_OAK_PLANKS,-.4f,-.4f,-.52f,.8f,.8f,.83f);
         sail.piece(STRIPPED_OAK_LOG,-.22f,-.22f,.31f,.44f,.44f,.12f);
+        if(wheel) {
+            for(int i=0;i<16;i++) {
+                if(i%2==0) sail.piece(STRIPPED_OAK_LOG,-.09f,.27f,-.09f,.18f,1.65f,.18f);
+                for(float z:new float[]{-.36f,.24f}) sail.piece(DARK_OAK_PLANKS,-.39f,1.76f,z,.78f,.18f,.12f);
+                sail.piece(SPRUCE_PLANKS,-.07f,1.75f,-.36f,.14f,.52f,.72f);
+                pose.mulPose(Axis.ZP.rotationDegrees(22.5f));
+            }
+            pose.popPose();
+            pose.popPose();
+            return;
+        }
         for(int i=0;i<4;i++) {
             sail.piece(SPRUCE_PLANKS,-.14f,.39f,-.13f,.28f,4.32f,.26f);
             sail.piece(WHITE_WOOL,.14f,1.52f,-.05f,1.04f,3.03f,.1f);

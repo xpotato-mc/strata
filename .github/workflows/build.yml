@@ -42,6 +42,8 @@ jobs:
           grep -F BARK_OK tests.log
           grep -F MILL_OK tests.log
           grep -F FIELD_ACCESS_OK tests.log
+          grep -F WATERMILL_OK tests.log
+          grep -F MINE_ACCESS_OK tests.log
           grep -F FARM_FRAME_OK tests.log
           grep -F REEF_RESULT tests.log
           grep -F VILLAGE_TIMBER_OK tests.log
@@ -100,7 +102,7 @@ jobs:
           grep -F SEABED_OK tests.log
           grep -F RELIEF_BELT_OK tests.log
           test "$(grep -c "RELIEF_OK layout=34 seed=" tests.log)" -eq 4
-          test "$(grep -c "LANDSCAPE_OK layout=41 seed=" tests.log)" -eq 4
+          test "$(grep -c "LANDSCAPE_OK layout=42 seed=" tests.log)" -eq 4
           test "$(grep -c "STRUCTURE_SITE " tests.log)" -eq 16
           grep -F REACH_OK tests.log
           grep -F PARITY_OK tests.log

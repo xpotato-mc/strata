@@ -21,6 +21,34 @@ public final class WorkingsTests {
         var w=h.getLevel();
         var biomes=w.registryAccess().registryOrThrow(Registries.BIOME);
         var pos=new ChunkPos(-3,4);
+        for(var dir:Direction.Plane.HORIZONTAL) for(int rise:new int[]{0,5,25}) {
+            var c=new ProtoChunk(pos,UpgradeData.EMPTY,w,biomes,null);
+            c.setPersistedStatus(ChunkStatus.NOISE);
+            var p=pos.getMiddleBlockPosition(65).relative(dir,-5);
+            for(var a:BlockPos.betweenClosed(p.relative(dir,-1).relative(dir.getClockWise(),-2).below(),
+                    p.relative(dir,11).relative(dir.getClockWise(),2).above(rise-1)))
+                c.setBlockState(a,Blocks.STONE.defaultBlockState(),false);
+            for(int j=0;j<=2;j++) c.setBlockState(p.above(j),Blocks.CAVE_AIR.defaultBlockState(),false);
+            c.getOrCreateHeightmapUnprimed(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG);
+            net.minecraft.world.level.levelgen.Heightmap.primeHeightmaps(c,java.util.Set.of(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG));
+            var leak=p.relative(dir,2).above(rise);
+            c.setBlockState(leak,Blocks.WATER.defaultBlockState(),false);
+            h.assertTrue(!MineAccess.build(c,p,dir,rise,false) && c.getBlockState(p).isAir(),"wet mine "+dir+" "+rise);
+            c.setBlockState(leak,Blocks.AIR.defaultBlockState(),false);
+            if(rise==25) {
+                var pocket=p.relative(dir,2).above(8).relative(dir.getClockWise());
+                c.setBlockState(pocket,Blocks.LAVA.defaultBlockState(),false);
+                h.assertTrue(!MineAccess.build(c,p,dir,rise,false) && c.getBlockState(p).isAir(),"lava pocket");
+                c.setBlockState(pocket,Blocks.STONE.defaultBlockState(),false);
+            }
+            h.assertTrue(MineAccess.build(c,p,dir,rise,rise==0),"dry mine "+dir+" "+rise);
+            if(rise==25) {
+                for(int j=0;j<rise;j++) h.assertTrue(c.getBlockState(p.relative(dir,2).above(j)).is(Blocks.LADDER),"shaft");
+                h.assertTrue(c.getBlockState(p.relative(dir,4).above(rise)).is(Blocks.RAIL),"siding");
+            } else for(int i=0;i<=rise+4;i++)
+                h.assertTrue(c.getBlockState(p.relative(dir,i).above(Math.max(0,Math.min(i-1,rise)))).is(Blocks.RAIL),"incline "+i);
+        }
+        System.out.println("MINE_ACCESS_OK");
         for(var kind:Workings.Kind.values()) for(var dir:Direction.Plane.HORIZONTAL) {
             var c=new ProtoChunk(pos,UpgradeData.EMPTY,w,biomes,null);
             c.setPersistedStatus(ChunkStatus.NOISE);

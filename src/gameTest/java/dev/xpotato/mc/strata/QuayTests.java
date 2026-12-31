@@ -40,6 +40,7 @@ public final class QuayTests {
         }
         try {
             for(var dir:Direction.Plane.HORIZONTAL) verify(h,new Quay(center,dir,Quay.Plan.FARM,true,true));
+            for(var dir:Direction.Plane.HORIZONTAL) verify(h,new Quay(center,dir,Quay.Plan.FARM,true,true,true));
             for(var plan:java.util.List.of(Quay.Plan.FARM,Quay.Plan.HIGHLAND,Quay.Plan.MINING))
                 verify(h,new Quay(center,Direction.WEST,plan,false));
             for(var plan:Quay.Plan.values()) verify(h,new Quay(plan==Quay.Plan.CAPITAL?center.west(20):center,Direction.WEST,plan,true));
@@ -104,16 +105,25 @@ public final class QuayTests {
                     }
                     System.out.println("FIELD_ACCESS_OK "+q.out);
                 } else h.assertTrue(w.getBlockState(q.at(-9,1,6)).is(Blocks.WHEAT),"legacy farm");
-                h.assertTrue(w.getBlockEntity(q.at(7,8,9)) instanceof MillHub,"mill axle");
-                for(int u=2;u<=12;u++) for(int y=3;y<=13;y++)
-                    if((u-7)*(u-7)+(y-8)*(y-8)<=30) h.assertTrue(w.isEmptyBlock(q.at(u,y,10)),"sail sweep");
-                h.assertTrue(MillHub.degrees(60,0)==90 && MillHub.degrees(240,0)==0,"rotation");
-                var hub=(MillHub)w.getBlockEntity(q.at(7,8,9));
-                h.assertTrue(hub.connected(),"broken drive");
-                for(int v=4;v<=6;v++) for(int y=1;y<=2;y++) h.assertTrue(w.isEmptyBlock(q.at(7,y,v)),"mill entrance");
-                w.removeBlock(q.at(7,3,7),false);
-                h.assertTrue(!hub.connected(),"drive should stop");
-                System.out.println("MILL_OK "+q.out);
+                if(q.watermill) {
+                    var hub=(MillHub)w.getBlockEntity(q.at(9,2,7));
+                    h.assertTrue(hub!=null && hub.connected(),"water drive");
+                    h.assertTrue(w.isEmptyBlock(q.at(6,1,5)) && w.isEmptyBlock(q.at(6,2,5)),"mill door");
+                    w.setBlock(q.at(10,0,7),Blocks.AIR.defaultBlockState(),2);
+                    h.assertTrue(!hub.connected(),"dry race");
+                    System.out.println("WATERMILL_OK "+q.out);
+                } else {
+                    h.assertTrue(w.getBlockEntity(q.at(7,8,9)) instanceof MillHub,"mill axle");
+                    for(int u=2;u<=12;u++) for(int y=3;y<=13;y++)
+                        if((u-7)*(u-7)+(y-8)*(y-8)<=30) h.assertTrue(w.isEmptyBlock(q.at(u,y,10)),"sail sweep");
+                    h.assertTrue(MillHub.degrees(60,0)==90 && MillHub.degrees(240,0)==0,"rotation");
+                    var hub=(MillHub)w.getBlockEntity(q.at(7,8,9));
+                    h.assertTrue(hub.connected(),"broken drive");
+                    for(int v=4;v<=6;v++) for(int y=1;y<=2;y++) h.assertTrue(w.isEmptyBlock(q.at(7,y,v)),"mill entrance");
+                    w.removeBlock(q.at(7,3,7),false);
+                    h.assertTrue(!hub.connected(),"drive should stop");
+                    System.out.println("MILL_OK "+q.out);
+                }
             }
             if(q.plan==Quay.Plan.HIGHLAND) h.assertTrue(w.getBlockState(q.at(6,1,7)).is(Fittings.MILL_WHEEL.block.get()),"wheel");
             if(q.plan==Quay.Plan.FARM) h.assertTrue(w.getBlockState(q.at(3,1,4)).is(Blocks.WATER)==q.improved,"well");
