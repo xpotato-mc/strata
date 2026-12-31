@@ -80,6 +80,7 @@ final class ShoreIntegrity {
 
     static void check(GameTestHelper h,Continents g) {
         foundation(h);
+        IslandSurvey.fixture(h,g);
         for(int step:new int[]{1,32}) {
             int[] fixture=new int[1024];
             for(int k=0;k<8;k++) fixture[16*step+k*(32/step)]=6;
@@ -156,6 +157,8 @@ final class ShoreIntegrity {
                 h.assertTrue(Math.abs(beds[idx]-beds[idx-N])<=3 && tops[idx]==62 && tops[idx-N]==62,
                         "submerged river lip");
             }
+            int[] islands=IslandSurvey.count(solid,N);
+            System.out.println("ISLAND_AUDIT seed="+seed+" x="+x0+" z="+z0+" small="+islands[0]+" large="+islands[1]+" first="+islands[2]);
             int isolated=floating(solid,N);
             h.assertTrue(isolated<0,"isolated solid "+seed+" "+(x0+isolated/64%N)+","+
                     (32+isolated%64)+","+(z0+isolated/64/N));

@@ -82,9 +82,11 @@ jobs:
           test "$(grep -c "RELIEF_OK layout=30 seed=" tests.log)" -eq 4
           test "$(grep -c "RELIEF_OK layout=31 seed=" tests.log)" -eq 4
           test "$(grep -c "RELIEF_OK layout=32 seed=" tests.log)" -eq 4
+          test "$(grep -c "RELIEF_OK layout=33 seed=" tests.log)" -eq 4
           test "$(grep -c "SHORE_OK seed=" tests.log)" -eq 4
           test "$(grep -c "COVE_OK seed=" tests.log)" -eq 4
           grep -F STRATA_INTEGRITY_OK tests.log
+          test "$(grep -c "ISLAND_AUDIT .*small=0 large=0 " tests.log)" -eq 9
           test "$(grep -c "GLACIAL_OK seed=" tests.log)" -eq 4
           test "$(grep -c "CIRQUE_OK seed=" tests.log)" -eq 4
           test "$(grep -c "ALLUVIUM_OK seed=" tests.log)" -eq 4
@@ -139,6 +141,8 @@ jobs:
           java -Xmx48m -XX:ActiveProcessorCount=1 -jar build/atlas/strata-atlas.jar -731 1024 -64 128 build/large local
           for ext in png html; do cmp build/large/{flow,tiles}--731-1024--64-128.$ext; done
           python3 -B tools/check-regions.py build/libs/strata-neoforge-*.jar
+          python3 tools/trial/package.py build/trial.zip build/libs/strata-neoforge-*.jar build/bundle.zip
+          python3 -m zipfile -t build/bundle.zip
           jar tf build/libs/strata-neoforge-*.jar > entries.txt
           grep -Fx META-INF/accesstransformer.cfg entries.txt
           grep -Fx META-INF/LICENSE entries.txt

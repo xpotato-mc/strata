@@ -62,7 +62,7 @@ final class TerrainIntegrity {
         }
     }
 
-    private static boolean rock(BlockState b) {
+    static boolean rock(BlockState b) {
         return b.is(Blocks.STONE) || b.is(Blocks.DIRT) || b.is(Blocks.GRASS_BLOCK)
                 || b.is(Blocks.SANDSTONE) || b.is(Blocks.SAND) || b.is(Blocks.GRAVEL)
                 || b.is(Blocks.ANDESITE) || b.is(Blocks.GRANITE) || b.is(Blocks.DIORITE);

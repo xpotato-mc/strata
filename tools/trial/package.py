@@ -1,0 +1,62 @@
+"""Create a clean Minecraft 1.21.1 tour. No saved chunks, accounts or player records."""
+import gzip,json,struct,sys,zipfile
+from pathlib import Path
+
+def string(s):
+    b=s.encode()
+    return len(b).to_bytes(2,'big')+b
+def compound(d):
+    return b''.join(bytes([k])+string(name)+v for name,(k,v) in d.items())+b'\0'
+def integer(i):return 3,struct.pack('>i',i)
+def long(i):return 4,struct.pack('>q',i)
+def data(d):return json.dumps(d,ensure_ascii=False,separators=(',',':'))
+
+def tag(value):
+    if isinstance(value,str): return 8,string(value)
+    if isinstance(value,int): return integer(value)
+    if isinstance(value,dict): return 10,compound({k:tag(v) for k,v in value.items()})
+    raise ValueError(value)
+
+preset=Path(__file__).resolve().parents[2]/'src/main/resources/data/strata/worldgen/world_preset/continents.json'
+world=json.loads(preset.read_text(encoding='utf-8'))
+assert world['dimensions']['minecraft:overworld']['generator']['layout']==33
+yes,no=(1,bytes([1])),(1,bytes([0]))
+d=dict(DataVersion=integer(3955),version=integer(19133),WasModded=yes,forgeLifecycle=tag('stable'),
+       Version=(10,compound(dict(Id=integer(3955),Series=tag('main'),Snapshot=no,Name=tag('1.21.1')))),
+       DragonFight=(10,compound(dict(NeedsStateScanning=yes,DragonKilled=no,PreviouslyKilled=no))),
+       WorldGenSettings=(10,compound(dict(seed=long(42),generate_features=yes,bonus_chest=no,
+                                          dimensions=tag(world['dimensions'])))))
+d.update(LevelName=(8,string('Strata | Terrain Trial 42')),GameType=integer(3),Difficulty=(1,b'\0'),
+         initialized=(1,b'\1'),allowCommands=(1,b'\1'),SpawnX=integer(-9621),SpawnY=integer(88),
+         SpawnZ=integer(-2910),DayTime=long(4100),Time=long(0),
+         GameRules=(10,compound({k:(8,string(v)) for k,v in dict(doDaylightCycle='false',doWeatherCycle='false',spawnRadius='0',sendCommandFeedback='false').items()})))
+level=gzip.compress(b'\x0a\0\0'+compound({'Data':(10,compound(d))}),mtime=0)
+sites=[('coast','村と海岸',-9645,146,-2953,-95,69),('bay','小湾',-24224,161,-3777,-19,60),
+       ('river','中州',-26342,137,-2801,180,58),('lake','氷河湖',199033,179,-399056,125,26)]
+with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as z:
+    folder='Strata-Trial-42/'
+    z.writestr(folder+'level.dat',level)
+    def add(name,s):z.writestr(folder+'datapacks/strata_trial/'+name,s+'\n')
+    add('pack.mcmeta',data({'pack':{'pack_format':48,'description':'Strata Terrain Trial | 42'}}))
+    add('data/minecraft/tags/function/tick.json',data({'values':['strata_trial:welcome']}))
+    def function(name,lines):add('data/strata_trial/function/'+name+'.mcfunction','\n'.join(lines))
+    function('welcome',['execute as @a[tag=!strata_trial_ready] at @s run function strata_trial:start'])
+    function('start',['tag @s add strata_trial_ready','function strata_trial:coast'])
+    links=[{'text':'観察地点  ','color':'gold'}]
+    for name,label,x,y,z0,yaw,pitch in sites:
+        links.append({'text':' ['+label+']','color':'aqua','clickEvent':{'action':'run_command','value':'/function strata_trial:'+name}})
+        function(name,['gamemode spectator @s',f'execute in minecraft:overworld run tp @s {x+.5} {y} {z0+.5} {yaw} {pitch}',
+                       'title @s actionbar '+data({'text':label,'color':'gold'}),'function strata_trial:menu'])
+    function('menu',['tellraw @s '+data(links),'tellraw @s '+data({'text':'T でチャットを開いて選択  /function strata_trial:menu で再表示','color':'gray'})])
+
+# Optionally bundle the same clean save with the standalone release jar.
+if len(sys.argv)==4:
+    jar=Path(sys.argv[2])
+    with zipfile.ZipFile(jar) as mod:
+        if json.loads(mod.read('data/strata/worldgen/world_preset/continents.json'))!=world:
+            raise ValueError('Preset mismatch')
+    with zipfile.ZipFile(sys.argv[1]) as save, zipfile.ZipFile(sys.argv[3],'w',zipfile.ZIP_DEFLATED) as out:
+        out.write(jar,'mods/'+jar.name)
+        out.write(Path(__file__).with_name('README.md'),'README.md')
+        for name in save.namelist():
+            out.writestr('saves/'+name,save.read(name))

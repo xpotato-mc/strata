@@ -2,6 +2,10 @@
 
 Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を入れずに動く森林・地形拡張の開発版。
 
+**[地形試遊版 0.63.0-alpha.1 をダウンロード](https://github.com/xpotato-mc/strata/releases/download/v0.63.0-alpha.1/Strata-Terrain-Trial-1.21.1-0.63.0-alpha.1.zip)**
+
+新しい NeoForge 環境のゲームディレクトリに ZIP 内の mods と saves を展開し、「Strata | Terrain Trial 42」を開く。T で村と海岸・小湾・中州・氷河湖を選択できる。[導入と操作方法](tools/trial/README.md)
+
 [世界生成の開発計画と完成条件](tools/world-foundations.md)
 [森林と水辺の生き物8種と自然出現の設定](tools/regions-030.md)
 [自然木の枝と小枝の巣](tools/regions-031.md)
@@ -37,6 +41,7 @@ Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を�
 
 新規ワールドの作成画面でワールドタイプ「Strata 大陸と深海」(`strata:continents`) を選ぶ。開発版では生成規則が変わる可能性がある。試験用ワールドを使い、更新前にバックアップを取る。このワールドを開くには Strata が必要。
 
+- 0.63.0-alpha.1（生成規則 33）では、Y=33〜94 で支えのない自然石や砂などの塊を最大 16 ブロックまで取り除く。隣のチャンクに接続する可能性がある塊は残す。検査ではチャンクをまたいで孤立した塊も調べる。
 - 0.62.0-dev（生成規則 32）では、海岸を削るときに地面の下の水を保ち、河口の海底と村の周囲の段差を緩和する。地表生成時には、周囲 6 面に支えのない単独の自然石や砂などを Y=33〜94 で取り除く。[地形検査の項目と確認地点](tools/terrain-integrity.md)
 - 0.61.0-dev（生成規則 31）では、低い砂浜の一部に小湾と岬を作る。湾口には細く曲がった砂地が残ることがあり、陸側に窪地が閉じて池になる場合もある。既存の海や河道は埋めない。[シード 42 の比較写真と座標](https://github.com/xpotato-mc/strata/releases/tag/v0.61.0-dev)
 - 0.60.0-dev で新規作成した大陸ワールド（生成規則 30）では、砂浜から干潟にかけて地面が徐々に低くなり、海食崖の近くや浜の内陸側では砂丘が低くなる。生成規則 29 以前のセーブでは、未探索の場所も従来の規則で生成する。
