@@ -45,6 +45,20 @@ final class TerrainIntegrity {
         return new Shape(s.channel()?s.kind():Kind.SEA,bed,water,s.form());
     }
 
+    // A bank cut through a shallow aquifer can leave a thin roof. Connect only
+    // shallow pockets to the existing bed, never extend piers into a cavern.
+    static void rootBar(Shape s,int sea,java.util.function.IntFunction<BlockState> read,Continents.Writer write) {
+        if(s.kind()!=Kind.BANK || s.floor()<sea-2 || s.floor()>sea+5) return;
+        int top=s.floor()-1, bottom=s.floor()-10;
+        int y=top;
+        while(y>=s.floor()-4 && read.apply(y).blocksMotion()) y--;
+        if(y<s.floor()-4) return;
+        int first=y;
+        while(y>=bottom && (read.apply(y).isAir() || read.apply(y).is(Blocks.WATER))) y--;
+        if(y<bottom || !read.apply(y).blocksMotion()) return;
+        for(int k=y+1;k<=first;k++) write.set(k,Blocks.STONE.defaultBlockState());
+    }
+
     // Raised rivers are built above the vanilla aquifer. A later ravine must
     // not open the elevated bed or the shallow bank into that lower aquifer.
     static void seal(net.minecraft.world.level.chunk.ProtoChunk chunk,Shape[] shapes,int sea) {

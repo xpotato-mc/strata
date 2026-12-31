@@ -47,6 +47,13 @@ final class MarineSites {
                 lo=Math.min(lo,v);
                 hi=Math.max(hi,v);
             }
+            if(g.layout>=36) for(var part:start.getPieces()) {
+                var q=part.getBoundingBox();
+                for(int a:new int[]{q.minX(),q.maxX()}) for(int b:new int[]{q.minZ(),q.maxZ()}) {
+                    int v=depth(g,state,chunk,a,b);
+                    lo=Math.min(lo,v); hi=Math.max(hi,v);
+                }
+            }
             if(!fits(site,depth,lo,hi))
                 chunk.setStartForStructure(start.getStructure(),StructureStart.INVALID_START);
         }

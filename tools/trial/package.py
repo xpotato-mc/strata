@@ -19,7 +19,7 @@ def tag(value):
 
 preset=Path(__file__).resolve().parents[2]/'src/main/resources/data/strata/worldgen/world_preset/continents.json'
 world=json.loads(preset.read_text(encoding='utf-8'))
-assert world['dimensions']['minecraft:overworld']['generator']['layout']==35
+assert world['dimensions']['minecraft:overworld']['generator']['layout']==36
 yes,no=(1,bytes([1])),(1,bytes([0]))
 d=dict(DataVersion=integer(3955),version=integer(19133),WasModded=yes,forgeLifecycle=tag('stable'),
        Version=(10,compound(dict(Id=integer(3955),Series=tag('main'),Snapshot=no,Name=tag('1.21.1')))),
@@ -32,7 +32,7 @@ d.update(GameType=integer(3),Difficulty=(1,b'\0'),
 sites=[('coast','村と海岸',-9645,146,-2953,-95,69),('bay','小湾',-24224,161,-3777,-19,60),
        ('river','中州',-26342,137,-2801,180,58),('lake','氷河湖',199033,179,-399056,125,26)]
 field=[('coast','川岸',-1711,88,-346,0,77),('village','杉の村',-1840,125,-468,100,55),
-       ('isle','海柱跡',-761,83,-841,0,80),('temple','海底神殿',-322,75,-949,-18,30),
+       ('isle','海柱跡',-761,83,-841,0,80),('oldsite','旧神殿地点',-322,20,-949,-18,30),('temple','海底神殿',400,0,674,0,24),
        ('hill','岩山',4450,123,-1900,-160,32),('mushroom','キノコ島',5584,149,-52368,0,78)]
 
 def write_save(z,folder,title,seed,sites):
@@ -55,8 +55,8 @@ def write_save(z,folder,title,seed,sites):
     function('menu',['tellraw @s '+data(links),'tellraw @s '+data({'text':'T でチャットを開いて選択  /function strata_trial:menu で再表示','color':'gray'})])
 
 with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as z:
-    write_save(z,'Strata-Trial-42-a3/','Strata | Terrain Trial 42 (alpha 3)',42,sites)
-    write_save(z,'Strata-Field-35-a3/','Strata | Field 35 (alpha 3)',1331092576155797310,field)
+    write_save(z,'Strata-Trial-42-a4/','Strata | Terrain Trial 42 (alpha 4)',42,sites)
+    write_save(z,'Strata-Field-36-a4/','Strata | Field 36 (alpha 4)',1331092576155797310,field)
 
 # Optionally bundle the same clean save with the standalone release jar.
 if len(sys.argv)==4:

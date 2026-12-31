@@ -6,6 +6,27 @@ import net.minecraft.world.level.levelgen.RandomState;
 
 final class LandscapeSurvey {
     static void check(GameTestHelper h,Continents gen) {
+        var sand=new Landform.Shape(Landform.Kind.BANK,63,63,Erosion.Form.BAR);
+        var stone=net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        var water=net.minecraft.world.level.block.Blocks.WATER.defaultBlockState();
+        var data=new net.minecraft.world.level.block.state.BlockState[70];
+        java.util.Arrays.fill(data,water);
+        data[56]=data[61]=data[62]=data[63]=stone;
+        TerrainIntegrity.rootBar(sand,62,y->data[y],(y,b)->data[y]=b);
+        for(int y=56;y<=63;y++) h.assertTrue(data[y]==stone,"bar support "+y);
+        java.util.Arrays.fill(data,water);
+        data[61]=data[62]=data[63]=stone;
+        TerrainIntegrity.rootBar(sand,62,y->data[y],(y,b)->data[y]=b);
+        h.assertTrue(data[60]==water,"no deep artificial pier");
+        int belt=0,plain=0,span=0,longest=0;
+        for(int x=-2048;x<2048;x++) {
+            var mountains=Watershed.country(new Landform.Point(.4,-.45,.54),x,100,0,0);
+            var lowland=Watershed.country(new Landform.Point(.4,.5,.54),x,100,.1,.6);
+            if(mountains.range()>.5) {belt++;longest=Math.max(longest,++span);} else span=0;
+            if(lowland.range()==0 && lowland.lowland()>.9) plain++;
+        }
+        h.assertTrue(longest>=32 && belt<3500 && plain==4096,"range and wetland separation");
+        System.out.println("RELIEF_BELT_OK longest="+longest+" plain="+plain);
         int oldTriple=0,triple=0,joins=0,previous=0;
         for(int z=0;z<1024;z++) {
             int before=0,after=0;
@@ -13,7 +34,7 @@ final class LandscapeSurvey {
             for(int x=-120;x<=120;x++) {
                 var p=new Landform.Point(-.115,.05,x*.00125);
                 boolean a=Landform.shape(Landform.network(p),72,62,true,true).channel();
-                boolean b=Landform.shape(Landform.distributary(p,x,z),72,62,true,true).channel();
+                boolean b=Landform.shape(Watershed.route(p,x,z),72,62,true,true).channel();
                 if(a&&!was) before++;
                 if(b&&!wet) after++;
                 wet=b;
@@ -30,6 +51,7 @@ final class LandscapeSurvey {
         for(long seed:new long[]{42,0,-17,1331092576155797310L}) {
             var state=RandomState.create(gen.generatorSettings().value(),h.getLevel().registryAccess().registryOrThrow(Registries.NOISE).asLookup(),seed);
             if(seed==1331092576155797310L) {
+                SeabedSurvey.check(h,gen,state);
                 int gaps=0;
                 for(int z=-1976;z<=-1824;z+=8) for(int x=4376;x<=4528;x+=8) {
                     var col=gen.getBaseColumn(x,z,h.getLevel(),state);
@@ -48,7 +70,7 @@ final class LandscapeSurvey {
             int hills=0,flat=0;
             for(int i=0;i<256;i++) {
                 int x=(i-128)*112,z=(i*71%256-128)*96;
-                var grid=new Landform(state.sampler(),x,z,35);
+                var grid=new Landform(state.sampler(),x,z,36);
                 for(int a:new int[]{0,15,16}) for(int b:new int[]{0,15,16}) {
                     var p=grid.at(a,b);
                     var shape=grid.column(a,b,75,62);
@@ -58,7 +80,7 @@ final class LandscapeSurvey {
                 }
             }
             h.assertTrue(hills>0 && flat>0,"missing relief");
-            System.out.println("LANDSCAPE_OK layout=35 seed="+seed+" hills="+hills+" base="+flat);
+            System.out.println("LANDSCAPE_OK layout=36 seed="+seed+" hills="+hills+" base="+flat);
         }
     }
 }

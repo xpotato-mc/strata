@@ -64,7 +64,7 @@ final class Landform {
     }
     private Point route(Point p,int x,int z) {
         if(layout<35) return modern?network(p):p;
-        var next=distributary(p,originX+x,originZ+z);
+        var next=layout>=36?Watershed.route(p,originX+x,originZ+z):distributary(p,originX+x,originZ+z);
         if(cataract==null) return next;
         double distance=Math.max(Math.abs(originX+x-cataract.x()),Math.abs(originZ+z-cataract.z()));
         return network(p).mix(next,ramp(120,152,distance));
@@ -109,13 +109,24 @@ final class Landform {
     Shape column(int x,int z,int ground,int sea) {
         var basePoint=x>=0 && z>=0 && x<=16 && z<=16?raw(x,z):null;
         var p=basePoint==null?border(x,z):route(basePoint,x,z);
+        int natural=ground;
+        if(layout>=36 && basePoint!=null)
+            ground=Watershed.relief(basePoint,originX+x,originZ+z,ground,sea,climate);
         var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z,relief):shape(p,ground,sea,modern);
         if(layout>=32) s=TerrainIntegrity.mouth(p,s,ground,sea);
         if(layout>=29 && s.kind()==Kind.BANK) s=Alluvium.bank(p,s,sea,originX+x,originZ+z,
                 basePoint!=null?basePoint:single(climate,originX+x,originZ+z));
+        if(layout>=36 && basePoint!=null) {
+            if(s.kind==Kind.BANK) s=Watershed.bar(p,basePoint,s,sea);
+            if(s.kind==Kind.RIDGE) {
+                int y=ground+(int)Math.round((s.floor-ground)*.22);
+                s=new Shape(Kind.RIDGE,y,y);
+            }
+            if(s.kind==Kind.BASE && ground!=natural) s=new Shape(Kind.RIDGE,ground,ground);
+        }
         var base=coastal?Coasts.profile(p,s,sea,originX+x,originZ+z,dunes):s;
-        if(transitions) base=transition(p,base,ground,sea);
-        if(layout>=35) base=hills(p,base,ground,sea,originX+x,originZ+z);
+        if(transitions && !(layout>=36 && base.kind==Kind.RIDGE)) base=transition(p,base,ground,sea);
+        if(layout==35) base=hills(p,base,ground,sea,originX+x,originZ+z);
         var result=inlets?Region.inlet(p,base,sea):base;
         if(abyss) result=Abyss.shape(p,result,sea,originX+x,originZ+z);
         if(fjord!=null) result=fjord.apply(originX+x,originZ+z,p,result,sea);

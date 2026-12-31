@@ -1,0 +1,51 @@
+package dev.xpotato.mc.strata;
+
+import java.util.List;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.structure.*;
+import net.minecraft.world.level.levelgen.structure.structures.OceanMonumentStructure;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+
+/** Survey the unmodified sea floor before creating structure references. */
+public final class Seabed {
+    public interface Rooms { List<? extends StructurePiece> strata$rooms(); }
+    public static void align(StructurePiece piece,int y) {
+        int dy=y-piece.getBoundingBox().minY();
+        if(dy==0) return;
+        if(!(piece instanceof Rooms building)) throw new IllegalStateException("Missing monument rooms");
+        piece.move(0,dy,0);
+        for(var room:building.strata$rooms()) room.move(0,dy,0);
+    }
+    static int level(int[] bed,int sea,int bottom) {
+        java.util.Arrays.sort(bed);
+        int y=Math.min(sea-23,bed[bed.length/2]+1);
+        // Leave at most six blocks of exposed footing and four of excavation.
+        return y<bottom+12 || y-1-bed[0]>6 || bed[bed.length-1]-y+1>4 ? Integer.MIN_VALUE:y;
+    }
+    static int survey(Continents g,RandomState state,net.minecraft.world.level.LevelHeightAccessor world,BoundingBox q) {
+        int[] bed=new int[121];
+        for(int i=0;i<121;i++) {
+            int x=q.minX()+(q.maxX()-q.minX())*(i%11)/10;
+            int z=q.minZ()+(q.maxZ()-q.minZ())*(i/11)/10;
+            bed[i]=g.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,state)-1;
+        }
+        return level(bed,g.getSeaLevel()-1,world.getMinBuildHeight());
+    }
+    static void place(Continents g,RandomState state,ChunkAccess chunk) {
+        for(var start:List.copyOf(chunk.getAllStarts().values())) {
+            if(!start.isValid() || !(start.getStructure() instanceof OceanMonumentStructure)) continue;
+            var piece=start.getPieces().getFirst();
+            if(!(piece instanceof Rooms)) continue;
+            int y=survey(g,state,chunk,piece.getBoundingBox());
+            if(y==Integer.MIN_VALUE) {
+                chunk.setStartForStructure(start.getStructure(),StructureStart.INVALID_START);
+                continue;
+            }
+            align(piece,y);
+            chunk.setStartForStructure(start.getStructure(),new StructureStart(start.getStructure(),
+                    start.getChunkPos(),start.getReferences(),new PiecesContainer(start.getPieces())));
+        }
+    }
+}

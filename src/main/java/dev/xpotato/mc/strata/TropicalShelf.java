@@ -42,14 +42,15 @@ final class TropicalShelf extends BiomeSource {
     final Optional<CaveRegions> caves;
     final Optional<Inland> inland;
     private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions,Optional<CaveRegions> caves) {
-        this(base,lagoon,reef,inland,regions,caves,false,false,false);
+        this(base,lagoon,reef,inland,regions,caves,false,false,0);
     }
-    private final boolean relief,cataracts,branches;
+    private final boolean relief,cataracts;
+    private final int layout;
     TropicalShelf forLayout(int layout) {
-        return new TropicalShelf(base,lagoon,reef,inland,regions,layout>=24?caves:Optional.empty(),layout>=16,layout>=17,layout>=35);
+        return new TropicalShelf(base,lagoon,reef,inland,regions,layout>=24?caves:Optional.empty(),layout>=16,layout>=17,layout);
     }
-    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions,Optional<CaveRegions> caves,boolean relief,boolean falls,boolean branches) {
-        this.branches=branches;
+    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions,Optional<CaveRegions> caves,boolean relief,boolean falls,int layout) {
+        this.layout=layout;
         this.caves=caves;
         this.cataracts=falls;
         this.relief=relief;
@@ -90,7 +91,7 @@ final class TropicalShelf extends BiomeSource {
             if(Math.abs(valley)>.30) return original;
             var raw=new Landform.Point(sampler.continentalness().compute(ctx),
                     sampler.erosion().compute(ctx),valley);
-            var pt=branches?Landform.distributary(raw,x*4,z*4):Landform.network(raw);
+            var pt=layout>=36?Watershed.route(raw,x*4,z*4):layout>=35?Landform.distributary(raw,x*4,z*4):Landform.network(raw);
             var shape=Landform.shape(pt,62,62,true,relief);
             if(!shape.channel() || y*4<shape.floor()-4 || y*4>shape.water()+4) return original;
             var i=inland.get();

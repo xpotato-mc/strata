@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,35).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,36).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -130,6 +130,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         if(checkRoof(shape,floor)) shape=openRoof(shape,column::getBlock,world);
         if(shape.kind()!=Landform.Kind.BASE)
             shapeColumn(shape,floor,top,world,column::setBlock);
+        if(layout>=36) TerrainIntegrity.rootBar(shape,getSeaLevel()-1,column::getBlock,column::setBlock);
         return column;
     }
 
@@ -186,6 +187,7 @@ final class Continents extends NoiseBasedChunkGenerator {
             net.minecraft.world.level.chunk.ChunkGeneratorStructureState state,StructureManager manager,
             ChunkAccess chunk,net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates) {
         super.createStructures(registries,state,manager,chunk,templates);
+        if(layout>=36) Seabed.place(this,state.randomState(),chunk);
         if(layout>=10 && RiverNavigation.MARINE_SITES.get())
             MarineSites.filter(this,registries,state.randomState(),chunk);
     }
@@ -206,7 +208,7 @@ final class Continents extends NoiseBasedChunkGenerator {
             net.minecraft.world.level.levelgen.GenerationStep.Carving step) {
         super.applyCarvers(world,seed,state,biomes,structures,chunk,step);
         if(layout>=34 && step==net.minecraft.world.level.levelgen.GenerationStep.Carving.AIR)
-            MonumentShelf.build(world,chunk);
+            MonumentShelf.build(world,chunk,layout<36);
     }
 
     @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel w,ChunkAccess chunk,StructureManager structures) {
@@ -296,6 +298,11 @@ final class Continents extends NoiseBasedChunkGenerator {
                 cursor.set(a,y,b);
                 if(chunk.getBlockState(cursor)!=block) chunk.setBlockState(cursor,block,false);
             });
+        }
+        if(layout>=36 && finish) for(int i=0;i<256;i++) {
+            int a=x0+(i&15),b=z0+(i>>4);
+            TerrainIntegrity.rootBar(shapes[i],getSeaLevel()-1,y->chunk.getBlockState(cursor.set(a,y,b)),
+                    (y,block)->chunk.setBlockState(cursor.set(a,y,b),block,false));
         }
         if(!pieces.isEmpty()) TerrainIntegrity.support(chunk,pieces,shapes,getSeaLevel()-1);
         super.buildSurface(chunk,context,state,structures,biomes,registry,blender);

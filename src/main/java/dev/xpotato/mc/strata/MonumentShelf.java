@@ -18,7 +18,7 @@ final class MonumentShelf {
         return box.minY()-1-(int)Math.floor(fall);
     }
 
-    static void build(WorldGenRegion world,ChunkAccess chunk) {
+    static void build(WorldGenRegion world,ChunkAccess chunk,boolean legacy) {
         var cp=chunk.getPos();
         var cursor=new BlockPos.MutableBlockPos();
         // Vanilla carvers consult the original aquifer, which can now be above
@@ -31,6 +31,7 @@ final class MonumentShelf {
                 if(state.isAir()) chunk.setBlockState(cursor,Blocks.WATER.defaultBlockState(),false);
             }
         }
+        if(!legacy) return;
         for(int i=-8;i<=8;i++) for(int j=-8;j<=8;j++) {
             var neighbour=world.getChunk(cp.x+i,cp.z+j,ChunkStatus.STRUCTURE_STARTS,false);
             if(neighbour==null) continue;
