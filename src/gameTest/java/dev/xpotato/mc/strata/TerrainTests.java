@@ -188,9 +188,10 @@ public final class TerrainTests {
             ReliefSurvey.check(h,(Continents)generator);
             CascadeSites.check(h,(Continents)generator);
         }
-        ErosionTests.check(h,inland,previous,state);
-        CoastTests.check(h,coast,inland,state);
-        CoastTests.check(h,dunes,inland,state);
+        var legacyState=RandomState.create(inland.generatorSettings().value(),reg.registryOrThrow(Registries.NOISE).asLookup(),42);
+        ErosionTests.check(h,inland,previous,legacyState);
+        CoastTests.check(h,coast,inland,legacyState);
+        CoastTests.check(h,dunes,inland,legacyState);
         h.assertTrue(generator.getTypeNameForDataFixer().orElseThrow().location().equals(ResourceLocation.parse("strata:continents")),"Core selector");
         var sampler=state.sampler();
         var kinds=java.util.EnumSet.noneOf(Landform.Kind.class);
