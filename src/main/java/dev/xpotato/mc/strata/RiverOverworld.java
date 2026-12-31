@@ -40,6 +40,10 @@ final class RiverOverworld extends NoiseBasedChunkGenerator {
                 :new Landform.Shape(Landform.Kind.BASE,floor,floor);
         if(span==null || span.offset()-span.radius()>=32) return null;
         var cut=span.cut(base);
+        // Vanilla can expose dry depressions below sea level. The synthetic
+        // sea profile is not evidence that water blocks already exist.
+        if(cut==base && span.offset()<span.radius())
+            return new Landform.Shape(Landform.Kind.RIVER,floor,span.stage());
         return cut==base?null:cut;
     }
 

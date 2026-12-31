@@ -60,11 +60,22 @@ public final class PassageTests {
         int arms=0;
         int rivers=0,checks=0;
         for(long seed:new long[]{42,-7401689137358634793L,-3798231996145433414L}) {
-            var vanilla=RandomState.create(((RiverOverworld)normal).generatorSettings().value(),noise,seed).sampler();
+            var state=RandomState.create(((RiverOverworld)normal).generatorSettings().value(),noise,seed);
+            var vanilla=state.sampler();
+            var world=net.minecraft.world.level.LevelHeightAccessor.create(-64,384);
             var sampler=RandomState.create(gen.generatorSettings().value(),noise,seed).sampler();
             for(int a=-1;a<=0;a++) for(int b=-1;b<=0;b++) {
                 var network=Mainstem.network(vanilla,a*4096,b*4096);
                 arms+=verify(h,network);
+                for(var seg:network.arms) {
+                    int x=(int)Math.round(seg.a().x()),z=(int)Math.round(seg.a().z());
+                    var col=normal.getBaseColumn(x,z,world,state);
+                    int y=normal.getBaseHeight(x,z,Heightmap.Types.WORLD_SURFACE_WG,world,state)-1;
+                    int bed=normal.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,state)-1;
+                    h.assertTrue(col.getBlock(y).is(net.minecraft.world.level.block.Blocks.WATER)
+                            && col.getBlock(y+1).isAir() && col.getBlock(bed).blocksMotion() && bed<y,
+                            "tributary column "+seed+" "+x+" "+z);
+                }
                 var baseline=Mainstem.at(sampler,a*4096,b*4096);
                 var r=Mainstem.at(sampler,a*4096,b*4096,true);
                 h.assertTrue(r.line.isEmpty()==baseline.line.isEmpty(),"lost catchment");
