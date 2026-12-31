@@ -177,7 +177,7 @@ final class Landform {
     Mainstem.Cross crossing(int x,int z) {
         int a=originX+x,b=originZ+z;
         if(window!=null) {
-            var view=(a>>4)==(originX>>4) && (b>>4)==(originZ>>4)?window:Mainstem.window(climate,a,b,true);
+            var view=(a>>4)==(originX>>4) && (b>>4)==(originZ>>4)?window:Mainstem.window(climate,a,b,true,layout);
             return view.cross(a,b,layout>=43);
         }
         return layout>=39?Mainstem.at(climate,a,b,layout>=40).cross(a,b):null;
@@ -228,7 +228,11 @@ final class Landform {
                 if(span.offset()>=span.radius() || result.floor()<=sea-span.depth()) return result;
                 result=new Shape(Kind.SEA,result.floor(),sea);
             }
-            return span.cut(result);
+            var cut=span.cut(result);
+            if(layout<44) return cut;
+            int a=originX+x,b=originZ+z;
+            for(var river:window.rivers()) cut=river.detail(a,b,span,cut);
+            return cut;
         }
         return layout>=31?Cove.shape(climate,p,result,sea,originX+x,originZ+z):result;
     }
@@ -244,7 +248,7 @@ final class Landform {
     }
     Shape localNeighbour(int x,int z,int sea) {
         var p=border(x,z);
-        var s=shape(p,sea,sea,modern,relief);
+        var s=shape(p,sea,sea,modern,relief,layout>=44);
         // Only wet channels enter routing. Banks need no decoration outside this chunk.
         var result=eroded && s.channel()?Erosion.pool(p,s,sea,this,climate,x,z,relief):s;
         if(valley!=null) result=valley.profile(originX+x,originZ+z,result,sea,layout,climate);
@@ -316,7 +320,7 @@ final class Landform {
         abyss=layout>=23;
         transitions=layout>=26;
         this.layout=layout;
-        window=layout>=41?Mainstem.window(sampler,x,z,true):null;
+        window=layout>=41?Mainstem.window(sampler,x,z,true,layout):null;
         this.modern=layout>=2;
         climate=sampler;
         originX=x; originZ=z;
@@ -373,6 +377,9 @@ final class Landform {
         return shape(p,ground,sea,modern,false);
     }
     static Shape shape(Point p,int ground,int sea,boolean modern,boolean relief) {
+        return shape(p,ground,sea,modern,relief,false);
+    }
+    static Shape shape(Point p,int ground,int sea,boolean modern,boolean relief,boolean smooth) {
         double c=p.coast,e=p.erosion,w=Math.abs(p.valley);
         if(c<-.22 && ground<sea) {
             double deep=ramp(.22,.76,-c);
@@ -381,7 +388,7 @@ final class Landform {
             return new Shape(Kind.SEA,Math.max(-48,floor),sea);
         }
         if(c>(modern?-.22:-.10) && w<.20) {
-            Shape river=channel(c,e,w,ground,sea,relief);
+            Shape river=channel(c,e,w,ground,sea,relief,smooth);
             if(river!=null && modern && c<=-.10 && river.kind()==Kind.BANK) {
                 // Blend the end of the delta back to the original beach.
                 int y=(int)Math.round(ground+(river.floor()-ground)*ramp(-.22,-.10,c));
@@ -401,7 +408,7 @@ final class Landform {
         }
         return new Shape(Kind.BASE,ground,ground);
     }
-    private static Shape channel(double c,double e,double w,int ground,int sea,boolean relief) {
+    private static Shape channel(double c,double e,double w,int ground,int sea,boolean relief,boolean smooth) {
         double lake=ramp(.30,.61,e)*ramp(.05,.27,c);
         double gorge=ramp(.18,.56,-e)*ramp(.05,.30,c);
         double width=.023+.079*lake-.009*gorge;
@@ -411,7 +418,7 @@ final class Landform {
         double rise=34*ramp(.01,.82,c);
         // Terrace a continuous height field. Keep the legacy sill in its own transition band.
         // No dependence on lateral distance: both banks and every tributary use the same stage.
-        if(relief && e<-.08 && rise>=1 && (rise<12 || rise>=16)) {
+        if(!smooth && relief && e<-.08 && rise>=1 && (rise<12 || rise>=16)) {
             double strength=ramp(.08,.32,-e);
             double ledge=rise>=4?ramp(.29,.47,-e):0;
             double steps=2*Math.round(rise/2);
@@ -420,7 +427,11 @@ final class Landform {
         }
         int level=sea+(int)Math.round(rise+(12-rise)*ramp(.05,.55,lake));
         // A resistant sill creates a discrete change of stage in deeply incised valleys.
-        if(c>=.38) level+=(int)Math.round(5*gorge);
+        if(smooth && gorge>0) {
+            // A continuous longitudinal grade through the old five-block
+            // sill. Round once so two independent steps cannot coincide.
+            level=sea+(int)Math.round(rise+5*gorge*ramp(.30,.48,c));
+        } else if(c>=.38) level+=(int)Math.round(5*gorge);
         if(edge<0) {
             int depth=1+(int)Math.round((2+5*lake)*ramp(0,width*.70,-edge));
             Kind k=lake>.55?Kind.LAKE:gorge>.55?Kind.GORGE:Kind.RIVER;

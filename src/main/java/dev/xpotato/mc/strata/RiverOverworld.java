@@ -37,13 +37,38 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
     }
     @Override protected MapCodec<? extends ChunkGenerator> codec() { return FORMAT; }
 
+    private static int layout(ChunkGenerator g) { return g instanceof Continents c?c.layout:0; }
+    // Both initial decoration and weather ticks use the same freeze decision.
+    // Detect an exposed lip even if the water below it has already frozen.
+    public static boolean rapid(net.minecraft.world.level.LevelReader world,BlockPos p) {
+        var level=world instanceof net.minecraft.server.level.WorldGenRegion r?r.getLevel()
+                :world instanceof net.minecraft.server.level.ServerLevel l?l:null;
+        if(level==null || layout(level.getChunkSource().getGenerator())<44 || p.getY()<62) return false;
+        for(int i=1;i<=8;i++) {
+            var bed=world.getBlockState(p.below(i));
+            if(!bed.getFluidState().isEmpty()) continue;
+            if(!bed.is(Strata.BED.get()) || !bed.getValue(Riverbed.NATURAL)) return false;
+            for(var d:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                var q=p.relative(d);
+                if(!world.hasChunkAt(q)) continue;
+                var beside=world.getBlockState(q);
+                var below=world.getBlockState(q.below());
+                var above=world.getBlockState(q.above());
+                if(beside.is(Blocks.WATER) && !beside.getFluidState().isSource()
+                        || beside.isAir() && (below.is(Blocks.WATER) || below.is(Blocks.ICE))
+                        || above.is(Blocks.WATER) || above.is(Blocks.ICE)) return true;
+            }
+            return false;
+        }
+        return false;
+    }
     public static boolean inLane(net.minecraft.server.level.WorldGenRegion region,BlockPos pos) {
         if(pos.getY()<57 || pos.getY()>116) return false;
         var source=region.getLevel().getChunkSource();
         if(!(source.getGenerator() instanceof RiverOverworld river && river.extended)
                 && !(source.getGenerator() instanceof Continents continents && continents.layout>=41)) return false;
         int x=pos.getX(),z=pos.getZ();
-        var c=Mainstem.window(source.randomState().sampler(),x,z,true).cross(x,z,source.getGenerator() instanceof Continents g && g.layout>=43);
+        var c=Mainstem.window(source.randomState().sampler(),x,z,true,layout(source.getGenerator())).cross(x,z,source.getGenerator() instanceof Continents g && g.layout>=43);
         return c!=null && c.offset()<=Math.min(4,c.radius()-1)
                 && pos.getY()>=c.stage()-c.depth()-1 && pos.getY()<=c.stage()+3;
     }
@@ -88,18 +113,18 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
 
     // Check actual piece footprints before structure references are shared.
     static boolean blocksRoute(net.minecraft.world.level.levelgen.structure.StructureStart start,RandomState state) {
-        return blocksRoute(start,state,false);
+        return blocksRoute(start,state,0);
     }
-    static boolean blocksRoute(net.minecraft.world.level.levelgen.structure.StructureStart start,RandomState state,boolean natural) {
+    static boolean blocksRoute(net.minecraft.world.level.levelgen.structure.StructureStart start,RandomState state,int layout) {
         for(var piece:start.getPieces()) {
             var q=piece.getBoundingBox();
             if(q.maxY()<55) continue;
             for(int a=q.minX()&~15;a<=q.maxX();a+=16) for(int b=q.minZ()&~15;b<=q.maxZ();b+=16) {
-                var window=Mainstem.window(state.sampler(),a,b,true);
+                var window=Mainstem.window(state.sampler(),a,b,true,layout);
                 if(window.rivers().isEmpty()) continue;
                 for(int x=Math.max(a,q.minX());x<=Math.min(a+15,q.maxX());x++)
                     for(int z=Math.max(b,q.minZ());z<=Math.min(b+15,q.maxZ());z++) {
-                        var c=window.cross(x,z,natural);
+                        var c=window.cross(x,z,layout>=43);
                         if(c!=null && c.offset()<c.radius()+2 && q.maxY()>=c.stage()-c.depth()-5
                                 && q.minY()<=c.stage()+4) return true;
                     }
@@ -112,8 +137,8 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
             net.minecraft.world.level.levelgen.structure.StructureStart original,
             java.util.function.Function<net.minecraft.world.level.ChunkPos,
                     net.minecraft.world.level.levelgen.structure.StructureStart> generate,RandomState state) {
-        boolean natural=generator instanceof Continents g && g.layout>=43;
-        if(!original.isValid() || !blocksRoute(original,state,natural)) return original;
+        int layout=layout(generator);
+        if(!original.isValid() || !blocksRoute(original,state,layout)) return original;
         var origin=original.getChunkPos();
         // Rank sites with cheap climate and corridor queries. Jigsaw expansion
         // can require hundreds of noise-column queries, so budget three retries.
@@ -127,7 +152,7 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
             if(!original.getStructure().biomes().contains(generator.getBiomeSource().getNoiseBiome(x>>2,16,z>>2,state.sampler()))) continue;
             int penalty=radius*6;
             for(int u=-64;u<=64;u+=16) for(int v=-64;v<=64;v+=16) {
-                var c=Mainstem.window(state.sampler(),x+u,z+v,true).cross(x+u,z+v,natural);
+                var c=Mainstem.window(state.sampler(),x+u,z+v,true,layout).cross(x+u,z+v,layout>=43);
                 if(c==null) continue;
                 int distance=Math.max(Math.abs(u),Math.abs(v));
                 double margin=c.offset()-c.radius();
@@ -142,7 +167,7 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
             // Keep every piece inside the vanilla eight-chunk reference search.
             var q=candidate.getBoundingBox();
             if((q.minX()>>4)<origin.x-8 || (q.maxX()>>4)>origin.x+8 ||
-                    (q.minZ()>>4)<origin.z-8 || (q.maxZ()>>4)>origin.z+8 || blocksRoute(candidate,state,natural)) continue;
+                    (q.minZ()>>4)<origin.z-8 || (q.maxZ()>>4)>origin.z+8 || blocksRoute(candidate,state,layout)) continue;
             return new net.minecraft.world.level.levelgen.structure.StructureStart(original.getStructure(),
                     origin,original.getReferences(),new net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer(
                             candidate.getPieces()));
@@ -184,7 +209,7 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
             if(key==null || !key.getNamespace().equals("minecraft") || !key.getPath().startsWith("village_")) continue;
             var safe=relocate(generator,start,pos->structure.generate(registries,generator,generator.getBiomeSource(),state.randomState(),
                     templates,state.getLevelSeed(),pos,start.getReferences(),chunk,structure.biomes()::contains),state.randomState());
-            if(safe==start && blocksRoute(start,state.randomState(),generator instanceof Continents g && g.layout>=43)) {
+            if(safe==start && blocksRoute(start,state.randomState(),layout(generator))) {
                 var compact=compactVillage(registries,structure);
                 if(compact!=null) safe=relocate(generator,start,pos->compact.generate(registries,generator,generator.getBiomeSource(),
                         state.randomState(),templates,state.getLevelSeed(),pos,start.getReferences(),chunk,
@@ -212,7 +237,7 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
     static void clearLane(net.minecraft.world.level.WorldGenLevel world,ChunkAccess chunk,StructureManager structures) {
         var origin=chunk.getPos();
         int x0=origin.getMinBlockX(),z0=origin.getMinBlockZ();
-        var window=Mainstem.window(world.getLevel().getChunkSource().randomState().sampler(),x0,z0,true);
+        var window=Mainstem.window(world.getLevel().getChunkSource().randomState().sampler(),x0,z0,true,layout(world.getLevel().getChunkSource().getGenerator()));
         if(window.rivers().isEmpty()) return;
         var boxes=new java.util.ArrayList<BoundingBox>();
         for(var start:structures.startsForStructure(origin,s->true))

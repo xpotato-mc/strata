@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.xpotato.mc.strata.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["LaneMixin", "TreeFeatureMixin", "MobCategoryMixin", "MonumentRoomsMixin", "MonumentLoadMixin"],
+  "mixins": ["LaneMixin", "RiverIceMixin", "TreeFeatureMixin", "MobCategoryMixin", "MonumentRoomsMixin", "MonumentLoadMixin"],
   "injectors": {"defaultRequire": 1}
 }

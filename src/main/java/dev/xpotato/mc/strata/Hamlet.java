@@ -53,7 +53,7 @@ final class Hamlet extends Structure {
                     && OreBelt.rich(c.seed(),c.chunkPos().x,c.chunkPos().z) && wingsFit(c,g,center,d,y);
             var origin=center.atY(y);
             var site=new Quay(origin,d,city?Quay.Plan.MINING_CITY:plan,g.layout>=11,g.layout>=41);
-            if(g.layout>=41 && site.obstructs(c.randomState().sampler(),g.layout>=43)) continue;
+            if(g.layout>=41 && site.obstructs(c.randomState().sampler(),g.layout)) continue;
             var chosen=g.layout>=42 && plan==Quay.Plan.FARM && g.nearRiver(c.randomState(),c.heightAccessor(),origin)
                     ?new Quay(origin,d,plan,true,true,true):site;
             return Optional.of(new GenerationStub(origin,b->b.addPiece(chosen)));

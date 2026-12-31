@@ -16,13 +16,13 @@ final class Erosion {
     }
 
     static Shape shape(Point p,int ground,int sea,Landform grid,Climate.Sampler climate,int x,int z,boolean relief) {
-        var s=Landform.shape(p,ground,sea,true,relief);
+        var s=Landform.shape(p,ground,sea,true,relief,grid!=null && grid.layout>=44);
         if(s.channel()) return pool(p,s,sea,grid,climate,x,z,relief);
         if(s.kind()!=Kind.BANK || s.wet() || p.coast()<=.04 || p.erosion()>.30) return s;
         double incision=ramp(.18,.56,-p.erosion())*ramp(.05,.30,p.coast());
         double edge=Math.abs(p.valley())-(.023-.009*incision);
         if(edge<0 || edge>.065) return s;
-        int stage=Landform.shape(new Point(p.coast(),p.erosion(),0),ground,sea,true,relief).water();
+        int stage=Landform.shape(new Point(p.coast(),p.erosion(),0),ground,sea,true,relief,grid!=null && grid.layout>=44).water();
         if(s.floor()<=stage) return s;
         if(incision>.55 && edge>.006 && edge<.046 && s.floor()>stage+2) {
             // Steepen the inside face while tapering the uplift back to zero.
@@ -56,17 +56,17 @@ final class Erosion {
     static Shape pool(Point p,Shape s,int sea,Landform grid,Climate.Sampler climate,int x,int z,boolean relief) {
         boolean legacy=p.coast()>=.34 && p.coast()<.38 && s.kind()==Kind.GORGE;
         if(!legacy && !(relief && p.coast()>.05 && p.erosion()<-.18 && s.kind()!=Kind.LAKE)) return s;
-        if(!lip(sample(grid,climate,x-1,z),s,sea,relief) && !lip(sample(grid,climate,x+1,z),s,sea,relief)
-                && !lip(sample(grid,climate,x,z-1),s,sea,relief) && !lip(sample(grid,climate,x,z+1),s,sea,relief)) return s;
+        if(!lip(sample(grid,climate,x-1,z),s,sea,relief,grid!=null && grid.layout>=44) && !lip(sample(grid,climate,x+1,z),s,sea,relief,grid!=null && grid.layout>=44)
+                && !lip(sample(grid,climate,x,z-1),s,sea,relief,grid!=null && grid.layout>=44) && !lip(sample(grid,climate,x,z+1),s,sea,relief,grid!=null && grid.layout>=44)) return s;
         return scour(s);
     }
     static Shape scour(Shape s) {
         if(s.water()-s.floor()>=4) return s;
         return new Shape(s.kind(),Math.max(s.water()-4,s.floor()-2),s.water(),Form.POOL);
     }
-    private static boolean lip(Point p,Shape s,int sea,boolean relief) {
+    private static boolean lip(Point p,Shape s,int sea,boolean relief,boolean smooth) {
         if(!relief && p.coast()<.38) return false;
-        Shape up=Landform.shape(p,sea,sea,true,relief);
+        Shape up=Landform.shape(p,sea,sea,true,relief,smooth);
         return up.channel() && up.water()-s.water()>=3;
     }
 

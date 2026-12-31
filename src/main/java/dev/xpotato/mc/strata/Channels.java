@@ -89,6 +89,7 @@ final class Channels {
             if(s.kind()==Landform.Kind.BANK && s.floor()>sea+2 && grid.crossing(x,z)==null)
                 spring(chunk,grid,shapes,x,z,x0,z0,s.floor(),sea);
             if(!s.channel()) continue;
+            if(grid.layout>=44) for(var r:grid.window.rivers()) r.finishSpring(chunk,x0+x,z0+z,s);
             int a=x0+x,b=z0+z;
             // Surface rules can flood a bank or remove the top substrate. Seal
             // only channel floors, before carvers and ore features run.

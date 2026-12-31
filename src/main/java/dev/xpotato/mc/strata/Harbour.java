@@ -112,7 +112,7 @@ final class Harbour extends Structure {
                     (gen.layout>=8 && clearance(c,"harbours",5) && clearance(c,"hamlets",4)
                             && capital(survey)?Quay.Plan.CAPITAL:Quay.Plan.CITY):delta?Quay.Plan.TRADE:Quay.Plan.FISHING;
             var site=new Quay(center,dir,plan);
-            if(gen.layout>=41 && site.obstructs(sampler,gen.layout>=43)) continue;
+            if(gen.layout>=41 && site.obstructs(sampler,gen.layout)) continue;
             return Optional.of(new GenerationStub(center,b->b.addPiece(site)));
         }
         return Optional.empty();

@@ -46,7 +46,8 @@ public final class ParityTests {
                     if(route==null) continue;
                     int nx=x+route.downstream().getStepX(),nz=z+route.downstream().getStepZ();
                     boolean border=nx<0 || nx>=16 || nz<0 || nz>=16;
-                    var next=border?g.profile(state,a+nx,b+nz,75,pt):cols[nx+16*nz];
+                    // Compare the same historical layout on both sides of a seam.
+                    var next=border?new Landform(climate,(a+nx)&~15,(b+nz)&~15,38).column(nx&15,nz&15,75,62):cols[nx+16*nz];
                     h.assertTrue(next.channel() && (next.water()<here.water() ||
                             next.water()==here.water() && Landform.single(climate,a+nx,b+nz).coast()<grid.at(x,z).coast()),
                             "reverse current "+seed+" "+(a+x)+" "+(b+z));

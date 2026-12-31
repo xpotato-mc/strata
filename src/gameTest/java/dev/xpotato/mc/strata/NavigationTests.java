@@ -90,6 +90,21 @@ public final class NavigationTests {
             }
             h.assertTrue(boat.getX()>=origin.getX()+15 && boat.getY()>origin.getY()+1,
                     "downstream "+boat.position());
+            // Recover on the flat immediately above a lip. Deep water,
+            // a change of heading, and submerged plants must not hide the bed.
+            var deep=origin.east(3);
+            boat.setPos(deep.getX()+.5,origin.getY()+1.95,deep.getZ()+.5);
+            for(int i=0;i<5;i++) level.setBlock(deep.below(i),water,2);
+            level.setBlock(deep.below(5),bed,2);
+            level.setBlock(deep.below(4),Blocks.SEAGRASS.defaultBlockState(),2);
+            boat.setDeltaMovement(-.03,-.12,.01);
+            RiverNavigation.apply(boat,true);
+            h.assertTrue(boat.getDeltaMovement().y>0,"lost buoyancy over deep vegetated bed");
+            level.setBlock(deep.below(5),bed.setValue(Riverbed.FLOW,4),2);
+            boat.setDeltaMovement(-.03,-.12,.01);
+            RiverNavigation.apply(boat,true);
+            h.assertTrue(boat.getDeltaMovement().y<0,"lifted a waterfall");
+            level.setBlock(deep,bed,2);
             boat.discard();
         }
         com.mojang.logging.LogUtils.getLogger().info("STRATA_NAVIGATION_OK");

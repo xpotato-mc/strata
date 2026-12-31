@@ -62,6 +62,29 @@ final class RiverStageTests {
         }
         h.assertTrue(arms>30 && changed>30,"missing taiga bends "+arms+" "+changed);
         System.out.println("TAIGA_BENDS_OK core="+arms+" changed="+changed);
+        var cold=RandomState.create(gen.generatorSettings().value(),noise,3153243115628326228L).sampler();
+        var basin=Mainstem.lookup(cold,0,-4096,true,true,true,true);
+        h.assertTrue(basin.length>1180 && basin.springs.stream().anyMatch(s->s.x()==-448 && s.z()==128),
+                "lost jungle headwater");
+        int oldSteps=0,max=0;
+        for(int layout:new int[]{43,44}) {
+            var cells=new Shape[80*96];
+            for(int a=0;a<80;a+=16) for(int b=0;b<96;b+=16) {
+                var grid=new Landform(cold,a-544,b+2528,layout);
+                for(int x=0;x<16;x++) for(int z=0;z<16;z++)
+                    cells[a+x+80*(b+z)]=grid.column(x,z,95,62);
+            }
+            for(int k=0;k<cells.length;k++) if(cells[k].kind()==Kind.GORGE) {
+                for(int next:new int[]{k%80==79?k:k+1,k+80}) {
+                    if(next>=cells.length || cells[next].kind()!=Kind.GORGE) continue;
+                    int d=Math.abs(cells[k].water()-cells[next].water());
+                    if(layout==43 && d>=5) oldSteps++;
+                    if(layout==44) max=Math.max(max,d);
+                }
+            }
+        }
+        h.assertTrue(oldSteps>0 && max<=1,"snowy gorge "+oldSteps+" "+max);
+        System.out.println("HEADWATER_OK oldSteps="+oldSteps+" max="+max);
         System.out.println("RIVER_STAGE_OK corrected="+fixed);
     }
 }
