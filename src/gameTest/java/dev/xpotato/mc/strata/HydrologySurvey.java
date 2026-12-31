@@ -35,6 +35,14 @@ public final class HydrologySurvey {
                         var state=RandomState.create(settings.value(),noises,seed);
                         int sea=base.getSeaLevel()-1;
                         long start=System.nanoTime();
+                        if("1".equals(System.getenv("STRATA_CHECK_JOIN"))) {
+                            JoinAudit.audit(dir,seed,(f,link)->checkJoin(dir,seed,base,state,bounds,sea,link));
+                            return null;
+                        }
+                        if("1".equals(System.getenv("STRATA_JOIN"))) {
+                            JoinAudit.run(dir,seed,(x,z)->DrainageStartup.probe(base,state,bounds,sea,x,z));
+                            return null;
+                        }
                         if("1".equals(System.getenv("STRATA_BANKS"))) {
                             collectBanks(dir,seed,base,state,bounds,sea);
                             return null;
@@ -154,5 +162,21 @@ public final class HydrologySurvey {
             Files.move(tmp,path,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             System.out.println("BANK8 "+path);
         }
+    }
+
+    // Compare the changed faces against the actual pre-carver noise column.
+    // Record the collar too, so breaches can be replayed without game classes.
+    static void checkJoin(Path dir,long seed,NoiseBasedChunkGenerator base,RandomState state,
+                          net.minecraft.world.level.LevelHeightAccessor bounds,int sea,FreeJoin.Link link) throws Exception {
+        var domain=new java.util.LinkedHashSet<OutletSurvey.Pos>();
+        for(var p:link.line()) for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++)
+            if(Math.abs(i)+Math.abs(j)<=3) domain.add(new OutletSurvey.Pos(p.x()+i,p.z()+j));
+        try(var out=Files.newBufferedWriter(dir.resolve(seed+"_"+link.start()+".faces9"))) {
+            for(var p:domain) {
+                var c=DrainageStartup.faces(base,state,bounds,sea,p);
+                out.write(p.x()+" "+p.z()+" "+c.bed()+" "+c.mask()+"\n");
+            }
+        }
+        System.out.println("FACES "+seed+" "+link.start()+" "+domain.size());
     }
 }

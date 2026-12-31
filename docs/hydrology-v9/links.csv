@@ -1,0 +1,5 @@
+seed,source,receiver,length,area,cut,maxCut,addedWater,exposed,unknown,blocked,lost,changed,lakeChanges,basinChanges,marine,individualPass
+-3846172975890130645,16505,16368,608,1833,911,4,750,0,0,0,0,0,0,0,true,true
+-731,15669,16189,518,1563,1268,4,921,0,0,0,0,0,0,0,true,true
+4993134318917478869,2325,2841,306,927,1398,4,1130,68,0,0,3,0,0,0,true,false
+4993134318917478869,14307,13925,512,1545,1892,4,1351,0,0,0,0,0,0,0,true,true

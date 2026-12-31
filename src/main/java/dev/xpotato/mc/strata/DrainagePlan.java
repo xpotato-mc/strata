@@ -352,11 +352,50 @@ final class DrainagePlan {
     // Experimental comparison only. The default keeps the same outlet.
     private boolean divert;
 
+    // Directed tributaries are not bidirectional flood adjacencies. Repeat the
+    // exact original routing pass and redirect only before the runoff reduction.
+    // Caller validates the measured geometry and checks for downstream changes.
+    static Result attach(DrainageMesh mesh,int sea,Result original,Map<Integer,Integer> joins) {
+        var terrain=new Sample[mesh.size()];
+        for(int i=0;i<mesh.size();i++) terrain[i]=mesh.at(i).sample();
+        var grades=ChannelProfile.solve(mesh,original,sea);
+        for(var pair:joins.entrySet()) {
+            int i=pair.getKey(),j=pair.getValue();
+            if(!original.cells.get(i).river || grades.get(i).allowed() || !terrain[i].wet ||
+                    !grades.get(j).allowed() || grades.get(j).y()!=sea ||
+                    original.cells.get(j).end!=End.SEA || !original.cells.get(j).river ||
+                    original.cells.get(i).stage<original.cells.get(j).stage) return original;
+        }
+        for(boolean tidal:new boolean[]{false,true}) {
+            Result prior=null;
+            for(int mode=0;mode<2;mode++) {
+                var pass=new DrainagePlan(0,sea,terrain,mesh,6,true);
+                pass.integrated=tidal;
+                pass.reference=prior;
+                if(prior!=null) pass.referenceGrades=ChannelProfile.solve(mesh,prior,sea);
+                var probe=pass.run(240,18,true);
+                if(probe.cells.equals(original.cells) && probe.lakes.equals(original.lakes)) {
+                    var replay=new DrainagePlan(0,sea,terrain,mesh,6,true);
+                    replay.integrated=tidal;
+                    replay.reference=prior;
+                    replay.referenceGrades=pass.referenceGrades;
+                    replay.joins=Map.copyOf(joins);
+                    var revised=replay.run(240,18,true);
+                    return new Result(revised.cells,revised.lakes,true);
+                }
+                prior=probe;
+            }
+        }
+        return original;
+    }
+    private Map<Integer,Integer> joins=Map.of();
+
     private Result run(int threshold,int loss,boolean repair) {
         findSea();
         flood();
         if(repair) bypass();
         if(reference!=null && !rejoin()) return reference;
+        for(var pair:joins.entrySet()) next[pair.getKey()]=pair.getValue();
         var pending=new int[n];
         var ready=new ArrayDeque<Integer>();
         int nodes=0;

@@ -26,6 +26,9 @@ record DrainageSnapshot(long seed,int layout,int sea,List<Node> nodes,List<Outle
         return new DrainageSnapshot(seed,layout,sea,List.copyOf(nodes),List.copyOf(routes));
     }
     static DrainageSnapshot plan(long seed,int layout,int sea,OutletSurvey.Terrain terrain) {
+        return plan(seed,layout,sea,terrain,null);
+    }
+    static DrainageSnapshot plan(long seed,int layout,int sea,OutletSurvey.Terrain terrain,FreeJoin.Columns columns) {
         DrainageMesh mesh=null;
         for(int step:new int[]{64,256,1024}) {
             int inner=step==64?-1:step==256?4096:8192;
@@ -56,6 +59,11 @@ record DrainageSnapshot(long seed,int layout,int sea,List<Node> nodes,List<Outle
         var result=OutletRepair.select(mesh,sea,base,gaps);
         var all=new ArrayList<>(routes);
         all.addAll(result.accepted());
+        if(columns!=null) {
+            var trial=new FreeJoin(result,sea,shared).plan(FreeJoin.starts(base,129*129),columns,all);
+            all.addAll(trial.routes());
+            return capture(seed,layout,sea,trial.mesh(),trial.plan(),List.copyOf(all));
+        }
         return capture(seed,layout,sea,result.mesh(),result.plan(),List.copyOf(all));
     }
     static DrainageSnapshot open(Path path,long seed,int layout,int sea,
