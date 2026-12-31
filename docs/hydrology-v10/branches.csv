@@ -1,0 +1,4 @@
+seed,fromIndex,toIndex,length,trialStart,trialEnd,requiredEnd,maxDepth,estimatedCut,openFaces,unsupported,nonlocalContacts,columns,contradictions,unfed
+3153243115628326228,9798,9795,388,79,78,78,4,2616,240,1,4,1172,484,1
+3153243115628326228,10699,9794,638,103,71,71,4,5704,158,11,0,1923,651,45
+42,2780,3039,192,100,80,80,4,2042,23,0,0,585,20,23

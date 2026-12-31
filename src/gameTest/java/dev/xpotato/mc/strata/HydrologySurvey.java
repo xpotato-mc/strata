@@ -35,6 +35,33 @@ public final class HydrologySurvey {
                         var state=RandomState.create(settings.value(),noises,seed);
                         int sea=base.getSeaLevel()-1;
                         long start=System.nanoTime();
+                        if("1".equals(System.getenv("STRATA_RAPIDS"))) {
+                            var plan=DrainageSnapshot.load(dir.resolve(seed+".cache9"),seed,45,sea).orElseThrow();
+                            for(int i:GradePreview.eligible(plan)) {
+                                var v=plan.nodes().get(i);
+                                var b=plan.nodes().get(v.next());
+                                int dx=b.x()-v.x(),dz=b.z()-v.z();
+                                var area=new java.util.LinkedHashSet<OutletSurvey.Pos>();
+                                for(int k=-2;k<=66;k++) for(int offset=-3;offset<=3;offset++)
+                                    area.add(new OutletSurvey.Pos(v.x()+(dx*k+dz*offset)/64,v.z()+(dz*k-dx*offset)/64));
+                                recordColumns(dir.resolve(seed+"_"+i+".reach10"),area,base,state,bounds,sea);
+                            }
+                            return null;
+                        }
+                        if("1".equals(System.getenv("STRATA_SLOPE_FACES"))) {
+                            SlopeSurvey.replay(dir,seed,sea,(path,heights)->{
+                                var area=new java.util.LinkedHashSet<OutletSurvey.Pos>();
+                                for(var n:path.line()) for(int x=-3;x<=3;x++) for(int z=-3;z<=3;z++)
+                                    area.add(new OutletSurvey.Pos(n.p().x()+x,n.p().z()+z));
+                                recordColumns(dir.resolve(seed+"_"+path.start()+".faces10"),area,base,state,bounds,sea);
+                                System.out.println("MASK10 "+seed+" "+path.start()+" "+area.size());
+                            });
+                            return null;
+                        }
+                        if("1".equals(System.getenv("STRATA_SLOPE"))) {
+                            SlopeSurvey.run(dir,seed,sea,(x,z)->DrainageStartup.probe(base,state,bounds,sea,x,z),null);
+                            return null;
+                        }
                         if("1".equals(System.getenv("STRATA_CHECK_JOIN"))) {
                             JoinAudit.audit(dir,seed,(f,link)->checkJoin(dir,seed,base,state,bounds,sea,link));
                             return null;
@@ -178,5 +205,15 @@ public final class HydrologySurvey {
             }
         }
         System.out.println("FACES "+seed+" "+link.start()+" "+domain.size());
+    }
+
+    static void recordColumns(Path file,java.util.Set<OutletSurvey.Pos> area,NoiseBasedChunkGenerator base,
+                              RandomState state,net.minecraft.world.level.LevelHeightAccessor bounds,int sea) throws Exception {
+        try(var out=Files.newBufferedWriter(file)) {
+            for(var pos:area) {
+                var column=DrainageStartup.gradeColumn(base,state,bounds,sea,pos);
+                out.write(pos.x()+" "+pos.z()+" "+column.floor()+" "+column.blocks()+"\n");
+            }
+        }
     }
 }

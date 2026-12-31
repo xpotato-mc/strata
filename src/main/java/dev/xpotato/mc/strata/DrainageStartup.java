@@ -24,7 +24,8 @@ public final class DrainageStartup {
         var server=event.getServer();
         var world=server.overworld();
         if(!(world.getChunkSource().getGenerator() instanceof Continents g) || g.layout!=45) return;
-        boolean join=Boolean.getBoolean("strata.hydrology.freeJoin");
+        boolean grade=Boolean.getBoolean("strata.hydrology.gradePreview");
+        boolean join=grade || Boolean.getBoolean("strata.hydrology.freeJoin");
         var path=server.getWorldPath(LevelResource.ROOT).resolve(join
                 ?"data/strata/continental-v9.bin":"data/strata/continental-v6c.bin");
         long seed=world.getSeed();
@@ -44,6 +45,13 @@ public final class DrainageStartup {
                         return probe(base,state,bounds,sea,x,z);
                     },join?p->faces(base,state,bounds,sea,p):null);
                 });
+                if(grade) {
+                    var base=new NoiseBasedChunkGenerator(source,settings);
+                    var state=RandomState.create(settings.value(),noises,seed);
+                    int count=GradePreview.write(path.resolveSibling("continental-v10-grades.csv"),
+                            snapshot,p->gradeColumn(base,state,bounds,sea,p));
+                    LOG.info("Strata local grade profiles: {}",count);
+                }
                 LOG.info("Strata drainage preview ready, {} nodes, {} ms",snapshot.nodes().size(),
                         (System.nanoTime()-start)/1000000);
             } catch(CancellationException ignored) {
@@ -94,5 +102,25 @@ public final class DrainageStartup {
                     block.getFluidState().is(net.minecraft.tags.FluidTags.WATER)&&block.getFluidState().isSource()?'W':'?');
         }
         return new JoinFaces.Column(shape.floor(),mask.toString());
+    }
+
+    static GradePreview.Column gradeColumn(NoiseBasedChunkGenerator base,RandomState state,
+            LevelHeightAccessor bounds,int sea,OutletSurvey.Pos pos) {
+        if(Thread.currentThread().isInterrupted()) throw new CancellationException();
+        int x=pos.x(),z=pos.z();
+        var col=base.getBaseColumn(x,z,bounds,state);
+        int top=bounds.getMaxBuildHeight()-1;
+        while(top>=bounds.getMinBuildHeight() && col.getBlock(top).isAir()) top--;
+        int bed=top;
+        while(bed>=bounds.getMinBuildHeight() && !col.getBlock(bed).blocksMotion()) bed--;
+        var shape=ContinentalSurface.at(state.sampler(),x,z,bed,sea);
+        if(shape.channel()) throw new AssertionError();
+        if(shape.kind()!=Landform.Kind.BASE) Continents.shapeColumn(shape,bed,top,bounds,col::setBlock);
+        var mask=new StringBuilder();
+        for(int y=shape.floor()-7;y<=shape.floor()+4;y++) {
+            var b=col.getBlock(y);
+            mask.append(b.blocksMotion()?'S':b.isAir()?'A':'?');
+        }
+        return new GradePreview.Column(shape.floor(),mask.toString());
     }
 }
