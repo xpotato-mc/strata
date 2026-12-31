@@ -50,6 +50,14 @@ final class Channels {
             int nx=x+d.getStepX(),nz=z+d.getStepZ();
             var next=adjacent(grid,shapes,nx,nz,sea);
             if(!next.channel()) continue;
+            // Beyond the chunk we know the climate stage, but not whether
+            // the unmodified valley was already submerged. An estimated
+            // *incoming* rise is not evidence for a waterfall on a sea-level
+            // reach. The high side still owns and records actual outflow.
+            boolean outside=nx<0 || nx>=16 || nz<0 || nz>=16;
+            if(grid.layout>=45 && outside && here.water()==sea && next.water()>sea
+                    && (next.kind()==Landform.Kind.RIVER || next.kind()==Landform.Kind.LAKE)
+                    && grid.cataract==null && grid.valley==null) continue;
             int delta=here.water()-next.water();
             if(-delta>rise) { rise=-delta; in=d; }
             if(delta>drop || (delta==drop && delta>0 && d==tangent)) {

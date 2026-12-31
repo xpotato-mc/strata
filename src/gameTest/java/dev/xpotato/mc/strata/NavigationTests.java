@@ -106,12 +106,30 @@ public final class NavigationTests {
             h.assertTrue(boat.getDeltaMovement().y<0,"lifted a waterfall");
             // The stranded case has no player tick, no paddles and starts
             // well below the previous 1.45-block assistance cutoff.
-            level.setBlock(deep.below(5),bed.setValue(Riverbed.NATURAL,true),2);
+            // A boat spans more than one block. The one-column depth probe
+            // above is surrounded by solid test-platform blocks.
+            for(int dx=-1;dx<=1;dx++) for(int dz=-1;dz<=1;dz++) {
+                var cell=deep.offset(dx,0,dz);
+                level.setBlock(cell.below(5),bed.setValue(Riverbed.NATURAL,true),2);
+                for(int i=0;i<5;i++) level.setBlock(cell.below(i),water,2);
+                level.setBlock(cell.above(2),water.setValue(LiquidBlock.LEVEL,1),2);
+            }
+            level.setBlock(deep.below(4),Blocks.SEAGRASS.defaultBlockState(),2);
+            level.setBlock(deep.above(3),Blocks.STONE.defaultBlockState(),2);
+            boat.setPos(deep.getX()+.5,origin.getY()-2.7,deep.getZ()+.5);
+            h.assertTrue(level.noCollision(boat,boat.getBoundingBox()),"obstructed test pool");
+            boat.setDeltaMovement(0,-.1,0);
+            boat.tick();
+            h.assertTrue(boat.getDeltaMovement().y<=0,"lift under cover");
+            level.setBlock(deep.above(3),Blocks.AIR.defaultBlockState(),2);
             boat.setPos(deep.getX()+.5,origin.getY()-2.7,deep.getZ()+.5);
             boat.setDeltaMovement(0,-.1,0);
             for(int i=0;i<55;i++) boat.tick();
             h.assertTrue(boat.getY()>origin.getY()+2.20 && !boat.isUnderWater(),"submerged hull "+boat.position());
-            level.setBlock(deep,bed,2);
+            for(int dx=-1;dx<=1;dx++) for(int dz=-1;dz<=1;dz++) {
+                level.setBlock(deep.offset(dx,0,dz),bed,2);
+                level.setBlock(deep.offset(dx,2,dz),water,2);
+            }
             boat.discard();
         }
         com.mojang.logging.LogUtils.getLogger().info("STRATA_NAVIGATION_OK");

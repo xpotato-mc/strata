@@ -96,6 +96,14 @@ final class RiverStageTests {
             checked++;
         }
         h.assertTrue(Landform.valleySite(Landform.single(plains,291,62),291,62),"unprotected village road");
+        var edge=new Landform(plains,128,-144,gen.layout);
+        var flood=new Shape[256];
+        for(int k=0;k<256;k++) flood[k]=edge.column(k%16,k/16,54,62);
+        for(int k=0;k<256;k++) {
+            if(!flood[k].channel()) continue;
+            var route=Channels.route(edge,flood,k%16,k/16,62);
+            h.assertTrue(route==null || route.flow()<3,"false waterfall at flooded seam "+k);
+        }
         System.out.println("VALLEY_FLOOR_OK samples="+checked);
         System.out.println("HEADWATER_OK oldSteps="+oldSteps+" max="+max);
         System.out.println("RIVER_STAGE_OK corrected="+fixed);
