@@ -100,8 +100,16 @@ final class TerrainSurvey {
         } catch(IOException e) { throw new java.io.UncheckedIOException(e); }
     }
 
+    @FunctionalInterface interface Inspector { void inspect(ProtoChunk chunk,boolean surface); }
+    static void inspect(GameTestHelper h,Continents g,RandomState state,int x,int z,long seed,Inspector inspector) {
+        build(h,g,state,x,z,seed,null,0,0,inspector);
+    }
     private static String generate(GameTestHelper h,NoiseBasedChunkGenerator gen,RandomState state,
                                    int x,int z,long seed,byte[] data,int dx,int dz) {
+        return build(h,gen,state,x,z,seed,data,dx,dz,null);
+    }
+    private static String build(GameTestHelper h,NoiseBasedChunkGenerator gen,RandomState state,
+                                   int x,int z,long seed,byte[] data,int dx,int dz,Inspector inspector) {
         var level=h.getLevel();
         var reg=level.registryAccess().registryOrThrow(Registries.BIOME);
         var chunk=new ProtoChunk(new ChunkPos(x>>4,z>>4),UpgradeData.EMPTY,level,reg,null);
@@ -117,6 +125,7 @@ final class TerrainSurvey {
         long noise=System.nanoTime();
         gen.fillFromNoise(blender,state,structures,chunk).join();
         chunk.setPersistedStatus(ChunkStatus.NOISE);
+        if(inspector!=null) inspector.inspect(chunk,false);
         // Production reads precomputed biomes. Emulate that without loading neighbour chunks.
         var cache=new java.util.HashMap<Long,net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>>();
         int[] lookups={0};
@@ -129,6 +138,7 @@ final class TerrainSurvey {
         long surface=System.nanoTime();
         gen.buildSurface(chunk,new WorldGenerationContext(gen,level),state,structures,biomes,reg,blender);
         long end=System.nanoTime();
+        if(inspector!=null) inspector.inspect(chunk,true);
         if(data!=null) capture(chunk,data,x,z,dx,dz);
         return (end-t)/1000+","+(end-surface)/1000+","+(noise-t)/1000+","+(surface-noise)/1000
                 +","+lookups[0]+","+cache.size();

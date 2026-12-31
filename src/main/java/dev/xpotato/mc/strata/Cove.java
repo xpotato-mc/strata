@@ -57,6 +57,17 @@ record Cove(int x,int z,double dx,double dz,int hand,double width,double length,
         return site==null?s:site.carve(p,s,sea,x,z);
     }
 
+    // A one-block inlet incision changes BEACH to CLIFF. Do not let that
+    // material switch abruptly cancel an overlapping, deeper cove incision.
+    static Shape merge(Climate.Sampler sampler,Point p,Shape beach,Shape result,int sea,int x,int z) {
+        if(result.form()==Form.CLIFF && beach.form()==Form.BEACH && result.floor()<beach.floor()
+                && result.equals(Region.inlet(p,beach,sea))) {
+            Shape cut=shape(sampler,p,beach,sea,x,z);
+            if(cut.floor()<result.floor()) return cut;
+        }
+        return shape(sampler,p,result,sea,x,z);
+    }
+
     private Shape carve(Point p,Shape s,int sea,int a,int b) {
         double u=(a-x)*dx+(b-z)*dz,v=hand*((b-z)*dx-(a-x)*dz);
         // The footprint ends at radius 96, inside every jittered 256-block cell.

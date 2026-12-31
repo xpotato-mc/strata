@@ -74,6 +74,7 @@ final class Landform {
         var basePoint=x>=0 && z>=0 && x<=16 && z<=16?raw(x,z):null;
         var p=basePoint==null?border(x,z):route(basePoint);
         var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z,relief):shape(p,ground,sea,modern);
+        if(layout>=32) s=TerrainIntegrity.mouth(p,s,ground,sea);
         if(layout>=29 && s.kind()==Kind.BANK) s=Alluvium.bank(p,s,sea,originX+x,originZ+z,
                 basePoint!=null?basePoint:single(climate,originX+x,originZ+z));
         var base=coastal?Coasts.profile(p,s,sea,originX+x,originZ+z,dunes):s;
@@ -84,6 +85,7 @@ final class Landform {
         if(valley!=null) result=valley.profile(originX+x,originZ+z,result,sea,layout,climate);
         if(cataract!=null) result=cataract.apply(originX+x,originZ+z,result);
         if(layout>=30) result=Coasts.finish(p,s,base,result,sea,originX+x,originZ+z);
+        if(layout>=32) return Cove.merge(climate,p,base,result,sea,originX+x,originZ+z);
         return layout>=31?Cove.shape(climate,p,result,sea,originX+x,originZ+z):result;
     }
     Shape localNeighbour(int x,int z,int sea) {

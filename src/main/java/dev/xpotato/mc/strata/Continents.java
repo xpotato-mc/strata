@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,31).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,32).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -57,6 +57,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         int sea=getSeaLevel()-1;
         var s=layout>=4?Erosion.shape(p,ground,sea,null,state.sampler(),x,z,layout>=16)
                 :Landform.shape(p,ground,sea,layout>=2);
+        if(layout>=32) s=TerrainIntegrity.mouth(p,s,ground,sea);
         if(layout>=29 && s.kind()==Landform.Kind.BANK) s=Alluvium.bank(p,s,sea,x,z,raw!=null?raw:Landform.single(state.sampler(),x,z));
         var baseShape=layout>=5?Coasts.profile(p,s,sea,x,z,layout>=6):s;
         if(layout>=26) baseShape=Landform.transition(p,baseShape,ground,sea);
@@ -69,6 +70,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         var site=layout>=17?Cataract.at(state.sampler(),x,z):null;
         if(site!=null) result=site.apply(x,z,result);
         if(layout>=30) result=Coasts.finish(p,s,baseShape,result,sea,x,z);
+        if(layout>=32) return Cove.merge(state.sampler(),p,baseShape,result,sea,x,z);
         return layout>=31?Cove.shape(state.sampler(),p,result,sea,x,z):result;
     }
     // Repeated pack/placement checks share only immutable terrain, never block or biome state.
@@ -96,6 +98,10 @@ final class Continents extends NoiseBasedChunkGenerator {
         int floor=waterCounts && original<=getSeaLevel()
                 ?super.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,state)-1:original-1;
         var shape=profile(state,x,z,floor,point,raw);
+        if(checkRoof(shape,floor)) {
+            var column=super.getBaseColumn(x,z,world,state);
+            shape=openRoof(shape,column::getBlock,world);
+        }
         return shape.kind()==Landform.Kind.BASE?original:1+(waterCounts?shape.water():shape.floor());
     }
 
@@ -106,9 +112,26 @@ final class Continents extends NoiseBasedChunkGenerator {
         int floor=top;
         while(floor>=world.getMinBuildHeight() && !column.getBlock(floor).blocksMotion()) floor--;
         var shape=sampleProfile(state,x,z,floor);
+        if(checkRoof(shape,floor)) shape=openRoof(shape,column::getBlock,world);
         if(shape.kind()!=Landform.Kind.BASE)
             shapeColumn(shape,floor,top,world,column::setBlock);
         return column;
+    }
+
+    // A thin noise overhang can hide sea-level water below its highest solid.
+    // Only a cut whose three-block foundation intersects that water needs a scan.
+    private boolean checkRoof(Landform.Shape s,int floor) {
+        return layout>=32 && s.kind()==Landform.Kind.SHORE && s.floor()<floor
+                && s.floor()>=getSeaLevel()-1 && s.floor()<=getSeaLevel()+1;
+    }
+    private Landform.Shape openRoof(Landform.Shape s,java.util.function.IntFunction<BlockState> read,
+                                    LevelHeightAccessor world) {
+        int sea=getSeaLevel()-1;
+        if(!read.apply(sea).is(Blocks.WATER)) return s;
+        int bed=sea-1;
+        while(bed>world.getMinBuildHeight()+5 && read.apply(bed).is(Blocks.WATER)) bed--;
+        if(!read.apply(bed).blocksMotion()) return s;
+        return new Landform.Shape(Landform.Kind.SEA,bed,sea,Erosion.Form.SHELF);
     }
 
     @FunctionalInterface interface Writer { void set(int y,BlockState state); }
@@ -198,14 +221,39 @@ final class Continents extends NoiseBasedChunkGenerator {
         Landform grid=new Landform(state.sampler(),x0,z0,layout);
         BlockPos.MutableBlockPos cursor=new BlockPos.MutableBlockPos();
         var starts=structures.startsForStructure(origin,s->s.terrainAdaptation()!=TerrainAdjustment.NONE);
+        var padded=new java.util.HashSet<BoundingBox>();
+        var pieces=new java.util.ArrayList<BoundingBox>();
+        if(layout>=32) for(var start:starts) {
+            var box=start.getBoundingBox();
+            if(!start.getPieces().isEmpty() && start.getPieces().stream().allMatch(piece->{
+                var q=piece.getBoundingBox();
+                return q.minX()>=box.minX()+12 && q.maxX()<=box.maxX()-12
+                        && q.minZ()>=box.minZ()+12 && q.maxZ()<=box.maxZ()-12;
+            })) {
+                padded.add(box);
+                for(var piece:start.getPieces()) {
+                    var q=piece.getBoundingBox();
+                    if(piece instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pool
+                            && pool.getElement().getProjection()==net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection.RIGID
+                            && Math.abs(q.minY()-(getSeaLevel()-1))<=2
+                            && q.intersects(x0-12,z0-12,x0+27,z0+27)) pieces.add(q);
+                }
+            }
+        }
         var shapes=new Landform.Shape[256];
         boolean finish=false,shore=false;
         for(int z=0;z<16;z++) for(int x=0;x<16;x++) {
             int a=x0+x,b=z0+z;
             int floor=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,a,b);
             var shape=grid.column(x,z,floor,getSeaLevel()-1);
+            if(checkRoof(shape,floor))
+                shape=openRoof(shape,y->chunk.getBlockState(cursor.set(a,y,b)),chunk);
             if(!starts.isEmpty() && shape.kind()!=Landform.Kind.BASE)
-                for(var start:starts) shape=protect(shape,floor,a,b,start.getBoundingBox());
+                for(var start:starts) {
+                    var box=start.getBoundingBox();
+                    var safe=protect(shape,floor,a,b,box);
+                    shape=padded.contains(box)?TerrainIntegrity.blend(shape,safe,floor,getSeaLevel()-1,a,b,box):safe;
+                }
             shapes[x+16*z]=shape;
             if(shape.kind()==Landform.Kind.BASE) continue;
             finish|=shape.channel() || shape.kind()==Landform.Kind.BANK;
@@ -216,6 +264,7 @@ final class Continents extends NoiseBasedChunkGenerator {
                 if(chunk.getBlockState(cursor)!=block) chunk.setBlockState(cursor,block,false);
             });
         }
+        if(!pieces.isEmpty()) TerrainIntegrity.support(chunk,pieces,shapes,getSeaLevel()-1);
         super.buildSurface(chunk,context,state,structures,biomes,registry,blender);
         if(layout>=2) Belts.apply(chunk,shapes,grid,x0,z0,layout>=11);
         if(layout>=12) Geology.apply(chunk,shapes,grid,x0,z0);
@@ -224,5 +273,6 @@ final class Continents extends NoiseBasedChunkGenerator {
         if(finish) Channels.finish(chunk,grid,shapes,x0,z0,getSeaLevel()-1);
         if(grid.valley!=null) grid.valley.finish(chunk,shapes,x0,z0,getSeaLevel()-1);
         if(grid.cataract!=null) grid.cataract.green(chunk,shapes,x0,z0);
+        if(layout>=32) TerrainIntegrity.clean(chunk,this,state);
     }
 }
