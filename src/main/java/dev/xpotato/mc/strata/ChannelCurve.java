@@ -58,7 +58,7 @@ final class ChannelCurve {
     private boolean ordinary(int i) {
         if(parent[i]<0 || !cells.get(i).river() || !cells.get(parent[i]).river()) return false;
         int j=cells.get(i).next();
-        return mesh.area(i)==1 && mesh.area(j)==1 && mesh.area(parent[i])==1
+        return mesh.route(parent[i],i)==null && mesh.route(i,j)==null && mesh.area(i)==1 && mesh.area(j)==1 && mesh.area(parent[i])==1
                 && cells.get(j).river();
     }
     private Point tangent(int i,Point fallback) {
@@ -69,7 +69,7 @@ final class ChannelCurve {
     Arc arc(int i) {
         var c=cells.get(i);
         int j=c.next();
-        if(!c.river() || !surface.get(i).allowed() || mesh.area(i)!=1 || mesh.area(j)!=1) return null;
+        if(!c.river() || mesh.route(i,j)!=null || !surface.get(i).allowed() || mesh.area(i)!=1 || mesh.area(j)!=1) return null;
         Point p=knots[i],q=knots[j],along=q.minus(p).scale(1./3);
         return new Arc(p,p.add(tangent(i,along)),q.minus(tangent(j,along)),q,surface.get(i).y(),surface.get(j).y());
     }

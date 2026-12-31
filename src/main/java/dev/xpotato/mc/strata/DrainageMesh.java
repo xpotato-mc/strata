@@ -12,7 +12,28 @@ final class DrainageMesh {
     private final List<Vertex> points=new ArrayList<>();
     private final List<List<Integer>> links=new ArrayList<>();
     private final Map<Long,Integer> byPosition=new HashMap<>();
+    private final Map<Long,OutletSurvey.Route> shortcuts=new HashMap<>();
+    private final Set<Integer> confirmed=new HashSet<>();
     private int radius,step;
+
+    // Only add measured corridors, never an interpolated straight crossing.
+    void connect(List<OutletSurvey.Route> routes,boolean lakes,boolean marine) {
+        for(var route:routes) {
+            int i=route.from(),j=route.to();
+            if(route.ocean()) {
+                if(marine) confirmed.add(i);
+            } else if(lakes) {
+                if(!links.get(i).contains(j)) {
+                    links.get(i).add(j);
+                    links.get(j).add(i);
+                }
+                shortcuts.put(key(i,j),route);
+                shortcuts.put(key(j,i),route);
+            }
+        }
+    }
+    boolean confirmed(int i) { return confirmed.contains(i); }
+    OutletSurvey.Route route(int i,int j) { return shortcuts.get(key(i,j)); }
     private final int base;
     private static long key(int x,int z) { return (long)x<<32 | (z&0xffffffffL); }
     private void add(Vertex p) {
@@ -70,6 +91,8 @@ final class DrainageMesh {
     boolean edge(int i) { return at(i).radius()==radius; }
     int area(int i) { int r=at(i).step/base; return Math.multiplyExact(r,r); }
     int length(int i,int j) {
+        var route=route(i,j);
+        if(route!=null) return route.path().size()-1;
         return (int)Math.round(Math.hypot(at(i).x-at(j).x,at(i).z-at(j).z));
     }
 }

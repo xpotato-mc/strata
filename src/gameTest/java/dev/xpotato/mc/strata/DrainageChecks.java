@@ -198,7 +198,32 @@ final class DrainageChecks {
         check(solve(9,7,5,samples,1,10).cells().stream().noneMatch(Cell::ocean),"inland marine sample");
     }
 
-    public static void main(String[] args) {
+    private static void cacheCheck() throws java.io.IOException {
+        var dir=java.nio.file.Files.createTempDirectory("drainage-test");
+        var path=dir.resolve("plan.bin");
+        try {
+            var cache=new DrainageSnapshot(7,45,62,List.of(
+                new DrainageSnapshot.Node(0,0,55,62,-1,0,-1,1,6)),List.of());
+            var first=DrainageSnapshot.open(path,7,45,62,()->cache);
+            check(first.equals(cache),"cache miss");
+            check(DrainageSnapshot.load(path,7,44,62).isEmpty(),"layout mismatch");
+            check(DrainageSnapshot.load(path,8,45,62).isEmpty(),"seed mismatch");
+            check(DrainageSnapshot.load(path,7,45,63).isEmpty(),"sea mismatch");
+            var bytes=java.nio.file.Files.readAllBytes(path);
+            bytes[30]^=1;
+            java.nio.file.Files.write(path,bytes);
+            check(DrainageSnapshot.load(path,7,45,62).isEmpty(),"bad checksum");
+            DrainageSnapshot.open(path,7,45,62,()->cache);
+            check(DrainageSnapshot.load(path,7,45,62).orElseThrow().equals(cache),"cache regeneration");
+            java.nio.file.Files.write(path,new byte[9]);
+            check(DrainageSnapshot.load(path,7,45,62).isEmpty(),"short file");
+        } finally {
+            java.nio.file.Files.deleteIfExists(path);
+            java.nio.file.Files.deleteIfExists(dir);
+        }
+    }
+    public static void main(String[] args) throws java.io.IOException {
+        cacheCheck();
         fixtures();
         var rng=new Random(20270101);
         for(int trial=0;trial<500;trial++) {

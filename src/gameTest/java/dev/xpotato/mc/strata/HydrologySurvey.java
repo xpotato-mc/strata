@@ -27,12 +27,13 @@ public final class HydrologySurvey {
             var jobs=new java.util.ArrayList<Future<Void>>();
             try(var workers=Executors.newFixedThreadPool(4)) {
                 var dir=Files.createDirectories(Path.of("hydrology"));
-                for(long seed:new long[]{4993134318917478869L,3153243115628326228L,-5080052278462367133L,1331092576155797310L,42,-731}) {
+                for(long seed:new long[]{4993134318917478869L,3153243115628326228L,-5080052278462367133L,1331092576155797310L,42,-731,20270101L}) {
                     jobs.add(workers.submit(()->{
                         var base=new NoiseBasedChunkGenerator(g.getBiomeSource(),settings);
                         var state=RandomState.create(settings.value(),noises,seed);
                         int sea=base.getSeaLevel()-1;
-                        for(int step:new int[]{64,256,1024}) {
+                        long start=System.nanoTime();
+                        if(!"1".equals(System.getenv("STRATA_REUSE_GRID"))) for(int step:new int[]{64,256,1024}) {
                             int inner=step==64?-1:step==256?4096:8192;
                             int radius=step==64?4096:32*step;
                             int width=radius*2/step+1;
@@ -44,19 +45,24 @@ public final class HydrologySurvey {
                                         out.write("- 0 0\n");
                                         continue;
                                     }
-                                    int bed=base.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,bounds,state)-1;
-                                    var p=new DensityFunction.SinglePointContext(x,64,z);
-                                    var climate=state.sampler();
-                                    var land=ContinentalSurface.at(climate,x,z,bed,sea);
-                                    if(land.channel()) throw new AssertionError("legacy waterway");
-                                    boolean wet=land.kind()==Landform.Kind.BASE ? bed<sea && base.getBaseHeight(x,z,Heightmap.Types.WORLD_SURFACE_WG,bounds,state)-1==sea
-                                            :land.wet() && land.water()==sea;
-                                    bed=land.floor();
-                                    int rain=(int)Math.clamp(10+12*climate.humidity().compute(p),1,24);
-                                    out.write(bed+" "+rain+" "+(wet?(climate.continentalness().compute(p)<-.22?2:1):0)+"\n");
+                                    var sample=DrainageStartup.probe(base,state,bounds,sea,x,z);
+                                    out.write(sample.ground()+" "+sample.runoff()+" "+(sample.marine()?2:sample.wet()?1:0)+"\n");
                                 }
                             }
                         }
+                        var grid=DrainageAtlas.read(dir.resolve(seed+".grid"));
+                        var mesh=grid.mesh();
+                        var survey=new OutletSurvey(mesh,sea,(x,z)->DrainageStartup.probe(base,state,bounds,sea,x,z),12000);
+                        var routes=survey.collect(DrainagePlan.continents(mesh,sea),grid.width()*grid.width());
+                        try(var out=Files.newBufferedWriter(dir.resolve(seed+".detail"))) {
+                            for(var entry:survey.samples.entrySet()) {
+                                var p=entry.getKey();
+                                var s=entry.getValue();
+                                out.write(p.x()+" "+p.z()+" "+s.ground()+" "+(s.wet()?(s.marine()?2:1):0)+"\n");
+                            }
+                        }
+                        System.out.println("OUTLET "+seed+" samples="+survey.samples.size()+" routes="+routes.size()
+                                +" marine="+routes.stream().filter(OutletSurvey.Route::ocean).count()+" ms="+(System.nanoTime()-start)/1000000);
                         return null;
                     }));
                 }

@@ -76,7 +76,7 @@ final class DrainagePlan {
             for(int k=0;k<group.size();k++) {
                 int u=group.get(k);
                 marine|=terrain[u].marine;
-                boundary|=edge(u);
+                boundary|=edge(u) || continental && mesh.confirmed(u);
                 if(mesh!=null && area(u)==1 && terrain[u].marine && terrain[u].ground<=sea-12) {
                     int count=0;
                     for(int v:links[u]) if(area(v)==1 && terrain[v].wet && terrain[v].marine
@@ -110,7 +110,8 @@ final class DrainagePlan {
             if(cost[i]!=e.distance) continue;
             for(int v:links[i]) {
                 if(edge(v) || area(v)!=1 || area(i)!=1 || bank(v)<sea || bank(v)>sea+4) continue;
-                int c=cost[i]+1+8*(bank(v)-sea);
+                var route=mesh.route(i,v);
+                int c=cost[i]+(route==null?1:(route.path().size()+62)/64)+8*(bank(v)-sea);
                 if(c>=cost[v]) continue;
                 cost[v]=c; parent[v]=i;
                 q.add(new Entry(v,sea,c));

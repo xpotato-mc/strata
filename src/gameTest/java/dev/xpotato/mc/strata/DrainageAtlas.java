@@ -12,9 +12,14 @@ import static dev.xpotato.mc.strata.DrainagePlan.*;
 /** Offline reader. Keep java.desktop out of production generation. */
 public final class DrainageAtlas {
     public static void main(String[] args) throws IOException {
-        for(String arg:args) render(Path.of(arg));
+        for(String arg:args) {
+            var file=Path.of(arg);
+            if(Files.exists(file.resolveSibling(file.getFileName().toString().replace(".grid",".detail")))) compare(file);
+            render(file);
+        }
     }
-    static void render(Path file) throws IOException {
+    record Grid(DrainageMesh mesh,int width,int step,int sea) {}
+    static Grid read(Path file) throws IOException {
         var lines=Files.readAllLines(file);
         int[] header=parse(lines.getFirst());
         int w=header[0],h=header[1],step=header[2],sea=header[3];
@@ -38,18 +43,111 @@ public final class DrainageAtlas {
             }
             mesh.surround(rh[0],spacing,outer);
         }
+        return new Grid(mesh,w,step,sea);
+    }
+    static List<OutletSurvey.Route> detail(Path file,Grid grid) throws IOException {
+        var samples=new HashMap<OutletSurvey.Pos,Sample>();
+        for(String line:Files.readAllLines(file)) {
+            var a=parse(line);
+            samples.put(new OutletSurvey.Pos(a[0],a[1]),new Sample(a[2],0,a[3]>0,a[3]==2));
+        }
+        var survey=new OutletSurvey(grid.mesh,grid.sea,(x,z)->
+                Objects.requireNonNull(samples.get(new OutletSurvey.Pos(x,z)),"missing terrain sample"),12000);
+        return survey.collect(continents(grid.mesh,grid.sea),grid.width*grid.width);
+    }
+    private static int state(Cell cell,ChannelProfile.Surface surface) {
+        return !cell.river()?0:surface.allowed()?2:1;
+    }
+    static void compare(Path file) throws IOException {
+        var source=read(file);
+        int w=source.width,sea=source.sea;
+        long seed=Long.parseLong(file.getFileName().toString().replace(".grid",""));
+        var raw=continents(source.mesh,sea);
+        var original=ChannelProfile.solve(source.mesh,raw,sea);
+        var routes=detail(file.resolveSibling(seed+".detail"),source);
+        for(int mode=0;mode<4;mode++) {
+            var grid=read(file);
+            var mesh=grid.mesh;
+            mesh.connect(routes,(mode&1)!=0,(mode&2)!=0);
+            long start=System.nanoTime();
+            var r=continents(mesh,sea);
+            var grades=ChannelProfile.solve(mesh,r,sea);
+            long time=System.nanoTime()-start;
+            DrainageChecks.verify(r,w,sea,mesh);
+            DrainageChecks.checkCurves(mesh,r,new ChannelCurve(mesh,r,seed,sea),sea);
+            int[][] diff=new int[3][3];
+            int basins=0,unknown=0,seaLost=0,wetLost=0,landLost=0;
+            for(int i=0;i<w*w;i++) {
+                var old=raw.cells().get(i);
+                var c=r.cells().get(i);
+                diff[state(old,original.get(i))][state(c,grades.get(i))]++;
+                if(state(old,original.get(i))==2 && !c.river()) {
+                    if(c.ocean()) seaLost++;
+                    else if(mesh.at(i).sample().wet()) wetLost++;
+                    else landLost++;
+                }
+                if(old.river() && c.river() && c.basin()!=old.basin()) basins++;
+                if(c.end()==End.UNKNOWN) unknown++;
+            }
+            System.out.printf(Locale.ROOT,"V4 %d %d routes=%d/%d ok=%d held=%d fixed=%d lost=%d gone=%d new=%d newHeld=%d basin=%d unknown=%d ms=%.1f%n",
+                seed,mode,routes.stream().filter(v->!v.ocean()).count(),routes.stream().filter(OutletSurvey.Route::ocean).count(),
+                diff[0][2]+diff[1][2]+diff[2][2],diff[0][1]+diff[1][1]+diff[2][1],diff[1][2],diff[2][0]+diff[2][1],
+                diff[1][0],diff[0][2],diff[0][1]+diff[2][1],basins,unknown,time/1e6);
+            if(mode==3) {
+                System.out.println("CHANGES "+seed+" sea="+seaLost+" wet="+wetLost+" dry="+landLost);
+
+                var snapshot=DrainageSnapshot.capture(seed,45,sea,mesh,r,routes);
+                Path cache=file.resolveSibling(seed+".cache");
+                start=System.nanoTime();
+                snapshot.save(cache);
+                long write=System.nanoTime()-start;
+                var times=new long[21];
+                for(int k=0;k<times.length;k++) {
+                    start=System.nanoTime();
+                    var loaded=DrainageSnapshot.load(cache,seed,45,sea).orElseThrow();
+                    times[k]=System.nanoTime()-start;
+                    if(!snapshot.equals(loaded)) throw new AssertionError("cache mismatch");
+                }
+                var lookup=new HashMap<OutletSurvey.Pos,Sample>();
+                for(int i=0;i<mesh.size();i++) {
+                    var p=mesh.at(i);
+                    lookup.put(new OutletSurvey.Pos(p.x(),p.z()),p.sample());
+                }
+                for(var line:Files.readAllLines(file.resolveSibling(seed+".detail"))) {
+                    var a=parse(line);
+                    lookup.putIfAbsent(new OutletSurvey.Pos(a[0],a[1]),new Sample(a[2],0,a[3]>0,a[3]==2));
+                }
+                var replay=DrainageSnapshot.plan(seed,45,sea,(x,z)->
+                        Objects.requireNonNull(lookup.get(new OutletSurvey.Pos(x,z))));
+                if(!snapshot.equals(replay)) throw new AssertionError("startup planner diverged");
+                var hot=DrainageSnapshot.open(cache,seed,45,sea,()->{ throw new AssertionError("recomputed cache"); });
+                if(!hot.equals(replay)) throw new AssertionError("reloaded plan diverged");
+                Arrays.sort(times);
+                System.out.printf(Locale.ROOT,"CACHE %d bytes=%d write=%.2f load=%.2f p95=%.2f%n",
+                        seed,Files.size(cache),write/1e6,times[10]/1e6,times[19]/1e6);
+            }
+        }
+    }
+    static void render(Path file) throws IOException {
+        var grid=read(file);
+        int w=grid.width(),h=w,step=grid.step(),sea=grid.sea();
+        var mesh=grid.mesh();
+        String seed=file.getFileName().toString().replace(".grid","");
+        var detailFile=file.resolveSibling(seed+".detail");
+        var gridForComparison=read(file).mesh;
+        if(Files.exists(detailFile)) mesh.connect(detail(detailFile,grid),true,true);
         var r=continents(mesh,sea);
         DrainageChecks.verify(r,w,sea,mesh);
         var cells=r.cells();
         var curves=new ChannelCurve(mesh,r,Long.parseLong(seed),sea);
         var surface=ChannelProfile.solve(mesh,r,sea);
         int bends=DrainageChecks.checkCurves(mesh,r,curves,sea);
-        var old=solve(mesh,sea,240,18,6);
-        var untreated=continents(mesh,sea,false);
+        var old=solve(gridForComparison,sea,240,18,6);
+        var untreated=continents(gridForComparison,sea,false);
         int changes=0;
         for(int i=0;i<w*h;i++) if(untreated.cells().get(i).next()!=cells.get(i).next()) changes++;
         System.out.printf("seed=%s generic=%s dedicated=%s rerouted=%d curves=%d%n",
-                seed,metrics(mesh,old,w*h,sea),metrics(mesh,untreated,w*h,sea),changes,bends);
+                seed,metrics(gridForComparison,old,w*h,sea),metrics(gridForComparison,untreated,w*h,sea),changes,bends);
         int open=0,unknown=0,rivers=0,closed=0,seaCells=0;
         var types=new EnumMap<Type,Integer>(Type.class);
         for(var l:r.lakes()) if(l.cells().stream().anyMatch(i->i<w*h)) types.merge(l.type(),1,Integer::sum);
@@ -57,9 +155,9 @@ public final class DrainageAtlas {
         int held=0,existing=0,marineRiver=0;
         for(int i=0;i<w*h;i++) {
             if(cells.get(i).lake()>=0 && !surface.get(i).allowed()) held++;
-            if(cells.get(i).river() && surface.get(i).allowed() && input[i].wet()) {
+            if(cells.get(i).river() && surface.get(i).allowed() && mesh.at(i).sample().wet()) {
                 existing++;
-                if(input[i].marine()) marineRiver++;
+                if(mesh.at(i).sample().marine()) marineRiver++;
             }
         }
         System.out.printf("heldLakeCells=%d wetChannels=%d marineChannels=%d%n",held,existing,marineRiver);
@@ -110,7 +208,7 @@ public final class DrainageAtlas {
         for(int i=0;i<w*h;i++) {
             var c=cells.get(i);
             int x=44+i%w*scale,y=119+i/w*scale;
-            if(input[i].wet() && !c.ocean()) {
+            if(mesh.at(i).sample().wet() && !c.ocean()) {
                 g.setColor(new Color(0x32678b));
                 g.fillRect(x,y,scale,scale);
             }
@@ -133,7 +231,19 @@ public final class DrainageAtlas {
             g.setColor(new Color(0x89f7ff));
             g.setStroke(new BasicStroke((float)Math.min(4,Math.sqrt(c.runoff()/220.))));
             var arc=curves.arc(i);
-            if(arc==null) continue;
+            if(arc==null) {
+                var measured=mesh.route(i,j);
+                if(measured!=null) {
+                    var line=new java.awt.geom.Path2D.Double();
+                    for(var p:measured.path()) {
+                        double a=44+w*scale*.5+(double)scale*p.x()/step,b=119+h*scale*.5+(double)scale*p.z()/step;
+                        if(line.getCurrentPoint()==null) line.moveTo(a,b); else line.lineTo(a,b);
+                    }
+                    g.setColor(new Color(0xffcf72));
+                    g.draw(line);
+                }
+                continue;
+            }
             var path=new java.awt.geom.Path2D.Double();
             double cx=44+w*scale*.5,cz=119+h*scale*.5,k=(double)scale/step;
             path.moveTo(cx+k*arc.start().x(),cz+k*arc.start().z());
