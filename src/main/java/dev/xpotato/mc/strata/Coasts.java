@@ -22,6 +22,15 @@ final class Coasts {
         return lift==0?s:shore(s.floor()+lift,Form.BEACH);
     }
 
+    // Inlets and glacial cuts use the legacy beach as their starting height.
+    // Only grade untouched dry shores, and never expose a new inlet to a cut.
+    static Shape finish(Point p,Shape original,Shape beach,Shape result,int sea,int x,int z) {
+        if(beach.kind()!=Kind.SHORE || !beach.equals(result) || original.kind()!=Kind.BASE
+                || original.floor()>sea+6) return result;
+        Shape next=profile(p,original,sea,x,z,true,true);
+        return Region.inlet(p,next,sea).equals(next)?next:result;
+    }
+
     static boolean inShoreBand(Point p) {
         return shoreWeight(-p.coast())>=.08;
     }

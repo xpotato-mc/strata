@@ -76,12 +76,14 @@ final class Landform {
         var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z,relief):shape(p,ground,sea,modern);
         if(layout>=29 && s.kind()==Kind.BANK) s=Alluvium.bank(p,s,sea,originX+x,originZ+z,
                 basePoint!=null?basePoint:single(climate,originX+x,originZ+z));
-        var base=coastal?Coasts.profile(p,s,sea,originX+x,originZ+z,dunes,layout>=30):s;
+        var base=coastal?Coasts.profile(p,s,sea,originX+x,originZ+z,dunes):s;
         if(transitions) base=transition(p,base,ground,sea);
         var result=inlets?Region.inlet(p,base,sea):base;
         if(abyss) result=Abyss.shape(p,result,sea,originX+x,originZ+z);
         if(fjord!=null) result=fjord.apply(originX+x,originZ+z,p,result,sea);
         if(valley!=null) result=valley.profile(originX+x,originZ+z,result,sea,layout,climate);
+        if(layout>=30 && fjord==null && cataract==null && valley==null)
+            return Coasts.finish(p,s,base,result,sea,originX+x,originZ+z);
         return cataract==null?result:cataract.apply(originX+x,originZ+z,result);
     }
     Shape localNeighbour(int x,int z,int sea) {

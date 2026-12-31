@@ -58,7 +58,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         var s=layout>=4?Erosion.shape(p,ground,sea,null,state.sampler(),x,z,layout>=16)
                 :Landform.shape(p,ground,sea,layout>=2);
         if(layout>=29 && s.kind()==Landform.Kind.BANK) s=Alluvium.bank(p,s,sea,x,z,raw!=null?raw:Landform.single(state.sampler(),x,z));
-        var baseShape=layout>=5?Coasts.profile(p,s,sea,x,z,layout>=6,layout>=30):s;
+        var baseShape=layout>=5?Coasts.profile(p,s,sea,x,z,layout>=6):s;
         if(layout>=26) baseShape=Landform.transition(p,baseShape,ground,sea);
         var result=layout>=7?Region.inlet(p,baseShape,sea):baseShape;
         if(layout>=23) result=Abyss.shape(p,result,sea,x,z);
@@ -67,6 +67,8 @@ final class Continents extends NoiseBasedChunkGenerator {
         var valley=layout>=22 && fjord!=null?Fjord.valley(state.sampler(),x,z):null;
         if(valley!=null) result=valley.profile(x,z,result,sea,layout,state.sampler());
         var site=layout>=17?Cataract.at(state.sampler(),x,z):null;
+        if(layout>=30 && fjord==null && site==null && valley==null)
+            return Coasts.finish(p,s,baseShape,result,sea,x,z);
         return site==null?result:site.apply(x,z,result);
     }
     // Repeated pack/placement checks share only immutable terrain, never block or biome state.
