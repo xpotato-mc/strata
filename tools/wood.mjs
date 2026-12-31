@@ -124,9 +124,8 @@ json(a+"models/block/twig_nest",{parent:"minecraft:block/block",textures:{partic
   elements:[[[2,0,2],[14,2,14]],[[2,2,2],[14,4,4]],[[2,2,12],[14,4,14]],
     [[2,2,4],[4,4,12]],[[12,2,4],[14,4,12]]].map(([from,to])=>({from,to,
       faces:Object.fromEntries(["down","up","north","south","west","east"].map(k=>[k,{texture:"#twig"}]))}))});
-json(a+"models/item/twig_nest",{parent:nest});
 json(d+"loot_table/blocks/twig_nest",{type:"minecraft:block",pools:[{rolls:1,
-  entries:[{type:"minecraft:item",name:ns+"twig_nest"}],conditions:[{condition:"minecraft:survives_explosion"}]}]});
+  entries:[{type:"minecraft:item",name:"minecraft:stick"}],conditions:[{condition:"minecraft:survives_explosion"}]}]});
 const details=treeDetails({json,pixels,a,d,ns,hash});
 const wild=flora({pixels,json,ns,a,d,m});
 const woods=forests({pixels,json,ns,a,d,base,hash});
@@ -154,7 +153,7 @@ const all=[id,...trees.map(t=>t[0])];
 stands({base,json,d,all,ns});
 for(const [tag,suffix] of [["logs_that_burn","_log"],["planks","_planks"],["leaves","_leaves"],["saplings","_sapling"],["mineable/axe","_log"],["mineable/hoe","_leaves"]]){
   for(const type of tag.includes("/")?["block"]:["block","item"])
-    json("data/minecraft/tags/"+type+"/"+tag,{values:[...(tag==="mineable/axe"?[...join.axe,...details.axe]:tag==="logs_that_burn"?join.logs:[]),...(tag==="mineable/axe"?["strata:net_rack","strata:wooden_gear","strata:mill_wheel","strata:wind_sail"]:[]),...all.flatMap(t=>tag==="mineable/axe"?[ns+t+suffix,ns+t+"_planks"]:[ns+t+suffix])]});
+    json("data/minecraft/tags/"+type+"/"+tag,{values:[...(tag==="mineable/axe"?[...join.axe,...details.axe]:tag==="logs_that_burn"?join.logs:[]),...(tag==="mineable/axe"?["strata:mill_hub","strata:net_rack","strata:wooden_gear","strata:mill_wheel","strata:wind_sail"]:[]),...all.flatMap(t=>tag==="mineable/axe"?[ns+t+suffix,ns+t+"_planks"]:[ns+t+suffix])]});
 }
 for(const type of ["block","item"])json("data/c/tags/"+type+"/logs/ubame_oak",{values:[ns+log,ns+"stripped_"+log,ns+id+"_wood",ns+"stripped_"+id+"_wood"]});
 json(d+"recipe/"+plank,{type:"minecraft:crafting_shapeless",ingredients:[{item:ns+log}],result:{id:ns+plank,count:4}});

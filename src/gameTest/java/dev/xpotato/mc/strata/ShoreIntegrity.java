@@ -151,6 +151,17 @@ final class ShoreIntegrity {
                 h.assertTrue(mask.get(1,c.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,-1711,z),z&15) && !mask.get(1,45,z&15),"river roof "+z);
             }
         });
+        for(int ground:new int[]{67,84}) {
+            var lake=new Shape(Kind.LAKE,64,72);
+            var base=new Shape(Kind.BASE,ground,ground);
+            boolean rim=false;
+            for(int i=0;i<=24;i++) {
+                var a=TerrainIntegrity.apron(lake,base,ground,62,i*.5);
+                if(!a.wet() && a.floor()>=72) rim=true;
+                if(a.wet()) h.assertTrue(rim && a.water()==72,"lake against village "+i);
+            }
+        }
+        System.out.println("VILLAGE_WATER_OK");
         for(int height:new int[]{48,82}) {
             var terrain=new Shape(Kind.BANK,height,height);
             var base=new Shape(Kind.BASE,65,65);

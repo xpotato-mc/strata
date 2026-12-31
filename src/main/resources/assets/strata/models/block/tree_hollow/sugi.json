@@ -1,0 +1,7 @@
+{
+  "parent": "strata:block/tree_hollow",
+  "textures": {
+    "bark": "strata:block/sugi_log",
+    "particle": "strata:block/sugi_log"
+  }
+}

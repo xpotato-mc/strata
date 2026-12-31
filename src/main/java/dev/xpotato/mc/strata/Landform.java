@@ -135,9 +135,20 @@ final class Landform {
         if(layout>=30) result=Coasts.finish(p,s,base,result,sea,originX+x,originZ+z);
         if(layout>=32) {
             result=Cove.merge(climate,p,base,result,sea,originX+x,originZ+z);
-            return layout>=34?grade(climate,p,result,ground,sea,originX+x,originZ+z):result;
+            if(layout>=34) result=grade(climate,p,result,ground,sea,originX+x,originZ+z);
+            return layout>=36?reef(p,result,ground,sea):result;
         }
         return layout>=31?Cove.shape(climate,p,result,sea,originX+x,originZ+z):result;
+    }
+    // Keep reef crests while tapering the extra shelf incision up their flanks.
+    // Deep-ocean weight matches the dry side of grade at the waterline.
+    static Shape reef(Point p,Shape s,int ground,int sea) {
+        int depth=sea-ground;
+        if(depth<1 || depth>=20 || p.coast<=-.405 || s.kind!=Kind.SEA || s.floor>=ground
+                || s.form!=Erosion.Form.SHELF && s.form!=Erosion.Form.NONE) return s;
+        double release=ramp(.405,.36,-p.coast)*ramp(20,1,depth);
+        int y=s.floor+(int)Math.round((ground-s.floor)*release);
+        return y==s.floor?s:new Shape(Kind.SEA,y,s.water,s.form);
     }
     Shape localNeighbour(int x,int z,int sea) {
         var p=border(x,z);

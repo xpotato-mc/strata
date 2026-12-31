@@ -1,0 +1,7 @@
+{
+  "parent": "strata:block/dead_branch",
+  "textures": {
+    "bark": "strata:block/european_beech_log",
+    "particle": "strata:block/european_beech_log"
+  }
+}

@@ -39,6 +39,7 @@ public final class QuayTests {
             }
         }
         try {
+            for(var dir:Direction.Plane.HORIZONTAL) verify(h,new Quay(center,dir,Quay.Plan.FARM,true));
             for(var plan:java.util.List.of(Quay.Plan.FARM,Quay.Plan.HIGHLAND,Quay.Plan.MINING))
                 verify(h,new Quay(center,Direction.WEST,plan,false));
             for(var plan:Quay.Plan.values()) verify(h,new Quay(plan==Quay.Plan.CAPITAL?center.west(16):center,Direction.WEST,plan,true));
@@ -75,12 +76,32 @@ public final class QuayTests {
             for(var p:positions) {
                 var state=w.getBlockState(p);
                 if(state.is(Blocks.BLUE_BED)) beds++;
-                if(state.is(Blocks.SPRUCE_DOOR)) doors++;
+                if(state.is(Blocks.SPRUCE_DOOR)) {
+                    doors++;
+                    var face=state.getValue(net.minecraft.world.level.block.DoorBlock.FACING);
+                    for(int step:new int[]{-1,1,2}) h.assertTrue(w.isEmptyBlock(p.relative(face,step)),"door access "+p+" "+step);
+                }
             }
             h.assertTrue(beds==2*residents && doors==(large?52:city?16:8),"incomplete beds or doors "+beds+" "+doors);
             for(int v=large?-43:-15;v<=(yard?12:14);v++) h.assertTrue(w.getBlockState(q.at(0,0,v)).blocksMotion()
                     && w.isEmptyBlock(q.at(0,1,v)) && w.isEmptyBlock(q.at(0,2,v)),"street "+v);
-            if(q.plan==Quay.Plan.FARM) h.assertTrue(w.getBlockState(q.at(6,6,9)).is(Fittings.WIND_SAIL.block.get()),"wind sails");
+            if(q.plan==Quay.Plan.FARM || q.plan==Quay.Plan.HIGHLAND) {
+                for(int v=-12;v<=-11;v++) for(int y=4;y<=8;y++)
+                    h.assertTrue(w.isEmptyBlock(q.at(6,y,v)),"connected roofs");
+                h.assertTrue(w.getBlockState(q.at(8,3,-3)).is(Fittings.WOODEN_GEAR.block.get()),"wall gear");
+            }
+            if(q.plan==Quay.Plan.FARM) {
+                h.assertTrue(w.getBlockEntity(q.at(7,8,9)) instanceof MillHub,"mill axle");
+                for(int u=2;u<=12;u++) for(int y=3;y<=13;y++)
+                    if((u-7)*(u-7)+(y-8)*(y-8)<=30) h.assertTrue(w.isEmptyBlock(q.at(u,y,10)),"sail sweep");
+                h.assertTrue(MillHub.degrees(60,0)==90 && MillHub.degrees(240,0)==0,"rotation");
+                var hub=(MillHub)w.getBlockEntity(q.at(7,8,9));
+                h.assertTrue(hub.connected(),"broken drive");
+                for(int v=4;v<=6;v++) for(int y=1;y<=2;y++) h.assertTrue(w.isEmptyBlock(q.at(7,y,v)),"mill entrance");
+                w.removeBlock(q.at(7,3,7),false);
+                h.assertTrue(!hub.connected(),"drive should stop");
+                System.out.println("MILL_OK "+q.out);
+            }
             if(q.plan==Quay.Plan.HIGHLAND) h.assertTrue(w.getBlockState(q.at(6,1,7)).is(Fittings.MILL_WHEEL.block.get()),"wheel");
             if(q.plan==Quay.Plan.FARM) h.assertTrue(w.getBlockState(q.at(3,1,4)).is(Blocks.WATER)==q.improved,"well");
             if(q.plan==Quay.Plan.HIGHLAND) h.assertTrue(w.getBlockState(q.at(6,1,5)).is(Blocks.SPRUCE_SLAB)==q.improved

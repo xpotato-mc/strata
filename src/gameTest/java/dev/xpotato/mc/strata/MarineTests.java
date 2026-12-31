@@ -83,6 +83,24 @@ public final class MarineTests {
         w.setBlock(p.below(),Blocks.SAND.defaultBlockState(),2);
         h.assertTrue(Strand.deposit(w,p,p.getY(),true,2) && w.getBlockState(p).is(Strata.BURROW.get()),"burrow");
         h.assertTrue(!Strand.deposit(w,p,p.getY(),false,9),"preserve detail");
+        var silk=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SHOVEL);
+        silk.enchant(reg.registryOrThrow(Registries.ENCHANTMENT)
+                .getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH),1);
+        for(var habitat:java.util.List.of(Strata.BURROW.get(),Strata.HOLLOW.get(),Strata.NEST.get())) {
+            h.assertTrue(habitat.asItem()==net.minecraft.world.item.Items.AIR,"habitat item "+habitat);
+            for(var tool:java.util.List.of(net.minecraft.world.item.ItemStack.EMPTY,silk)) {
+                var loot=net.minecraft.world.level.block.Block.getDrops(habitat.defaultBlockState(),w,p,null,null,tool);
+                h.assertTrue(habitat==Strata.NEST.get()?loot.size()==1 && loot.getFirst().is(net.minecraft.world.item.Items.STICK)
+                        :loot.isEmpty(),"habitat drops "+habitat);
+            }
+        }
+        h.assertTrue(CrabBurrow.emerge(w,p,100,0)==null,"intact burrow");
+        w.setBlock(p,Blocks.AIR.defaultBlockState(),2);
+        h.assertTrue(CrabBurrow.emerge(w,p,0,0)==null && CrabBurrow.emerge(w,p,30,30)==null,"empty burrow");
+        var resident=CrabBurrow.emerge(w,p,30,29);
+        h.assertTrue(resident!=null && resident.kind==Wildlife.Species.FIDDLER_CRAB && resident.isAlive(),"live crab");
+        resident.discard();
+        System.out.println("BURROW_OK");
         w.setBlock(p,Blocks.AIR.defaultBlockState(),2);
         h.assertTrue(Strand.deposit(w,p,p.getY(),false,9) && w.getBlockState(p).is(Strata.DRIFTWOOD.get()),"driftwood");
         w.setBlock(p,Blocks.AIR.defaultBlockState(),2);

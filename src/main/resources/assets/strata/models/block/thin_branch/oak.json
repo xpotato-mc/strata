@@ -1,0 +1,7 @@
+{
+  "parent": "strata:block/thin_branch",
+  "textures": {
+    "bark": "minecraft:block/oak_log",
+    "particle": "minecraft:block/oak_log"
+  }
+}

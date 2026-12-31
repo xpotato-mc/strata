@@ -6,6 +6,9 @@ import net.minecraft.world.level.levelgen.RandomState;
 
 final class LandscapeSurvey {
     static void check(GameTestHelper h,Continents gen) {
+        CatchmentSurvey.bark(h);
+        ReefSurvey.check(h);
+        ChamberSurvey.check(h,gen);
         var sand=new Landform.Shape(Landform.Kind.BANK,63,63,Erosion.Form.BAR);
         var stone=net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
         var water=net.minecraft.world.level.block.Blocks.WATER.defaultBlockState();
@@ -50,6 +53,33 @@ final class LandscapeSurvey {
         h.assertTrue(triple<oldTriple/2 && joins>=2,"parallel channels");
         for(long seed:new long[]{42,0,-17,1331092576155797310L}) {
             var state=RandomState.create(gen.generatorSettings().value(),h.getLevel().registryAccess().registryOrThrow(Registries.NOISE).asLookup(),seed);
+            CatchmentSurvey.check(h,state,seed);
+            if(seed==42) {
+                var w=h.getLevel();
+                var reg=w.registryAccess();
+                var hamlet=reg.registryOrThrow(Registries.STRUCTURE).get(net.minecraft.resources.ResourceLocation.parse("strata:hamlet"));
+                var set=reg.registryOrThrow(Registries.STRUCTURE_SET);
+                var spread=(net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement)
+                        set.get(net.minecraft.resources.ResourceLocation.parse("strata:hamlets")).placement();
+                var villages=(net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement)
+                        set.get(net.minecraft.resources.ResourceLocation.parse("minecraft:villages")).placement();
+                int found=0;
+                for(int i=0;i<1024 && found<2;i++) {
+                    var pos=spread.getPotentialStructureChunk(seed,(i%32-16)*18,(i/32-16)*18);
+                    boolean near=false;
+                    for(int dx:new int[]{-5,5}) for(int dz:new int[]{-5,5}) {
+                        var v=villages.getPotentialStructureChunk(seed,pos.x+dx,pos.z+dz);
+                        if(Math.abs(v.x-pos.x)<=5 && Math.abs(v.z-pos.z)<=5) near=true;
+                    }
+                    if(near) continue;
+                    var start=hamlet.generate(reg,gen,gen.getBiomeSource(),state,w.getStructureManager(),seed,
+                            pos,0,w,b->hamlet.biomes().contains(b));
+                    if(start.isValid() && start.getPieces().getFirst() instanceof Quay q && q.plan==Quay.Plan.FARM) {
+                        System.out.println("FARM_SITE "+q.origin+" out="+q.out+" hub="+q.at(7,8,9));
+                        found++;
+                    }
+                }
+            }
             if(seed==1331092576155797310L) {
                 SeabedSurvey.check(h,gen,state);
                 int gaps=0;

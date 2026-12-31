@@ -44,6 +44,7 @@ final class RiverNavigation {
     static boolean strand() { return STRAND.get(); }
     private static final ModConfigSpec.BooleanValue REEFS=CONFIG.comment("Add small coral gardens to shallow warm ocean floors.").define("generateReefs",true);
     private static final ModConfigSpec.BooleanValue SEA_LIFE=CONFIG.comment("Allow natural spawning of Strata marine animals.").define("spawnMarineLife",true);
+    static final ModConfigSpec.IntValue BURROW_CHANCE=CONFIG.comment("Percent chance of a fiddler crab when a player digs out a burrow.").defineInRange("burrowCrabChance",30,0,100);
     private static final ModConfigSpec.BooleanValue WATER_EDGES=CONFIG.comment("Decorate banks and extend spring runs in the Continents preset.").define("generateWaterEdges",true);
     static boolean waterEdges() { return WATER_EDGES.get(); }
     private static final ModConfigSpec.BooleanValue GROUNDWATER=CONFIG.comment("Allow waterfall caves and deeper karst springs from layout 18. Also fill layout 19 caves with water. Volcanic pools require generateHotSprings.").define("generateGroundwater",true);
@@ -85,7 +86,7 @@ final class RiverNavigation {
     private static final ModConfigSpec.BooleanValue OUTCROPS=CONFIG.define("generateOutcrops",true);
     private static final ModConfigSpec.BooleanValue TIMBERS=CONFIG.comment(
             "Mark an ore-bearing support beam in vanilla mineshafts in new Continents chunks. Match this setting when comparing worlds by seed.").define("markMineTimbers",true);
-    static final ModConfigSpec.BooleanValue LOCAL_WOOD=CONFIG.comment("Use local timber in vanilla village houses. Match this setting for seed comparisons.").define("regionalVillageWood",true);
+    static final ModConfigSpec.BooleanValue LOCAL_WOOD=CONFIG.comment("Use local timber in vanilla houses, farms, stalls and lamps. Match this setting for seed comparisons.").define("regionalVillageWood",true);
     static final ModConfigSpec.BooleanValue PROSPECTS=CONFIG.comment("Cut short drifts through natural stone to exposed ore faces. Match this setting for seed comparisons.").define("generateProspectDrifts",true);
     static final ModConfigSpec.BooleanValue WORKINGS=CONFIG.comment("Add mining camps and abandoned trial workings in new layout 25 chunks. Match this setting for seed comparisons.").define("generateMineWorkings",true);
     static final ModConfigSpec.BooleanValue RUINS=CONFIG.comment("Place old stone chambers in karst and crystal cave walls. Match this setting for seed comparisons.").define("generateCaveRuins",true);

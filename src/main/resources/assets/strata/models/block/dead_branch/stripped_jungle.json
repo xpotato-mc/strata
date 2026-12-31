@@ -1,0 +1,7 @@
+{
+  "parent": "strata:block/dead_branch",
+  "textures": {
+    "bark": "minecraft:block/stripped_jungle_log",
+    "particle": "minecraft:block/stripped_jungle_log"
+  }
+}

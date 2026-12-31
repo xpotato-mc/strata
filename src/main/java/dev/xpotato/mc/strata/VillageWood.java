@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
-import net.minecraft.world.level.levelgen.structure.pools.LegacySinglePoolElement;
+
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import static dev.xpotato.mc.strata.RegionalTrees.Tree;
 
@@ -23,6 +23,8 @@ final class VillageWood {
         Blocks.OAK_FENCE_GATE,Blocks.SPRUCE_FENCE_GATE,Blocks.ACACIA_FENCE_GATE,
         Blocks.OAK_DOOR,Blocks.SPRUCE_DOOR,Blocks.ACACIA_DOOR,
         Blocks.OAK_TRAPDOOR,Blocks.SPRUCE_TRAPDOOR,Blocks.ACACIA_TRAPDOOR,
+        Blocks.OAK_WOOD,Blocks.SPRUCE_WOOD,Blocks.ACACIA_WOOD,
+        Blocks.STRIPPED_OAK_WOOD,Blocks.STRIPPED_SPRUCE_WOOD,Blocks.STRIPPED_ACACIA_WOOD,
         Blocks.STRIPPED_OAK_LOG,Blocks.STRIPPED_SPRUCE_LOG,Blocks.STRIPPED_ACACIA_LOG,Blocks.COBBLESTONE};
     static Joinery.Shape shape(Block b) {
         if(b instanceof StairBlock) return Joinery.Shape.STAIRS;
@@ -31,6 +33,9 @@ final class VillageWood {
         if(b instanceof FenceGateBlock) return Joinery.Shape.FENCE_GATE;
         if(b instanceof DoorBlock) return Joinery.Shape.DOOR;
         if(b instanceof TrapDoorBlock) return Joinery.Shape.TRAPDOOR;
+        if(b==Blocks.OAK_WOOD || b==Blocks.SPRUCE_WOOD || b==Blocks.ACACIA_WOOD) return Joinery.Shape.WOOD;
+        if(b==Blocks.STRIPPED_OAK_WOOD || b==Blocks.STRIPPED_SPRUCE_WOOD || b==Blocks.STRIPPED_ACACIA_WOOD)
+            return Joinery.Shape.STRIPPED_WOOD;
         return Joinery.Shape.STRIPPED;
     }
     static Tree species(Holder<Biome> biome) {
@@ -39,19 +44,43 @@ final class VillageWood {
         if(biome.is(Biomes.TAIGA) || biome.is(Biomes.SNOWY_TAIGA)) return Tree.LARCH;
         if(biome.is(Biomes.SAVANNA) || biome.is(Biomes.SAVANNA_PLATEAU)) return Tree.UMBRELLA_THORN;
         if(biome.is(Biomes.MEADOW)) return Tree.RED_PINE;
-        if(biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS)) return Tree.SUGI;
+
         return null;
+    }
+    // The centre is identical for all decorating chunks. Sample potential stands,
+    // never the current (order dependent) inventory of logs around the village.
+    static Tree timber(long seed,net.minecraft.core.BlockPos center,int sea,
+                       java.util.function.BiFunction<Integer,Integer,Holder<Biome>> biomes) {
+        double[] share=new double[Tree.values().length];
+        Tree best=null;
+        double most=0;
+        int height=Math.max(0,center.getY()-sea);
+        for(int a=-2;a<=2;a++) for(int b=-2;b<=2;b++) {
+            int x=center.getX()+a*40,z=center.getZ()+b*40;
+            var biome=biomes.apply(x,z);
+            var t=RegionalTrees.choose(biome,height,false,ForestFloor.standRoll(seed,x,z,8));
+            if(t==null) continue;
+            double value=share[t.ordinal()]+=ForestFloor.density(seed,x,z)*Ecotones.canopyChance(biome,height)/(1+.25*(a*a+b*b));
+            if(value>most) { most=value; best=t; }
+        }
+        return best!=null?best:species(biomes.apply(center.getX(),center.getZ()));
+    }
+    static boolean civic(ResourceLocation id) {
+        return id!=null && id.getNamespace().equals("minecraft") &&
+                id.getPath().matches("village/(plains|taiga|snowy|savanna|desert)/(town_centers/[^/]+|[^/]*lamp[^/]*|[^/]*stall[^/]*)");
     }
     static boolean house(ResourceLocation id) {
         if(id==null || !id.getNamespace().equals("minecraft")) return false;
         return id.getPath().matches("village/(plains|taiga|snowy|savanna)/houses/[^/]+");
     }
     static ResourceLocation template(StructurePieceSerializationContext ctx,PoolElementStructurePiece piece) {
-        if(piece.getElement().getClass()!=LegacySinglePoolElement.class) return null;
+        if(!(piece.getElement() instanceof net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement)) return null;
         var tag=piece.createTag(ctx).getCompound("pool_element");
         return ResourceLocation.tryParse(tag.getString("location"));
     }
-    static void decorate(WorldGenLevel w,ChunkAccess chunk,StructureManager manager,boolean extended) {
+    static void decorate(WorldGenLevel w,ChunkAccess chunk,StructureManager manager,boolean extended,boolean support) {
+        boolean regional=RiverNavigation.LOCAL_WOOD.get();
+        if(!regional && !support) return;
         var registry=w.registryAccess().registryOrThrow(Registries.STRUCTURE);
         var pos=chunk.getPos();
         for(var structure:chunk.getAllReferences().keySet()) {
@@ -61,17 +90,32 @@ final class VillageWood {
             for(var start:manager.startsForStructure(pos,s->s==structure)) {
                 var center=start.getPieces().getFirst().getBoundingBox().getCenter();
                 var src=w.getLevel().getChunkSource();
-                var wood=species(src.getGenerator().getBiomeSource().getNoiseBiome(center.getX()>>2,
-                        center.getY()>>2,center.getZ()>>2,src.randomState().sampler()));
-                if(wood==null) continue;
+                var wood=regional?timber(w.getSeed(),center,src.getGenerator().getSeaLevel(),
+                        (x,z)->src.getGenerator().getBiomeSource().getNoiseBiome(x>>2,center.getY()>>2,z>>2,
+                                src.randomState().sampler())):null;
+                if((wood==null || !regional) && !support) continue;
                 for(var part:start.getPieces()) {
                     if(!(part instanceof PoolElementStructurePiece piece) || !piece.getBoundingBox().intersects(
                             pos.getMinBlockX(),pos.getMinBlockZ(),pos.getMaxBlockX(),pos.getMaxBlockZ())) continue;
                     var id=template(ctx,piece);
-                    if(!house(id)) continue;
+                    boolean house=house(id);
+                    if(!house && !civic(id) && !(support && id!=null && id.getNamespace().equals("minecraft")
+                            && id.getPath().startsWith("village/desert/houses/"))) continue;
                     var model=w.getLevel().getStructureManager().get(id).orElse(null);
                     if(model==null) continue;
                     var settings=new StructurePlaceSettings().setRotation(piece.getRotation()).setBoundingBox(piece.getBoundingBox());
+                    if(support && !civic(id)) {
+                        boolean farm=id.getPath().contains("farm");
+                        for(var material:BASES) for(var info:model.filterBlocks(piece.getPosition(),settings,material)) {
+                            var p=info.pos();
+                            if((p.getX()>>4)!=pos.x || (p.getZ()>>4)!=pos.z
+                                    || p.getY()>piece.getBoundingBox().minY()+2) continue;
+                            var placed=w.getBlockState(p);
+                            if(placed.is(material) || material==Blocks.JIGSAW && placed.is(net.minecraft.tags.BlockTags.LOGS))
+                                found(w,p,farm);
+                        }
+                    }
+                    if(wood==null || !regional) continue;
                     var palette=RegionalTrees.WOODS.get(wood);
                     // A jigsaw connector becomes a real floor tile during placement.
                     for(var info:model.filterBlocks(piece.getPosition(),settings,Blocks.JIGSAW)) {
@@ -83,7 +127,7 @@ final class VillageWood {
                         var parts=Joinery.sets.get(wood.id);
                         var stone=center.getY()>=100?Blocks.POLISHED_GRANITE:wood==Tree.LARCH?Blocks.POLISHED_ANDESITE:Blocks.COBBLESTONE;
                         for(Block original:DETAILS) {
-                            if(original==Blocks.COBBLESTONE && stone==original) continue;
+                            if(original==Blocks.COBBLESTONE && (!house || stone==original)) continue;
                             for(var info:model.filterBlocks(piece.getPosition(),settings,original)) {
                                 var p=info.pos();
                                 if((p.getX()>>4)!=pos.x || (p.getZ()>>4)!=pos.z) continue;
@@ -112,15 +156,36 @@ final class VillageWood {
             }
         }
     }
+    private static final Block[] BASES={Blocks.OAK_LOG,Blocks.SPRUCE_LOG,Blocks.ACACIA_LOG,Blocks.JIGSAW,
+            Blocks.OAK_PLANKS,Blocks.SPRUCE_PLANKS,Blocks.ACACIA_PLANKS,Blocks.COBBLESTONE,Blocks.MOSSY_COBBLESTONE,
+            Blocks.FARMLAND,Blocks.DIRT,Blocks.GRASS_BLOCK,Blocks.SANDSTONE,Blocks.CUT_SANDSTONE,Blocks.STRIPPED_SPRUCE_WOOD};
+    // Validate a short gap completely before filling it. No work under streets, bridges or deep caverns.
+    static void found(WorldGenLevel w,net.minecraft.core.BlockPos p,boolean farm) {
+        int depth=1;
+        for(;depth<=7;depth++) {
+            var q=p.below(depth);
+            if(w.isOutsideBuildHeight(q)) return;
+            var s=w.getBlockState(q);
+            if(s.is(Blocks.DIRT_PATH) || s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.FARMLAND)) {
+                if(!s.is(Blocks.FARMLAND)) w.setBlock(q,Blocks.DIRT.defaultBlockState(),2);
+                break;
+            }
+            if(s.isFaceSturdy(w,q,net.minecraft.core.Direction.UP) && !s.is(net.minecraft.tags.BlockTags.LEAVES)) break;
+            if(!s.isAir() && !s.is(Blocks.SHORT_GRASS) && !s.is(Blocks.TALL_GRASS) && !s.is(Blocks.SNOW)) return;
+        }
+        if(depth>7) return;
+        for(int i=depth-1;i>0;i--) w.setBlock(p.below(i),(farm?Blocks.DIRT:Blocks.COBBLESTONE).defaultBlockState(),2);
+    }
     static void connector(WorldGenLevel w,net.minecraft.core.BlockPos p,net.minecraft.nbt.CompoundTag tag,
                           RegionalTrees.Wood palette,Tree wood) {
         if(tag==null) return;
         var name=tag.getString("final_state").split("\\[",2)[0];
         var old=w.getBlockState(p);
         if(!net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(old.getBlock()).toString().equals(name)) return;
-        if(old.is(Blocks.OAK_PLANKS) || old.is(Blocks.SPRUCE_PLANKS) || old.is(Blocks.ACACIA_PLANKS))
+        if(old.is(Blocks.OAK_LOG) || old.is(Blocks.SPRUCE_LOG) || old.is(Blocks.ACACIA_LOG)
+                || old.is(Blocks.OAK_PLANKS) || old.is(Blocks.SPRUCE_PLANKS) || old.is(Blocks.ACACIA_PLANKS))
             replace(w,p,old.getBlock(),palette);
-        else if(wood!=null) for(var b:DETAILS) if(old.is(b) && (b instanceof StairBlock || b instanceof FenceBlock || b instanceof SlabBlock)) {
+        else if(wood!=null) for(var b:DETAILS) if(old.is(b) && (b instanceof StairBlock || b instanceof FenceBlock || b instanceof SlabBlock || b instanceof RotatedPillarBlock)) {
             w.setBlock(p,Joinery.sets.get(wood.id).get(shape(b)).get().withPropertiesOf(old),18);
             break;
         }

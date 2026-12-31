@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "strata:twig_nest"
+          "name": "minecraft:stick"
         }
       ],
       "conditions": [

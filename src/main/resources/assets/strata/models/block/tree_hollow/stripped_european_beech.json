@@ -1,0 +1,7 @@
+{
+  "parent": "strata:block/tree_hollow",
+  "textures": {
+    "bark": "strata:block/stripped_european_beech_log",
+    "particle": "strata:block/stripped_european_beech_log"
+  }
+}

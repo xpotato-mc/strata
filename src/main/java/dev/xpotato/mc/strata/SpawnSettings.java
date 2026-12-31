@@ -133,6 +133,10 @@ public final class SpawnSettings {
         var p=species.get(id);
         return new SpawnerData(type,p.weight,p.min,p.max);
     }
+    static boolean allowsBurrowCrab() {
+        var p=species.get("fiddler_crab");
+        return configuredCap(REGIONAL.getName())!=0 && (p==null || !spec.isLoaded() || p.selection.getAsInt()!=0);
+    }
     static int max(String id) {
         return cluster(id,species.get(id).max);
     }

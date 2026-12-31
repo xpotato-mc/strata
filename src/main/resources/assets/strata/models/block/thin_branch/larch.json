@@ -1,0 +1,7 @@
+{
+  "parent": "strata:block/thin_branch",
+  "textures": {
+    "bark": "strata:block/larch_log",
+    "particle": "strata:block/larch_log"
+  }
+}

@@ -238,7 +238,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         if(layout<9 || chunk.getAllReferences().isEmpty()) return;
         boolean drifts=layout>=10 && RiverNavigation.PROSPECTS.get();
         if(drifts || RiverNavigation.mineTimbers()) MineTimbers.decorate(w,chunk,structures,drifts,layout>=13,layout>=25);
-        if(layout>=10 && RiverNavigation.LOCAL_WOOD.get()) VillageWood.decorate(w,chunk,structures,layout>=11);
+        if(layout>=10) VillageWood.decorate(w,chunk,structures,layout>=11,layout>=36);
     }
 
     @Override public void buildSurface(ChunkAccess chunk,WorldGenerationContext context,RandomState state,

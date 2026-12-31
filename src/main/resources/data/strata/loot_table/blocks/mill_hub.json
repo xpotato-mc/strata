@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "strata:tree_hollow"
+          "name": "strata:wind_sail"
         }
       ],
       "conditions": [

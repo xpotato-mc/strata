@@ -38,6 +38,15 @@ jobs:
           set -o pipefail
           ./gradlew --no-daemon build atlasJar runGameTestServer | tee tests.log
           grep -F STRATA_TREE_OK tests.log
+          grep -F BURROW_OK tests.log
+          grep -F BARK_OK tests.log
+          grep -F MILL_OK tests.log
+          grep -F FARM_FRAME_OK tests.log
+          grep -F REEF_RESULT tests.log
+          grep -F VILLAGE_TIMBER_OK tests.log
+          grep -F VILLAGE_WATER_OK tests.log
+          test "$(grep -c "CHAMBER_FIT seed=" tests.log)" -eq 3
+          grep -F CATCHMENT_OK tests.log
           grep -F STRATA_WOODS_OK tests.log
           grep -F STRATA_STANDS_OK tests.log
           grep -F STRATA_EDGES_OK tests.log

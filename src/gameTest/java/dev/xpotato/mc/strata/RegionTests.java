@@ -14,6 +14,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class RegionTests {
     @GameTest(templateNamespace="strata",template="channel")
     public static void regions(GameTestHelper h) {
+
         var w=h.getLevel();
         var p=new ChunkPos(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(w.getMaxBuildHeight()-75).west(4);
         var volume=BlockPos.betweenClosed(p.offset(-3,-6,-5),p.offset(10,6,5));
@@ -42,6 +43,24 @@ public final class RegionTests {
             var stairs=Blocks.OAK_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING,Direction.WEST);
             var replacement=Joinery.sets.get("sugi").get(Joinery.Shape.STAIRS).get().withPropertiesOf(stairs);
             h.assertTrue(replacement.getValue(net.minecraft.world.level.block.StairBlock.FACING)==Direction.WEST,"stair direction");
+            var plains=w.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                    .getHolderOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS);
+            var seen=new java.util.HashSet<RegionalTrees.Tree>();
+            for(int i=-8;i<8;i++) {
+                var site=new BlockPos(i*384,74,128);
+                var tree=VillageWood.timber(42,site,63,(x,z)->plains);
+                h.assertTrue(tree!=null && tree==VillageWood.timber(42,site,63,(x,z)->plains),"stand selection");
+                seen.add(tree);
+            }
+            h.assertTrue(seen.size()>=3,"uniform plains wood");
+            for(String key:new String[]{"plains_lamp_1","town_centers/plains_meeting_point_2"}) {
+                var id=net.minecraft.resources.ResourceLocation.parse("minecraft:village/plains/"+key);
+                var template=w.getStructureManager().get(id).orElseThrow();
+                var settings=new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings();
+                h.assertTrue(VillageWood.civic(id) && !template.filterBlocks(p,settings,Blocks.OAK_FENCE).isEmpty(),"civic "+id);
+            }
+            h.assertTrue(VillageWood.shape(Blocks.STRIPPED_OAK_WOOD)==Joinery.Shape.STRIPPED_WOOD,"lamp cap");
+            System.out.println("VILLAGE_TIMBER_OK distinct="+seen.size());
             var local=RegionalTrees.WOODS.get(RegionalTrees.Tree.SUGI);
             var house=w.getStructureManager().get(net.minecraft.resources.ResourceLocation.parse(
                     "minecraft:village/plains/houses/plains_small_house_1")).orElseThrow();
@@ -55,6 +74,28 @@ public final class RegionTests {
             }
             h.assertTrue(tiles>0,"missing floor fixture");
             var axis=net.minecraft.world.level.block.RotatedPillarBlock.AXIS;
+            w.setBlock(p,Blocks.OAK_LOG.defaultBlockState().setValue(axis,Direction.Axis.X),2);
+            int frames=0;
+            for(String size:new String[]{"small","large"}) {
+                var farm=w.getStructureManager().get(net.minecraft.resources.ResourceLocation.parse(
+                        "minecraft:village/plains/houses/plains_"+size+"_farm_1")).orElseThrow();
+                for(var part:farm.filterBlocks(p,new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(),Blocks.JIGSAW)) {
+                    w.setBlock(p,Blocks.OAK_LOG.defaultBlockState().setValue(axis,Direction.Axis.X),2);
+                    VillageWood.connector(w,p,part.nbt(),local,RegionalTrees.Tree.SUGI);
+                    h.assertTrue(w.getBlockState(p).is(local.log().get()) && w.getBlockState(p).getValue(axis)==Direction.Axis.X,"farm frame");
+                    frames++;
+                }
+            }
+            h.assertTrue(frames>=2,"farm fixture");
+            w.setBlock(p.below(4),Blocks.DIRT_PATH.defaultBlockState(),2);
+            VillageWood.found(w,p,true);
+            for(int i=1;i<=4;i++) {
+                h.assertTrue(w.getBlockState(p.below(i)).is(Blocks.DIRT),"unsupported field");
+                w.removeBlock(p.below(i),false);
+            }
+            VillageWood.found(w,p,false);
+            h.assertTrue(w.isEmptyBlock(p.below()),"deep pier");
+            System.out.println("FARM_FRAME_OK frames="+frames);
             w.setBlock(p,Blocks.OAK_LOG.defaultBlockState().setValue(axis,Direction.Axis.X),2);
             var peeled=Joinery.strip(local.log().get().defaultBlockState().setValue(axis,Direction.Axis.Z));
             h.assertTrue(peeled.is(Joinery.sets.get("sugi").get(Joinery.Shape.STRIPPED).get()) && peeled.getValue(axis)==Direction.Axis.Z,"strip");

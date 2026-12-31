@@ -1,20 +1,1940 @@
 {
-  "variants": {
-    "facing=north": {
-      "model": "strata:block/dead_branch",
-      "y": 0
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "bark": "oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/oak",
+        "y": 0
+      }
     },
-    "facing=east": {
-      "model": "strata:block/dead_branch",
-      "y": 90
+    {
+      "when": {
+        "facing": "east",
+        "bark": "oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/oak",
+        "y": 90
+      }
     },
-    "facing=south": {
-      "model": "strata:block/dead_branch",
-      "y": 180
+    {
+      "when": {
+        "facing": "south",
+        "bark": "oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/oak",
+        "y": 180
+      }
     },
-    "facing=west": {
-      "model": "strata:block/dead_branch",
-      "y": 270
+    {
+      "when": {
+        "facing": "west",
+        "bark": "oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/oak",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_oak",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_oak",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_oak",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_oak",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "dark_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/dark_oak",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "dark_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/dark_oak",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "dark_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/dark_oak",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "dark_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/dark_oak",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "dark_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_dark_oak",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "dark_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_dark_oak",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "dark_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_dark_oak",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "dark_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_dark_oak",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "spruce",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/spruce",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "spruce",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/spruce",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "spruce",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/spruce",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "spruce",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/spruce",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "spruce",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_spruce",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "spruce",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_spruce",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "spruce",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_spruce",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "spruce",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_spruce",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "birch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/birch",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "birch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/birch",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "birch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/birch",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "birch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/birch",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "birch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_birch",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "birch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_birch",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "birch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_birch",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "birch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_birch",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "jungle",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/jungle",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "jungle",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/jungle",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "jungle",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/jungle",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "jungle",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/jungle",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "jungle",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_jungle",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "jungle",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_jungle",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "jungle",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_jungle",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "jungle",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_jungle",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "acacia",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/acacia",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "acacia",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/acacia",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "acacia",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/acacia",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "acacia",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/acacia",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "acacia",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_acacia",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "acacia",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_acacia",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "acacia",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_acacia",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "acacia",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_acacia",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "mangrove",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/mangrove",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "mangrove",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/mangrove",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "mangrove",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/mangrove",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "mangrove",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/mangrove",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "mangrove",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_mangrove",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "mangrove",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_mangrove",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "mangrove",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_mangrove",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "mangrove",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_mangrove",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "cherry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/cherry",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "cherry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/cherry",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "cherry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/cherry",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "cherry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/cherry",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "cherry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_cherry",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "cherry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_cherry",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "cherry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_cherry",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "cherry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_cherry",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "ubame_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/ubame_oak",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "ubame_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/ubame_oak",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "ubame_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/ubame_oak",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "ubame_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/ubame_oak",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "ubame_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_ubame_oak",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "ubame_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_ubame_oak",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "ubame_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_ubame_oak",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "ubame_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_ubame_oak",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "sugi",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/sugi",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "sugi",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/sugi",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "sugi",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/sugi",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "sugi",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/sugi",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "sugi",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_sugi",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "sugi",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_sugi",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "sugi",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_sugi",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "sugi",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_sugi",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "red_pine",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/red_pine",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "red_pine",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/red_pine",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "red_pine",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/red_pine",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "red_pine",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/red_pine",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "red_pine",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_red_pine",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "red_pine",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_red_pine",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "red_pine",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_red_pine",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "red_pine",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_red_pine",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "kaya",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/kaya",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "kaya",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/kaya",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "kaya",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/kaya",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "kaya",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/kaya",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "kaya",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_kaya",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "kaya",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_kaya",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "kaya",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_kaya",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "kaya",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_kaya",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "ginkgo",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/ginkgo",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "ginkgo",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/ginkgo",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "ginkgo",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/ginkgo",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "ginkgo",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/ginkgo",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "ginkgo",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_ginkgo",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "ginkgo",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_ginkgo",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "ginkgo",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_ginkgo",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "ginkgo",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_ginkgo",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "mulberry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/mulberry",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "mulberry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/mulberry",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "mulberry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/mulberry",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "mulberry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/mulberry",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "mulberry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_mulberry",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "mulberry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_mulberry",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "mulberry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_mulberry",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "mulberry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_mulberry",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "european_beech",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/european_beech",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "european_beech",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/european_beech",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "european_beech",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/european_beech",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "european_beech",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/european_beech",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "european_beech",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_european_beech",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "european_beech",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_european_beech",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "european_beech",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_european_beech",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "european_beech",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_european_beech",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "larch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/larch",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "larch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/larch",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "larch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/larch",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "larch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/larch",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "larch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_larch",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "larch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_larch",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "larch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_larch",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "larch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_larch",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "eucalyptus",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/eucalyptus",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "eucalyptus",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/eucalyptus",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "eucalyptus",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/eucalyptus",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "eucalyptus",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/eucalyptus",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "eucalyptus",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_eucalyptus",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "eucalyptus",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_eucalyptus",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "eucalyptus",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_eucalyptus",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "eucalyptus",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_eucalyptus",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "kapok",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/kapok",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "kapok",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/kapok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "kapok",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/kapok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "kapok",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/kapok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "kapok",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_kapok",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "kapok",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_kapok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "kapok",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_kapok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "kapok",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_kapok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "umbrella_thorn",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/umbrella_thorn",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "umbrella_thorn",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/umbrella_thorn",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "umbrella_thorn",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/umbrella_thorn",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "umbrella_thorn",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/umbrella_thorn",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "umbrella_thorn",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_umbrella_thorn",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "umbrella_thorn",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_umbrella_thorn",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "umbrella_thorn",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_umbrella_thorn",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "umbrella_thorn",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_umbrella_thorn",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "japanese_maple",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/japanese_maple",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "japanese_maple",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/japanese_maple",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "japanese_maple",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/japanese_maple",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "japanese_maple",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/japanese_maple",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "japanese_maple",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_japanese_maple",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "japanese_maple",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_japanese_maple",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "japanese_maple",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_japanese_maple",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "japanese_maple",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_japanese_maple",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "silver_fir",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/silver_fir",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "silver_fir",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/silver_fir",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "silver_fir",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/silver_fir",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "silver_fir",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/silver_fir",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "silver_fir",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_silver_fir",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "silver_fir",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_silver_fir",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "silver_fir",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_silver_fir",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "silver_fir",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_silver_fir",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "alder",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/alder",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "alder",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/alder",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "alder",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/alder",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "alder",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/alder",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "alder",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_alder",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "alder",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_alder",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "alder",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_alder",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "alder",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/dead_branch/stripped_alder",
+        "y": 270
+      }
     }
-  }
+  ]
 }

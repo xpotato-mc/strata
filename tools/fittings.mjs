@@ -2,6 +2,10 @@ import {rocks} from "./geology.mjs";
 export function fittings({json,a,d,names,stone}) {
  const wood="minecraft:block/spruce_planks", oak="minecraft:block/oak_planks";
  const parts=[];
+ json(a+"blockstates/mill_hub",{variants:{"":{model:"minecraft:block/spruce_planks"}}});
+ json(d+"loot_table/blocks/mill_hub",{type:"minecraft:block",pools:[{rolls:1,entries:[{type:"minecraft:item",name:"strata:wind_sail"}],conditions:[{condition:"minecraft:survives_explosion"}]}]});
+ names.ja_jp["block.strata.mill_hub"]="風車の回転軸";
+ names.en_us["block.strata.mill_hub"]="Windmill Axle";
  function bar(x,y,z,w,h,l,tex=wood) {
    const faces=Object.fromEntries(["up","down","west","east","north","south"].map(k=>[k,{texture:"#"+tex.split("/")[1]}]));
    parts.push({from:[x,y,z],to:[x+w,y+h,z+l],faces});

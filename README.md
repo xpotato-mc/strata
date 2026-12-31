@@ -2,9 +2,11 @@
 
 Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を入れずに動く森林・地形拡張の開発版。
 
-**[地形試遊版 0.63.0-alpha.4 をダウンロード](https://github.com/xpotato-mc/strata/releases/download/v0.63.0-alpha.4/Strata-Terrain-Trial-1.21.1-0.63.0-alpha.4.zip)**
+**[地形試遊版 0.63.0-alpha.5 をダウンロード](https://github.com/xpotato-mc/strata/releases/download/v0.63.0-alpha.5/Strata-Terrain-Trial-1.21.1-0.63.0-alpha.5.zip)**
 
-新しい NeoForge 環境のゲームディレクトリに ZIP 内の mods と saves を展開し、「Strata | Field 36 (alpha 4)」を開く。T で川岸・杉の村・海柱跡・旧神殿地点・海底神殿・岩山・キノコ島を選択できる。丘陵を含む 5 地点は「Strata | Terrain Trial 42 (alpha 4)」に収録。[導入と操作方法](tools/trial/README.md)
+新しい NeoForge 環境のゲームディレクトリに ZIP 内の mods と saves を展開し、「Strata | Field 36 (alpha 5)」を開く。T で川岸・地域材の村・海柱跡・旧神殿地点・海底神殿・岩山・キノコ島を選択できる。風車村と丘陵を含む 6 地点は「Strata | Terrain Trial 42 (alpha 5)」に収録。「Strata | Reef (alpha 5)」では岩礁の斜面と、試練の間による海底の盛り上がりが残る比較用地点を確認できる。[導入と操作方法](tools/trial/README.md)
+
+[深海と試練の間の高さ調査](tools/chamber-clearance.md)
 
 [世界生成の開発計画と完成条件](tools/world-foundations.md)
 [森林と水辺の生き物8種と自然出現の設定](tools/regions-030.md)
@@ -41,6 +43,7 @@ Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を�
 
 新規ワールドの作成画面でワールドタイプ「Strata 大陸と深海」(`strata:continents`) を選ぶ。開発版では生成規則が変わる可能性がある。試験用ワールドを使い、更新前にバックアップを取る。このワールドを開くには Strata が必要。
 
+- 0.63.0-alpha.5（生成規則 36）では、農村の風車を小屋に組み込み、羽根と石臼を連動させた。新しい集落では玄関を通りへ向け、軒先を分離。バニラ村の材を近隣の林分から選び、広場や街灯にも適用。海面近くの岩礁の裾、畑の接続原木、住宅や畑の浅い地盤の隙間、池の水位補間を修正。22樹種の枝と樹洞は幹の樹皮を参照する。カニの巣穴を掘ると既定で30%の確率でシオマネキが出る。樹洞、巣穴、小枝の巣の旧アイテムは消える可能性があるため、新規ワールドを推奨。管理者用の `/strata watershed` で周辺約8 km四方の代表流域を推計できる。実際の川筋は従来通り。
 - 0.63.0-alpha.4（生成規則 36）では、大陸の気候と侵食度を使って山脈・丘陵・低地の起伏を決め、その上に河道と中州を形成する。海底神殿は海底を測って配置し、沈没船・海底遺跡は各部の隅まで水深を調べる。
 - 0.63.0-alpha.3（生成規則 35）では、川の両側に並んでいた支流が本流から離れたり合流したりするように変更。山の上部と地面の間に大きな隙間ができにくくなるようにし、平地と尾根の間に丘を増やした。水辺や岩山に残る浮遊岩を検査し、支えのない自然地形を最大 64 ブロックまで取り除く。建築済みチャンクは変更しない。
 - 0.63.0-alpha.2（生成規則 34）では、低地の河川、村の外周、深海の地盤と海底神殿の土台を調整。砂利の規則的な配置を解消し、自然木の横枝を短くした。平原の家では建物の接続部に残るオーク板材も地域の木に合わせる。[再現地点と検査方法](tools/terrain-integrity.md)

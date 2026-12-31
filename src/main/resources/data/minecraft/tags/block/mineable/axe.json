@@ -325,6 +325,7 @@
     "strata:thin_branch",
     "strata:dead_branch",
     "strata:tree_hollow",
+    "strata:mill_hub",
     "strata:net_rack",
     "strata:wooden_gear",
     "strata:mill_wheel",

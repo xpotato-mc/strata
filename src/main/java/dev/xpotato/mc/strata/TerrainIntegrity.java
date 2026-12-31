@@ -74,6 +74,17 @@ final class TerrainIntegrity {
         if(distance<=1) return safe;
         double f=ramp(1,12,distance);
         int bed=(int)Math.round(safe.floor()+(s.floor()-safe.floor())*f);
+        // Interpolate the bank, never a series of perched lake surfaces against the road.
+        if(s.kind()==Kind.LAKE && s.wet() && safe.kind()==Kind.BASE) {
+            if(ground<s.water()) {
+                double rim=ramp(1,6,distance);
+                int crest=Math.max(ground,s.water());
+                bed=distance<=6?(int)Math.round(ground+(crest-ground)*rim)
+                        :(int)Math.round(crest+(s.floor()-crest)*ramp(6,12,distance));
+                if(distance<=6) return new Shape(Kind.BANK,bed,bed);
+            }
+            return bed>=s.water()?new Shape(Kind.BANK,bed,bed):new Shape(Kind.LAKE,bed,s.water(),s.form());
+        }
         int start=safe.kind()==Kind.BASE?Math.max(ground,sea):safe.water();
         int water=Math.max(bed,(int)Math.round(start+(s.water()-start)*f));
         if(!s.wet() && start<=safe.floor()) water=bed;

@@ -1,0 +1,7 @@
+{
+  "parent": "strata:block/thin_branch",
+  "textures": {
+    "bark": "minecraft:block/stripped_mangrove_log",
+    "particle": "minecraft:block/stripped_mangrove_log"
+  }
+}

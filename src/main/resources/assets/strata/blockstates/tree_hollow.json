@@ -2,128 +2,2028 @@
   "multipart": [
     {
       "when": {
-        "facing": "north"
-      },
-      "apply": {
-        "model": "strata:block/tree_hollow",
-        "y": 0
-      }
-    },
-    {
-      "when": {
         "facing": "north",
-        "brood": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|20|21|22"
+        "bark": "oak",
+        "peeled": "false"
       },
       "apply": {
-        "model": "strata:block/tree_hollow_0",
+        "model": "strata:block/tree_hollow/oak",
         "y": 0
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "brood": "2|3|4|8|9|10|14|15|16"
-      },
-      "apply": {
-        "model": "strata:block/tree_hollow_1",
-        "y": 0
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "brood": "5|6|11|12|17|18|20|21|22"
-      },
-      "apply": {
-        "model": "strata:block/tree_hollow_2",
-        "y": 0
-      }
-    },
-    {
-      "when": {
-        "facing": "east"
-      },
-      "apply": {
-        "model": "strata:block/tree_hollow",
-        "y": 90
       }
     },
     {
       "when": {
         "facing": "east",
-        "brood": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|20|21|22"
+        "bark": "oak",
+        "peeled": "false"
       },
       "apply": {
-        "model": "strata:block/tree_hollow_0",
+        "model": "strata:block/tree_hollow/oak",
         "y": 90
       }
     },
     {
       "when": {
-        "facing": "east",
-        "brood": "2|3|4|8|9|10|14|15|16"
-      },
-      "apply": {
-        "model": "strata:block/tree_hollow_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "brood": "5|6|11|12|17|18|20|21|22"
-      },
-      "apply": {
-        "model": "strata:block/tree_hollow_2",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south"
-      },
-      "apply": {
-        "model": "strata:block/tree_hollow",
-        "y": 180
-      }
-    },
-    {
-      "when": {
         "facing": "south",
-        "brood": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|20|21|22"
+        "bark": "oak",
+        "peeled": "false"
       },
       "apply": {
-        "model": "strata:block/tree_hollow_0",
+        "model": "strata:block/tree_hollow/oak",
         "y": 180
       }
     },
     {
       "when": {
-        "facing": "south",
-        "brood": "2|3|4|8|9|10|14|15|16"
+        "facing": "west",
+        "bark": "oak",
+        "peeled": "false"
       },
       "apply": {
-        "model": "strata:block/tree_hollow_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "brood": "5|6|11|12|17|18|20|21|22"
-      },
-      "apply": {
-        "model": "strata:block/tree_hollow_2",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "west"
-      },
-      "apply": {
-        "model": "strata:block/tree_hollow",
+        "model": "strata:block/tree_hollow/oak",
         "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_oak",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_oak",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_oak",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_oak",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "dark_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/dark_oak",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "dark_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/dark_oak",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "dark_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/dark_oak",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "dark_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/dark_oak",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "dark_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_dark_oak",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "dark_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_dark_oak",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "dark_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_dark_oak",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "dark_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_dark_oak",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "spruce",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/spruce",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "spruce",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/spruce",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "spruce",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/spruce",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "spruce",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/spruce",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "spruce",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_spruce",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "spruce",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_spruce",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "spruce",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_spruce",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "spruce",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_spruce",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "birch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/birch",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "birch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/birch",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "birch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/birch",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "birch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/birch",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "birch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_birch",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "birch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_birch",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "birch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_birch",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "birch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_birch",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "jungle",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/jungle",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "jungle",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/jungle",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "jungle",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/jungle",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "jungle",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/jungle",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "jungle",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_jungle",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "jungle",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_jungle",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "jungle",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_jungle",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "jungle",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_jungle",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "acacia",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/acacia",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "acacia",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/acacia",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "acacia",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/acacia",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "acacia",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/acacia",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "acacia",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_acacia",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "acacia",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_acacia",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "acacia",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_acacia",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "acacia",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_acacia",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "mangrove",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/mangrove",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "mangrove",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/mangrove",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "mangrove",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/mangrove",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "mangrove",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/mangrove",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "mangrove",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_mangrove",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "mangrove",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_mangrove",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "mangrove",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_mangrove",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "mangrove",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_mangrove",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "cherry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/cherry",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "cherry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/cherry",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "cherry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/cherry",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "cherry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/cherry",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "cherry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_cherry",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "cherry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_cherry",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "cherry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_cherry",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "cherry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_cherry",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "ubame_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/ubame_oak",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "ubame_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/ubame_oak",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "ubame_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/ubame_oak",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "ubame_oak",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/ubame_oak",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "ubame_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_ubame_oak",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "ubame_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_ubame_oak",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "ubame_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_ubame_oak",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "ubame_oak",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_ubame_oak",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "sugi",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/sugi",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "sugi",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/sugi",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "sugi",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/sugi",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "sugi",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/sugi",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "sugi",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_sugi",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "sugi",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_sugi",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "sugi",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_sugi",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "sugi",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_sugi",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "red_pine",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/red_pine",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "red_pine",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/red_pine",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "red_pine",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/red_pine",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "red_pine",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/red_pine",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "red_pine",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_red_pine",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "red_pine",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_red_pine",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "red_pine",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_red_pine",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "red_pine",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_red_pine",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "kaya",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/kaya",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "kaya",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/kaya",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "kaya",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/kaya",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "kaya",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/kaya",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "kaya",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_kaya",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "kaya",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_kaya",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "kaya",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_kaya",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "kaya",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_kaya",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "ginkgo",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/ginkgo",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "ginkgo",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/ginkgo",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "ginkgo",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/ginkgo",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "ginkgo",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/ginkgo",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "ginkgo",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_ginkgo",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "ginkgo",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_ginkgo",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "ginkgo",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_ginkgo",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "ginkgo",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_ginkgo",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "mulberry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/mulberry",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "mulberry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/mulberry",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "mulberry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/mulberry",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "mulberry",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/mulberry",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "mulberry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_mulberry",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "mulberry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_mulberry",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "mulberry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_mulberry",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "mulberry",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_mulberry",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "european_beech",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/european_beech",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "european_beech",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/european_beech",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "european_beech",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/european_beech",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "european_beech",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/european_beech",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "european_beech",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_european_beech",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "european_beech",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_european_beech",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "european_beech",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_european_beech",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "european_beech",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_european_beech",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "larch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/larch",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "larch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/larch",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "larch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/larch",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "larch",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/larch",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "larch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_larch",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "larch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_larch",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "larch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_larch",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "larch",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_larch",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "eucalyptus",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/eucalyptus",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "eucalyptus",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/eucalyptus",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "eucalyptus",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/eucalyptus",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "eucalyptus",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/eucalyptus",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "eucalyptus",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_eucalyptus",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "eucalyptus",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_eucalyptus",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "eucalyptus",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_eucalyptus",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "eucalyptus",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_eucalyptus",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "kapok",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/kapok",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "kapok",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/kapok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "kapok",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/kapok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "kapok",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/kapok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "kapok",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_kapok",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "kapok",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_kapok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "kapok",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_kapok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "kapok",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_kapok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "umbrella_thorn",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/umbrella_thorn",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "umbrella_thorn",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/umbrella_thorn",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "umbrella_thorn",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/umbrella_thorn",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "umbrella_thorn",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/umbrella_thorn",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "umbrella_thorn",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_umbrella_thorn",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "umbrella_thorn",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_umbrella_thorn",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "umbrella_thorn",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_umbrella_thorn",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "umbrella_thorn",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_umbrella_thorn",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "japanese_maple",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/japanese_maple",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "japanese_maple",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/japanese_maple",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "japanese_maple",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/japanese_maple",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "japanese_maple",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/japanese_maple",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "japanese_maple",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_japanese_maple",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "japanese_maple",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_japanese_maple",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "japanese_maple",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_japanese_maple",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "japanese_maple",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_japanese_maple",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "silver_fir",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/silver_fir",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "silver_fir",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/silver_fir",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "silver_fir",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/silver_fir",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "silver_fir",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/silver_fir",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "silver_fir",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_silver_fir",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "silver_fir",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_silver_fir",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "silver_fir",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_silver_fir",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "silver_fir",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_silver_fir",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "alder",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/alder",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "alder",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/alder",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "alder",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/alder",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "alder",
+        "peeled": "false"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/alder",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bark": "alder",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_alder",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bark": "alder",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_alder",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bark": "alder",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_alder",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bark": "alder",
+        "peeled": "true"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow/stripped_alder",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "brood": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|20|21|22"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_0",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "brood": "2|3|4|8|9|10|14|15|16"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_1",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "brood": "5|6|11|12|17|18|20|21|22"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_2",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "brood": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|20|21|22"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "brood": "2|3|4|8|9|10|14|15|16"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "brood": "5|6|11|12|17|18|20|21|22"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "brood": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|20|21|22"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "brood": "2|3|4|8|9|10|14|15|16"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "brood": "5|6|11|12|17|18|20|21|22"
+      },
+      "apply": {
+        "model": "strata:block/tree_hollow_2",
+        "y": 180
       }
     },
     {

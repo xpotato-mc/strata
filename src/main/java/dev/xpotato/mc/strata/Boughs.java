@@ -88,7 +88,7 @@ public final class Boughs {
         if(!ForestFloor.sameChunk(stem,entry) || !world.getBlockState(stem).is(log)
                 || !world.isEmptyBlock(p) || !world.isEmptyBlock(p.above())
                 || !world.isEmptyBlock(entry) || !world.ensureCanWrite(p)) return false;
-        var s=detail.defaultBlockState().setValue(TreeDetail.FACE,dir);
+        var s=TreeDetail.match(detail.defaultBlockState().setValue(TreeDetail.FACE,dir),log);
         // Base foliage is complete at doPlace RETURN. Details are neither logs
         // nor leaves: adding them to either setter would alter leaf distances.
         return s.canSurvive(world,p) && world.setBlock(p,s,19);

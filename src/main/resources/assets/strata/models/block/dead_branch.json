@@ -1,8 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "strata:block/dead_branch",
-    "bark": "strata:block/dead_branch"
+    "particle": "minecraft:block/oak_log",
+    "bark": "minecraft:block/oak_log",
+    "inside": "strata:block/dead_branch"
   },
   "elements": [
     {
@@ -24,10 +25,12 @@
           "texture": "#bark"
         },
         "west": {
-          "texture": "#bark"
+          "texture": "#bark",
+          "rotation": 90
         },
         "east": {
-          "texture": "#bark"
+          "texture": "#bark",
+          "rotation": 90
         },
         "up": {
           "texture": "#bark"
@@ -56,10 +59,12 @@
           "texture": "#bark"
         },
         "west": {
-          "texture": "#bark"
+          "texture": "#bark",
+          "rotation": 90
         },
         "east": {
-          "texture": "#bark"
+          "texture": "#bark",
+          "rotation": 90
         },
         "up": {
           "texture": "#bark"

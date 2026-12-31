@@ -25,6 +25,7 @@ export function strand({json,pixels,a,d,names}) {
   json(a+"models/block/"+id,parts?{textures:{all:key,particle:key},elements:parts.map(v=>({from:v.slice(0,3),to:v.slice(3),faces}))}:
     {parent:"minecraft:block/cross",render_type:"minecraft:cutout",textures:{cross:key}});
   json(a+"blockstates/"+id,{variants:{"":[0,90,180,270].map(y=>({model:key,y}))}});
+  if(id==="crab_burrow")continue;
   json(a+"models/item/"+id,parts?{parent:key}:{parent:"minecraft:item/generated",textures:{layer0:key}});
   json(d+"loot_table/blocks/"+id,{type:"minecraft:block",pools:[{rolls:1,entries:[{type:"minecraft:item",name:"strata:"+id}],conditions:parts?[{condition:"minecraft:survives_explosion"}]:[{condition:"minecraft:match_tool",predicate:{items:"minecraft:shears"}}]}]});
  }

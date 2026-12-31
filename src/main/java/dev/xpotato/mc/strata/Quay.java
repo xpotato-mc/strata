@@ -29,7 +29,7 @@ final class Quay extends StructurePiece {
     Quay(BlockPos p,Direction d,Plan plan,boolean improved) {
         super(Harbour.PIECE.get(),0,BoundingBox.fromCorners(
                 p.relative(d,plan==Plan.CAPITAL?-47:-20).relative(d.getClockWise(),-plan.width()).below(18),
-                p.relative(d,plan.front()).relative(d.getClockWise(),plan.width()).above(plan.width()>12?15:9)));
+                p.relative(d,plan.front()).relative(d.getClockWise(),plan.width()).above(plan.width()>12 || plan==Plan.FARM?15:9)));
         origin=p; out=d; this.plan=plan; this.improved=improved;
     }
     Quay(StructurePieceSerializationContext ctx,CompoundTag n) {
@@ -93,22 +93,29 @@ final class Quay extends StructurePiece {
                 }
                 put(a,5,b,timber);
             }
-            for(int v=-4;v<=4;v++) for(int u=-4;u<=4;u++) {
+            for(int v=-3;v<=3;v++) for(int u=-4;u<=4;u++) {
                 int h=8-Math.abs(u);
                 if(Math.abs(v)==3) for(int y=6;y<h;y++) put(x+u,y,z+v,timber);
                 if(u==0) put(x+u,h,z+v,timber);
                 else put(x+u,h,z+v,stairs
                         .defaultBlockState().setValue(StairBlock.FACING,u<0?out.getClockWise():out.getCounterClockWise()));
             }
-            var door=SPRUCE_DOOR.defaultBlockState().setValue(DoorBlock.FACING,out);
-            put(x,1,z+3,door);
-            put(x,2,z+3,door.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER));
+            // Every front faces a longitudinal lane. The outer streets lead to a cross street.
+            int side=x<0?1:-1;
+            var door=SPRUCE_DOOR.defaultBlockState().setValue(DoorBlock.FACING,side>0?out.getClockWise():out.getCounterClockWise());
+            put(x+3*side,1,z,door);
+            put(x+3*side,2,z,door.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER));
+            for(int i=4;i<=5;i++) for(int v=z;v<=(i==5?z+4:z);v++) {
+                int lane=x+i*side;
+                footing(lane,v,COBBLESTONE);
+                deck(lane,v,STONE_BRICKS);
+            }
             put(x,4,z,LANTERN.defaultBlockState().setValue(LanternBlock.HANGING,true));
             put(x+2,1,z-2,BARREL);
             if(store) {
                 put(x+2,2,z-2,BARREL);
                 put(x-2,1,z-2,HAY_BLOCK);
-                put(x-2,1,z,CRAFTING_TABLE);
+                put(x-2,1,z-1,CRAFTING_TABLE);
                 return;
             }
             var bed=BLUE_BED.defaultBlockState().setValue(BedBlock.FACING,out.getCounterClockWise());
@@ -213,20 +220,40 @@ final class Quay extends StructurePiece {
                 }
             }
             put(-4,1,1,farm?COMPOSTER:STONECUTTER);
-            put(6,1,2,Fittings.MILLSTONE.face(out));
-            put(6,2,-3,Fittings.WOODEN_GEAR.face(out));
+            if(!farm) put(6,1,2,Fittings.MILLSTONE.face(out));
+            put(8,3,-3,Fittings.WOODEN_GEAR.face(out));
             if(farm) {
                 if(improved) well();
-                for(int y=1;y<=7;y++) put(6,y,7,STRIPPED_OAK_LOG);
-                for(int i=-2;i<=2;i++) {
-                    put(6+i,6,8,SPRUCE_PLANKS);
-                    put(6,6+i,8,SPRUCE_PLANKS);
+                // Octagonal stone foot, timber-framed mill and stepped cap.
+                for(int u=-2;u<=2;u++) for(int v=-2;v<=2;v++) {
+                    if(Math.abs(u)+Math.abs(v)>3) continue;
+                    int x=7+u,z=7+v;
+                    put(x,0,z,STONE_BRICKS);
+                    for(int y=1;y<=10;y++) {
+                        int r=y<=4 || y==10?2:1;
+                        boolean wall=Math.max(Math.abs(u),Math.abs(v))==r;
+                        Block block=AIR;
+                        if(y==4 || y==10) block=DARK_OAK_PLANKS;
+                        else if(wall) {
+                            if(y<=2) block=STONE_BRICKS;
+                            else if(u*v!=0) block=STRIPPED_SPRUCE_LOG;
+                            else block=y==7?GLASS:WHITE_TERRACOTTA;
+                        }
+                        if(u==0 && v==-2 && y<=2) block=AIR;
+                        put(x,y,z,block);
+                    }
+                    if(Math.max(Math.abs(u),Math.abs(v))<=1) put(x,11,z,DEEPSLATE_TILES);
                 }
-                for(int i=1;i<=2;i++) {
-                    put(7,6+i,8,WHITE_WOOL); put(5,6-i,8,WHITE_WOOL);
-                    put(6+i,5,8,WHITE_WOOL); put(6-i,7,8,WHITE_WOOL);
-                }
-                put(6,6,9,Fittings.WIND_SAIL.face(out));
+                put(7,12,7,DEEPSLATE_TILE_SLAB);
+                for(int v=1;v<=4;v++) put(7,0,v,STONE_BRICKS);
+                put(7,8,8,STRIPPED_OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS,out.getAxis()));
+                put(7,8,7,Fittings.WOODEN_GEAR.face(out));
+                for(int y=2;y<=7;y++) put(7,y,7,CHAIN);
+                put(7,1,7,Fittings.MILLSTONE.face(out.getOpposite()));
+                put(6,3,6,LANTERN.defaultBlockState().setValue(LanternBlock.HANGING,true));
+                put(7,8,9,MillHub.block.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,out));
+                for(int u=2;u<=12;u++) for(int y=3;y<=13;y++)
+                    if((u-7)*(u-7)+(y-8)*(y-8)<=30) put(u,y,10,AIR);
             } else {
                 for(int v=4;v<=10;v++) put(6,0,v,WATER);
                 if(improved) {

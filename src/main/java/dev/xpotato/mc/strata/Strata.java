@@ -47,7 +47,7 @@ public final class Strata {
     }
     static final Supplier<Block> PEAT=BLOCKS.register("peat",()->new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DIRT)));
     static final Supplier<Block> MAT=BLOCKS.register("floating_mat",()->new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.MOSS_BLOCK)));
-    static final Supplier<Block> SHELLS=litter("shells"), BURROW=litter("crab_burrow"), DRIFTWOOD=litter("driftwood");
+    static final Supplier<Block> SHELLS=litter("shells"), BURROW=BLOCKS.register("crab_burrow",CrabBurrow::new), DRIFTWOOD=litter("driftwood");
     static final Supplier<Block> TUBEWORMS=BLOCKS.register("tubeworm_colony",()->new SeagrassBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SEAGRASS)) {
         @Override public boolean isValidBonemealTarget(net.minecraft.world.level.LevelReader w,net.minecraft.core.BlockPos p,
                 net.minecraft.world.level.block.state.BlockState s) { return false; }
@@ -63,12 +63,13 @@ public final class Strata {
     static final Supplier<Block> NEST=BLOCKS.register("twig_nest",TwigNest::new);
     static final Supplier<Item> ACORN=ITEMS.registerSimpleItem("acorn");
     public Strata(IEventBus bus,ModContainer mod) {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FlowSurvey::commands);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FlowSurvey::tick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FlowSurvey::stop);
         ITEMS.registerSimpleBlockItem("peat",PEAT);
         ITEMS.registerSimpleBlockItem("floating_mat",MAT);
         ITEMS.registerSimpleBlockItem("thin_branch",TWIG);
         ITEMS.registerSimpleBlockItem("dead_branch",DEAD);
-        ITEMS.registerSimpleBlockItem("tree_hollow",HOLLOW);
-        ITEMS.registerSimpleBlockItem("twig_nest",NEST);
         ITEMS.registerSimpleBlockItem("eelgrass",EELGRASS);
         ITEMS.registerSimpleBlockItem("tubeworm_colony",TUBEWORMS);
         ITEMS.registerSimpleBlockItem("thermal_vent",THERMAL);
@@ -85,6 +86,7 @@ public final class Strata {
         Geology.register(BLOCKS,ITEMS);
         Masonry.register(BLOCKS,ITEMS);
         Fittings.register(BLOCKS,ITEMS);
+        MillHub.register(BLOCKS,bus);
         RegionalTrees.register(bus,BLOCKS,ITEMS);
         Joinery.register(BLOCKS,ITEMS);
         Carpentry.register(BLOCKS,ITEMS);
@@ -110,12 +112,11 @@ public final class Strata {
         bus.addListener((BuildCreativeModeTabContentsEvent e)->{
             if(e.getTabKey()==CreativeModeTabs.NATURAL_BLOCKS) {
                 e.accept(ACORN.get());
-                e.accept(NEST.get());
-                e.accept(TWIG.get()); e.accept(DEAD.get()); e.accept(HOLLOW.get());
+                e.accept(TWIG.get()); e.accept(DEAD.get());
                 e.accept(TUBEWORMS.get()); e.accept(THERMAL.get()); e.accept(SMOKER.get());
                 e.accept(CORAL_SAND.get());
                 e.accept(PEAT.get()); e.accept(MAT.get());
-                e.accept(SHELLS.get()); e.accept(BURROW.get()); e.accept(DRIFTWOOD.get()); e.accept(EELGRASS.get());
+                e.accept(SHELLS.get()); e.accept(DRIFTWOOD.get()); e.accept(EELGRASS.get());
                 e.accept(LITTER.get()); e.accept(MAPLE.get()); e.accept(GINKGO.get());
                 for(var plant:WildPlants.PLANTS.values()) e.accept(plant.get());
                 for(var wood:RegionalTrees.WOODS.values()) {

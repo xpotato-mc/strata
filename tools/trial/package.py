@@ -31,7 +31,8 @@ d.update(GameType=integer(3),Difficulty=(1,b'\0'),
          GameRules=(10,compound({k:(8,string(v)) for k,v in dict(doDaylightCycle='false',doWeatherCycle='false',spawnRadius='0',sendCommandFeedback='false').items()})))
 sites=[('coast','村と海岸',-9645,146,-2953,-95,69),('bay','小湾',-24224,161,-3777,-19,60),
        ('river','中州',-26342,137,-2801,180,58),('lake','氷河湖',199033,179,-399056,125,26),('range','丘陵',4185,172,-10864,0,28)]
-field=[('coast','川岸',-1711,88,-346,0,77),('village','杉の村',-1840,125,-468,100,55),
+sites.append(('mill','風車村',4091,100,398,-123,19))
+field=[('coast','川岸',-1711,88,-346,0,77),('village','地域材の村',-1840,125,-468,100,55),
        ('isle','海柱跡',-761,83,-841,0,80),('oldsite','旧神殿地点',-322,20,-949,-18,30),('temple','海底神殿',400,0,674,0,24),
        ('hill','岩山',4450,123,-1900,-160,32),('mushroom','キノコ島',5584,149,-52368,0,78)]
 
@@ -52,11 +53,15 @@ def write_save(z,folder,title,seed,sites):
         links.append({'text':' ['+label+']','color':'aqua','clickEvent':{'action':'run_command','value':'/function strata_trial:'+name}})
         function(name,['gamemode spectator @s',f'execute in minecraft:overworld run tp @s {x+.5} {y} {z0+.5} {yaw} {pitch}',
                        'title @s actionbar '+data({'text':label,'color':'gold'}),'function strata_trial:menu'])
+    links.append({'text':' [流域推計]','color':'green','clickEvent':{'action':'run_command','value':'/strata watershed'}})
+    links.append({'text':' [原点流域]','color':'green','clickEvent':{'action':'run_command','value':'/execute positioned 0 100 0 run strata watershed'}})
     function('menu',['tellraw @s '+data(links),'tellraw @s '+data({'text':'T でチャットを開いて選択  /function strata_trial:menu で再表示','color':'gray'})])
 
 with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as z:
-    write_save(z,'Strata-Trial-42-a4/','Strata | Terrain Trial 42 (alpha 4)',42,sites)
-    write_save(z,'Strata-Field-36-a4/','Strata | Field 36 (alpha 4)',1331092576155797310,field)
+    write_save(z,'Strata-Reef-a5/','Strata | Reef (alpha 5)',-3798231996145433414,
+               [('coast','岩礁',-5610,81,-1384,0,48),('chamber','試練の間上空',-3130,74,-327,124,57)])
+    write_save(z,'Strata-Trial-42-a5/','Strata | Terrain Trial 42 (alpha 5)',42,sites)
+    write_save(z,'Strata-Field-36-a5/','Strata | Field 36 (alpha 5)',1331092576155797310,field)
 
 # Optionally bundle the same clean save with the standalone release jar.
 if len(sys.argv)==4:
