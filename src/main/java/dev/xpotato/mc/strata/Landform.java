@@ -178,7 +178,7 @@ final class Landform {
         int a=originX+x,b=originZ+z;
         if(window!=null) {
             var view=(a>>4)==(originX>>4) && (b>>4)==(originZ>>4)?window:Mainstem.window(climate,a,b,true);
-            return view.cross(a,b);
+            return view.cross(a,b,layout>=43);
         }
         return layout>=39?Mainstem.at(climate,a,b,layout>=40).cross(a,b):null;
     }

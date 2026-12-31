@@ -23,10 +23,13 @@ final class Mainstem {
         return lookup(sampler,x,z,true,true,true);
     }
     record Window(List<Mainstem> rivers) {
-        Cross cross(int x,int z) {
+        Cross cross(int x,int z) { return cross(x,z,false); }
+        Cross cross(int x,int z,boolean natural) {
+            if(rivers.isEmpty()) return null;
+            Bend bend=natural?Bend.at(x,z):null;
             Cross best=null;
             for(var river:rivers) {
-                Cross c=river.cross(x,z);
+                Cross c=river.cross(x,z,bend);
                 if(c!=null && (best==null || c.offset-c.radius<best.offset-best.radius)) best=c;
             }
             return best;
@@ -274,11 +277,36 @@ final class Mainstem {
         long key=ChunkPos.asLong(x>>4,z>>4);
         return index.containsKey(key) || branches.containsKey(key);
     }
-    Cross cross(int x,int z) {
+    // A shared, continuous displacement keeps the arms attached. Separate
+    // short waves change the two banks independently. Leave stage and
+    // discharge on the original longitudinal profile.
+    private record Bend(double dx,double dz,double spread) {
+        static Bend at(int x,int z) {
+            double dx=3.5*noise(x,z,32,11)+.95*noise(x,z,12,13);
+            double dz=3.5*noise(x,z,32,17)+.95*noise(x,z,12,19);
+            double scale=2.85/Math.sqrt(6.25+dx*dx+dz*dz);
+            double spread=.85+1.08*noise(x,z,14,23)+.65*noise(x,z,6,29);
+            return new Bend(dx*scale,dz*scale,spread);
+        }
+        static double noise(int x,int z,int size,int salt) {
+            int a=Math.floorDiv(x,size),b=Math.floorDiv(z,size);
+            double u=(x-a*size)/(double)size,v=(z-b*size)/(double)size;
+            return net.minecraft.util.Mth.lerp2(u*u*(3-2*u),v*v*(3-2*v),
+                    value(a,b,salt),value(a+1,b,salt),value(a,b+1,salt),value(a+1,b+1,salt));
+        }
+        static double value(int x,int z,int salt) {
+            long n=x*0x9e3779b97f4a7c15L+z*0xc2b2ae3d27d4eb4fL+salt;
+            n=(n^(n>>>30))*0xbf58476d1ce4e5b9L;
+            n=(n^(n>>>27))*0x94d049bb133111ebL;
+            return ((n^(n>>>31))>>>11)*0x1.0p-52-1;
+        }
+    }
+    Cross cross(int x,int z) { return cross(x,z,null); }
+    private Cross cross(int x,int z,Bend bend) {
         long key=ChunkPos.asLong(x>>4,z>>4);
-        Cross main=nearest(index.get(key),x,z,false);
+        Cross main=nearest(index.get(key),x,z,false,bend);
         if(branches.isEmpty()) return main;
-        Cross side=nearest(branches.get(key),x,z,true);
+        Cross side=nearest(branches.get(key),x,z,true,bend);
         if(side==null) return main;
         if(main==null) return side;
         double bank=main.offset-main.radius;
@@ -290,13 +318,19 @@ final class Mainstem {
         }
         return side;
     }
-    private Cross nearest(List<Segment> near,int x,int z,boolean side) {
+    private Cross nearest(List<Segment> near,int x,int z,boolean side,Bend bend) {
         if(near==null) return null;
-        double best=48*48,along=0,height=0;
+        double best=48*48,along=0,height=0,warped=48*48;
         Direction dir=null;
         for(var s:near) {
             double dx=s.b.x-s.a.x,dz=s.b.z-s.a.z,u=x-s.a.x,v=z-s.a.z;
             double t=Math.clamp((u*dx+v*dz)/(s.length*s.length),0,1);
+            if(bend!=null) {
+                double p=u+bend.dx,q=v+bend.dz;
+                double w=Math.clamp((p*dx+q*dz)/(s.length*s.length),0,1);
+                p-=dx*w; q-=dz*w;
+                warped=Math.min(warped,p*p+q*q);
+            }
             u-=dx*t; v-=dz*t;
             double dist=u*u+v*v;
             if(dist>=best) continue;
@@ -306,13 +340,20 @@ final class Mainstem {
             dir=Math.abs(dx)>Math.abs(dz)?(dx>0?Direction.EAST:Direction.WEST):(dz>0?Direction.SOUTH:Direction.NORTH);
         }
         if(dir==null) return null;
-        if(side) return new Cross(Math.sqrt(best),3.25,(int)Math.round(height),2,dir);
+        double offset=Math.sqrt(best),spread=0;
+        if(bend!=null) {
+            // Fade before the 48-block spatial index ends, even at a mouth.
+            double weight=Math.clamp((47-offset)/9,0,1);
+            offset+=weight*(Math.sqrt(warped)-offset);
+            spread=weight*bend.spread;
+        }
+        if(side) return new Cross(offset,3.25+Math.max(0,spread),(int)Math.round(height),2,dir);
         double f=along/length;
         if(graded) {
             // A quiet spring pool, a narrow exit, then a broadening lowland
             // section. Shoals grow towards the margins, never across the lane.
             double radius=4.3+6.6*f+.48*Math.sin(along/85)*Math.sin(along/171)+5*Math.exp(-along*along/150);
-            return new Cross(Math.sqrt(best),radius,(int)Math.round(height),
+            return new Cross(offset,radius+spread,(int)Math.round(height),
                     f<.29?2:f<.65?3:4,dir,1+1.25*f);
         }
         double width=4+6*f+1.4*Math.sin(along/37)*Math.sin(along/83)+5*Math.exp(-along*along/150);

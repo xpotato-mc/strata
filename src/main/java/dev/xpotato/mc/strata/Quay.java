@@ -55,14 +55,14 @@ final class Quay extends StructurePiece {
 
     // Evaluate the entire rotated footprint, including the mill yard and pier.
     // This runs only after the coarse slope and biome checks have passed.
-    boolean obstructs(net.minecraft.world.level.biome.Climate.Sampler sampler) {
+    boolean obstructs(net.minecraft.world.level.biome.Climate.Sampler sampler,boolean natural) {
         var box=getBoundingBox();
         for(int a=box.minX()&~15;a<=box.maxX();a+=16) for(int b=box.minZ()&~15;b<=box.maxZ();b+=16) {
             var window=Mainstem.window(sampler,a,b,true);
             if(window.rivers().isEmpty()) continue;
             for(int x=Math.max(a,box.minX());x<=Math.min(a+15,box.maxX());x++)
                 for(int z=Math.max(b,box.minZ());z<=Math.min(b+15,box.maxZ());z++) {
-                    var c=window.cross(x,z);
+                    var c=window.cross(x,z,natural);
                     if(c!=null && c.offset()<c.radius()+1) return true;
                 }
         }

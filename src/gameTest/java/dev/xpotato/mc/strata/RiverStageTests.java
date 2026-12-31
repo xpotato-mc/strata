@@ -45,6 +45,23 @@ final class RiverStageTests {
             for(int y=floor+1;y<=62;y++)
                 h.assertTrue(col.getBlock(y).getFluidState().is(net.minecraft.tags.FluidTags.WATER),"missing sea "+z+" "+y);
         }
+        int arms=0,changed=0;
+        for(int a=1552;a<1712;a+=16) for(int b=1920;b<2080;b+=16) {
+            var window=Mainstem.window(sampler,a,b,true);
+            for(int x=a;x<a+16;x++) for(int z=b;z<b+16;z++) {
+                var old=window.cross(x,z);
+                if(old==null || old.radius()!=3.25 || old.offset()>4) continue;
+                var c=window.cross(x,z,true);
+                h.assertTrue(c!=null && c.radius()>=3.25,"tributary narrowed");
+                if(old.offset()<=.55) {
+                    arms++;
+                    h.assertTrue(c.offset()<c.radius(),"disconnected tributary "+x+" "+z);
+                }
+                if((old.offset()<old.radius())!=(c.offset()<c.radius())) changed++;
+            }
+        }
+        h.assertTrue(arms>30 && changed>30,"missing taiga bends "+arms+" "+changed);
+        System.out.println("TAIGA_BENDS_OK core="+arms+" changed="+changed);
         System.out.println("RIVER_STAGE_OK corrected="+fixed);
     }
 }

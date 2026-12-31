@@ -100,7 +100,7 @@ public final class PassageTests {
                     h.assertTrue(span!=null && cut.wet() && cut.water()==span.stage(),"continental tributary");
                     var site=new Quay(new net.minecraft.core.BlockPos(x,span.stage(),z),
                             net.minecraft.core.Direction.NORTH,Quay.Plan.FARM,true);
-                    h.assertTrue(site.obstructs(sampler),"farm across channel");
+                    h.assertTrue(site.obstructs(sampler,gen.layout>=43),"farm across channel");
                     continental++;
                 }
                 var baseline=Mainstem.at(sampler,a*4096,b*4096);
