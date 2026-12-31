@@ -215,6 +215,37 @@ final class DrainageChecks {
         check(solve(9,7,5,samples,1,10).cells().stream().noneMatch(Cell::ocean),"inland marine sample");
     }
 
+    private static void outlets() {
+        var samples=new Sample[81];
+        Arrays.fill(samples,new Sample(20,0,false,false));
+        for(int i:new int[]{39,40,42,44}) samples[i]=new Sample(6,0,true,i==44);
+        var mesh=new DrainageMesh(9,64,samples);
+        var lake=new Lake(40,15,15,44,List.of(42,40,39,41),List.of(31),Type.THROUGH);
+        check(OutletSurvey.components(mesh,lake).equals(List.of(List.of(39,40),List.of(42))),
+                "dry saddle joined water groups");
+        var cells=new ArrayList<Cell>();
+        for(int i=0;i<81;i++) {
+            boolean inside=lake.cells().contains(i);
+            int target=inside?44:i==31?40:-1;
+            cells.add(new Cell(samples[i].ground(),inside?15:i==44?10:20,target,44,
+                    End.SEA,300,inside?40:-1,i==31,i==44));
+        }
+        var plan=new Result(cells,List.of(lake));
+        for(int length:new int[]{32,33}) {
+            var survey=new OutletSurvey(mesh,10,(x,z)->(z<0 || z>16)?new Sample(20,0,false,false):
+                    new Sample(x>128 && x<=128+length?12:6,0,x<=128 || x>128+length,x==256),12000);
+            var routes=survey.collect(plan,81);
+            check(survey.groups==2 && survey.samples.size()<=12000,"component budget");
+            check(routes.size()==(length==32?1:0),"continuous excavation limit "+length+" "+routes.size());
+            if(!routes.isEmpty()) {
+                var line=routes.getFirst();
+                check(line.from()==42 && line.to()==44 && line.path().size()>=129,"wrong inlet");
+            }
+        }
+        var none=new OutletSurvey(mesh,10,(x,z)->{throw new AssertionError("unneeded probe");},0);
+        check(none.collect(plan,81).isEmpty(),"zero survey budget");
+    }
+
     private static void cacheCheck() throws java.io.IOException {
         var dir=java.nio.file.Files.createTempDirectory("drainage-test");
         var path=dir.resolve("plan.bin");
@@ -240,6 +271,7 @@ final class DrainageChecks {
         }
     }
     public static void main(String[] args) throws java.io.IOException {
+        outlets();
         cacheCheck();
         fixtures();
         var rng=new Random(20270101);

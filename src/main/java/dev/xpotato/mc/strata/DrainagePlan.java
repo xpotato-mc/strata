@@ -35,7 +35,7 @@ final class DrainagePlan {
     }
     // Compare complete graphs. Splicing two plans at cell boundaries can
     // create new sinks, reversed tributaries or double-counted runoff.
-    private record Quality(int accepted,int held) {}
+    private record Quality(int accepted,int held,List<ChannelProfile.Surface> grades) {}
     private static Quality quality(DrainageMesh mesh,int sea,Result r) {
         var grades=ChannelProfile.solve(mesh,r,sea);
         int accepted=0,held=0;
@@ -43,7 +43,7 @@ final class DrainagePlan {
             if(grades.get(i).allowed()) accepted++;
             else held++;
         }
-        return new Quality(accepted,held);
+        return new Quality(accepted,held,grades);
     }
     private boolean integrated;
     static Result integrated(DrainageMesh mesh,int sea) {
@@ -57,7 +57,36 @@ final class DrainagePlan {
         plan.integrated=true;
         var candidate=plan.run(240,18,true);
         var after=quality(mesh,sea,candidate);
-        return after.accepted>=before.accepted && after.held<before.held ? candidate : base;
+        boolean tidal=after.accepted>=before.accepted && after.held<before.held;
+        var chosen=tidal?candidate:base;
+        var score=tidal?after:before;
+        if(score.held==0) return chosen;
+        var blocked=new BitSet(mesh.size());
+        var open=new BitSet(mesh.size());
+        for(int i=0;i<mesh.size();i++) {
+            var c=chosen.cells.get(i);
+            if(mesh.area(i)!=1 || !c.river || c.end!=End.SEA) continue;
+            if(score.grades.get(i).allowed()) open.set(c.basin);
+            else if(!samples[i].wet && !samples[i].marine) blocked.set(c.basin);
+        }
+        if(!blocked.intersects(open)) return chosen;
+        var alt=new DrainagePlan(0,sea,samples,mesh,6,true);
+        alt.integrated=tidal;
+        alt.reference=chosen;
+        alt.referenceGrades=score.grades;
+        var alternative=alt.run(240,18,true);
+        if(alternative==chosen) return chosen;
+        var revised=quality(mesh,sea,alternative);
+        if(revised.accepted<=score.accepted || revised.held>=score.held) return chosen;
+        var prior=score.grades;
+        var proposed=revised.grades;
+        for(int i=0;i<mesh.size();i++) {
+            var a=chosen.cells.get(i);
+            var b=alternative.cells.get(i);
+            if(a.end!=b.end || a.basin!=b.basin) return chosen;
+            if(a.river && prior.get(i).allowed() && (!b.river || !proposed.get(i).allowed())) return chosen;
+        }
+        return alternative;
     }
     private int bank(int i) {
         return continental && terrain[i].wet ? sea : terrain[i].ground;
@@ -273,10 +302,53 @@ final class DrainagePlan {
         }
     }
 
+    // Only permit a dry tributary to rejoin a verified reach draining to
+    // its own mouth. Never move lake outlets or cross divides to fix a count.
+    private Result reference;
+    private List<ChannelProfile.Surface> referenceGrades;
+    private boolean rejoin() {
+        var cells=reference.cells();
+        var grades=referenceGrades;
+        boolean changed=false;
+        var ready=new PriorityQueue<>(Comparator.comparingInt(Entry::distance)
+                .thenComparingInt(Entry::level).thenComparingInt(Entry::i));
+        var parent=new int[n];
+        Arrays.fill(parent,-1);
+        var connected=new boolean[n];
+        for(int i=0;i<n;i++) {
+            var c=cells.get(i);
+            if(area(i)==1 && c.river && c.end==End.SEA && grades.get(i).allowed()) {
+                connected[i]=true;
+                ready.add(new Entry(i,grades.get(i).y(),0));
+            }
+        }
+        while(!ready.isEmpty()) {
+            var reach=ready.remove();
+            int u=reach.i;
+            for(int v:links[u]) {
+                var c=cells.get(v);
+                if(connected[v] || area(v)!=1 || c.end!=End.SEA || terrain[v].wet || terrain[v].marine
+                        || c.basin!=cells.get(u).basin || level[v]<level[u] || bank(v)<reach.level
+                        || pools.containsKey(root[v]) || bank(v)<level[v]) continue;
+                connected[v]=true;
+                parent[v]=u;
+                if(c.river) {
+                    for(int j=v;parent[j]>=0;j=parent[j]) {
+                        changed|=next[j]!=parent[j];
+                        next[j]=parent[j];
+                    }
+                }
+                ready.add(new Entry(v,bank(v),reach.distance+mesh.length(u,v)));
+            }
+        }
+        return changed;
+    }
+
     private Result run(int threshold,int loss,boolean repair) {
         findSea();
         flood();
         if(repair) bypass();
+        if(reference!=null && !rejoin()) return reference;
         var pending=new int[n];
         var ready=new ArrayDeque<Integer>();
         int nodes=0;
@@ -370,6 +442,6 @@ final class DrainagePlan {
                     lake && !minor[u] && end[u]!=End.UNKNOWN?u:-1,!lake && stream[u] && end[u]!=End.UNKNOWN,ocean[i]));
         }
         lakes.removeIf(l->end[l.id]==End.UNKNOWN);
-        return new Result(List.copyOf(cells),List.copyOf(lakes),integrated);
+        return new Result(List.copyOf(cells),List.copyOf(lakes),integrated || reference!=null);
     }
 }

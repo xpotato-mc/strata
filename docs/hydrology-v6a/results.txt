@@ -1,0 +1,37 @@
+OUTLET 3153243115628326228 samples=8249 routes=3 groups=38 noTarget=25 tried=13 marine=0 ms=58843
+OUTLET 4993134318917478869 samples=12000 routes=0 groups=613 noTarget=570 tried=7 marine=0 ms=84254
+OUTLET 1331092576155797310 samples=12000 routes=3 groups=122 noTarget=97 tried=9 marine=3 ms=86574
+OUTLET -5080052278462367133 samples=12000 routes=0 groups=276 noTarget=220 tried=12 marine=0 ms=88784
+OUTLET 0 samples=0 routes=0 groups=0 noTarget=0 tried=0 marine=0 ms=61
+OUTLET -731 samples=3600 routes=0 groups=658 noTarget=658 tried=2 marine=0 ms=28240
+OUTLET 42 samples=12000 routes=3 groups=243 noTarget=219 tried=21 marine=0 ms=92421
+OUTLET 20270101 samples=12000 routes=2 groups=65 noTarget=53 tried=12 marine=2 ms=90992
+OUTLET -9223372036854775808 samples=12000 routes=1 groups=76 noTarget=57 tried=19 marine=0 ms=89422
+OUTLET 7816374533892785021 samples=8880 routes=0 groups=11 noTarget=4 tried=7 marine=0 ms=66320
+OUTLET -3846172975890130645 samples=12000 routes=0 groups=59 noTarget=56 tried=8 marine=0 ms=85179
+[05:25:46] [Server thread/INFO] [minecraft/GameTestServer]: All 1 required tests passed :)
+BUILD SUCCESSFUL in 5m 26s
+Drainage fixtures and 500 randomized grids passed
+V6A -3846172975890130645 4 routes=0/0 ok=536 held=42 fixed=6 lost=43 gone=16 new=179 newHeld=14 basin=21 unknown=705 ms=146.4
+CACHE -3846172975890130645 bytes=782565 write=32.20 load=5.83 p95=10.68
+V6A -5080052278462367133 4 routes=0/0 ok=527 held=156 fixed=6 lost=52 gone=3 new=69 newHeld=8 basin=28 unknown=680 ms=101.8
+CACHE -5080052278462367133 bytes=782565 write=8.10 load=3.72 p95=3.80
+V6A -731 4 routes=0/0 ok=120 held=310 fixed=63 lost=0 gone=0 new=0 newHeld=0 basin=177 unknown=739 ms=74.5
+CACHE -731 bytes=782565 write=7.86 load=3.70 p95=3.85
+V6A -9223372036854775808 4 routes=1/0 ok=828 held=92 fixed=45 lost=108 gone=4 new=167 newHeld=3 basin=183 unknown=550 ms=110.7
+CACHE -9223372036854775808 bytes=783610 write=8.55 load=5.90 p95=6.21
+V6A 0 4 routes=0/0 ok=152 held=0 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=9 ms=28.4
+CACHE 0 bytes=782565 write=8.53 load=3.71 p95=3.79
+V6A 1331092576155797310 4 routes=0/3 ok=915 held=44 fixed=2 lost=97 gone=1 new=161 newHeld=2 basin=117 unknown=776 ms=87.1
+CACHE 1331092576155797310 bytes=790084 write=6.24 load=3.74 p95=4.05
+V6A 20270101 4 routes=0/2 ok=286 held=108 fixed=0 lost=9 gone=0 new=28 newHeld=0 basin=4 unknown=735 ms=90.0
+CACHE 20270101 bytes=790319 write=4.94 load=3.61 p95=3.72
+V6A 3153243115628326228 4 routes=3/0 ok=328 held=77 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=556 ms=90.4
+CACHE 3153243115628326228 bytes=785700 write=4.65 load=3.60 p95=3.72
+V6A 42 4 routes=3/0 ok=356 held=241 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=1591 ms=76.7
+CACHE 42 bytes=786532 write=4.67 load=3.61 p95=3.68
+V6A 4993134318917478869 4 routes=0/0 ok=584 held=152 fixed=31 lost=11 gone=21 new=138 newHeld=12 basin=90 unknown=1473 ms=73.8
+CACHE 4993134318917478869 bytes=782565 write=4.75 load=3.57 p95=3.64
+V6A 7816374533892785021 4 routes=0/0 ok=260 held=5 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=137 ms=87.6
+CACHE 7816374533892785021 bytes=782565 write=4.55 load=3.57 p95=3.64
+BUILD SUCCESSFUL in 1m 8s

@@ -22,22 +22,27 @@ final class OutletSurvey {
         this.mesh=mesh; this.sea=sea; this.terrain=terrain; this.limit=limit;
     }
     private Pos pos(int i) { var p=mesh.at(i);return new Pos(p.x(),p.z()); }
-    private record Visit(Pos pos,int cost,int score) {}
+    private record Visit(Pos pos,int cost,int score,int run,int total,Visit prev) {
+        boolean dominates(Visit v) {
+            return cost<=v.cost && run<=v.run && total<=v.total;
+        }
+    }
     private List<Pos> path(Pos a,Pos b,int spacing,boolean water,Set<Pos> corridor) {
         var queue=new PriorityQueue<>(Comparator.comparingInt(Visit::score)
-                .thenComparingInt(v->v.pos.x).thenComparingInt(v->v.pos.z));
-        var previous=new HashMap<Pos,Pos>();
-        var best=new HashMap<Pos,Integer>();
-        queue.add(new Visit(a,0,a.distance(b))); best.put(a,0);
+                .thenComparingInt(v->v.pos.x).thenComparingInt(v->v.pos.z)
+                .thenComparingInt(Visit::total).thenComparingInt(Visit::run));
+        var best=new HashMap<Pos,List<Visit>>();
+        var start=new Visit(a,0,a.distance(b),0,0,null);
+        queue.add(start); best.put(a,new ArrayList<>(List.of(start)));
         int extra=spacing==16?96:spacing==4?64:40;
         int[] delta={0,spacing,0,-spacing,0};
         while(!queue.isEmpty()) {
             var v=queue.remove();
             Pos p=v.pos;
-            if(best.get(p)!=v.cost) continue;
+            if(best.get(p).stream().noneMatch(x->x==v)) continue;
             if(p.equals(b)) {
                 var out=new ArrayList<Pos>();
-                for(Pos x=b;x!=null;x=previous.get(x)) out.add(x);
+                for(var x=v;x!=null;x=x.prev) out.add(x.pos);
                 Collections.reverse(out);
                 return List.copyOf(out);
             }
@@ -46,15 +51,20 @@ final class OutletSurvey {
                 if(q.distance(a)+q.distance(b)>a.distance(b)+extra || reserved.contains(q)
                         || corridor!=null && !corridor.contains(q)) continue;
                 if(!q.equals(b) && q.x%64==0 && q.z%64==0) continue;
-                if(best.getOrDefault(q,Integer.MAX_VALUE)<=v.cost+spacing) continue;
-                if(!samples.containsKey(q) && samples.size()>=stop) return List.of();
+                if(!samples.containsKey(q) && samples.size()>=stop) continue;
                 var s=samples.computeIfAbsent(q,key->terrain.sample(key.x,key.z));
                 if(!s.wet() && (water || s.ground()<sea || s.ground()>sea+4)) continue;
                 if(!water && s.marine() && !q.equals(b)) continue;
+                // Coarse passes locate a corridor. Only unit samples measure cuts.
+                int run=s.wet() || spacing>1?0:v.run+1;
+                int total=v.total+(run>0?1:0);
+                if(run>32 || total>48) continue;
                 int cost=v.cost+spacing*(s.wet()?1:2+2*(s.ground()-sea));
-                if(cost>=best.getOrDefault(q,Integer.MAX_VALUE)) continue;
-                previous.put(q,p);best.put(q,cost);
-                queue.add(new Visit(q,cost,cost+q.distance(b)));
+                var candidate=new Visit(q,cost,cost+q.distance(b),run,total,v);
+                var choices=best.computeIfAbsent(q,key->new ArrayList<>());
+                if(choices.stream().anyMatch(x->x.dominates(candidate))) continue;
+                choices.removeIf(candidate::dominates);
+                choices.add(candidate); queue.add(candidate);
             }
         }
         return List.of();
@@ -79,6 +89,25 @@ final class OutletSurvey {
         }
         return line;
     }
+    // Split the flood envelope at every dry saddle before searching outlets.
+    // These are observed water groups, never inferred terminal lakes.
+    static List<List<Integer>> components(DrainageMesh mesh,Lake lake) {
+        var remaining=new TreeSet<Integer>();
+        for(int i:lake.cells()) if(mesh.at(i).sample().wet()) remaining.add(i);
+        var groups=new ArrayList<List<Integer>>();
+        while(!remaining.isEmpty()) {
+            var group=new ArrayList<Integer>();
+            group.add(remaining.pollFirst());
+            for(int h=0;h<group.size();h++) {
+                int i=group.get(h);
+                for(int j:mesh.neighbours(i)) if(mesh.route(i,j)==null && remaining.remove(j)) group.add(j);
+            }
+            groups.add(List.copyOf(group));
+        }
+        return List.copyOf(groups);
+    }
+    private static long bin(int x,int z) { return ((long)x<<32) | (z&0xffffffffL); }
+    int groups,unreachable,attempted;
     List<Route> collect(Result plan,int fineCount) {
         var surface=ChannelProfile.solve(mesh,plan,sea);
         var cells=plan.cells();
@@ -95,40 +124,48 @@ final class OutletSurvey {
         }
         var ranked=new ArrayList<>(impacts.keySet());
         ranked.sort(Comparator.comparingInt((Integer i)->impacts.get(i)).reversed());
-        var targets=new ArrayList<Integer>();
+        var targets=new HashMap<Long,List<Integer>>();
         for(int i=0;i<mesh.size();i++) if(mesh.at(i).sample().wet() && surface.get(i).allowed()
-                && cells.get(i).end()==End.SEA && surface.get(i).y()==sea && cells.get(i).lake()<0) targets.add(i);
+                && cells.get(i).end()==End.SEA && surface.get(i).y()==sea && cells.get(i).lake()<0) {
+            var p=pos(i);
+            targets.computeIfAbsent(bin(p.x>>9,p.z>>9),k->new ArrayList<>()).add(i);
+        }
         var result=new ArrayList<Route>();
         for(int id:ranked) {
-            if(samples.size()>=limit) break;
             boolean water=!locked.containsKey(id);
-            var starts=water?List.of(id):locked.get(id).cells();
-            var pairs=new ArrayList<Pair>();
-            for(int i:starts) if(mesh.at(i).sample().wet() && (water || !mesh.at(i).sample().marine())) {
-                var a=pos(i);
-                for(int j:targets) {
-                    if(water && !cells.get(j).ocean()) continue;
-                    int d=a.distance(pos(j));
-                    if(d<=(water?768:512)) pairs.add(new Pair(i,j,d));
+            var parts=water?List.of(List.of(id)):components(mesh,locked.get(id));
+            if(!water) groups+=parts.size();
+            var options=new ArrayList<List<Pair>>();
+            for(var part:parts) {
+                var pairs=new ArrayList<Pair>();
+                for(int i:part) if(water || !mesh.at(i).sample().marine()) {
+                    var a=pos(i);
+                    int range=water?768:512;
+                    for(int x=(a.x-range)>>9;x<=((a.x+range)>>9);x++)
+                        for(int z=(a.z-range)>>9;z<=((a.z+range)>>9);z++)
+                            for(int j:targets.getOrDefault(bin(x,z),List.of())) {
+                                if(water && !cells.get(j).ocean()) continue;
+                                int d=a.distance(pos(j));
+                                if(d<=range) pairs.add(new Pair(i,j,d));
+                            }
                 }
+                if(pairs.isEmpty()) { unreachable++; continue; }
+                pairs.sort(Comparator.comparingInt(Pair::distance).thenComparingInt(Pair::from).thenComparingInt(Pair::to));
+                options.add(pairs);
             }
-            if(pairs.isEmpty() && samples.size()+289<=limit) {
-                // Inspect isolated spills too. Never invent an ocean connection
-                // when no verified receiving water is in range.
-                var centre=pos(id);
-                for(int x=centre.x-128;x<=centre.x+128;x+=16)
-                    for(int z=centre.z-128;z<=centre.z+128;z+=16)
-                        samples.computeIfAbsent(new Pos(x,z),p->terrain.sample(p.x,p.z));
-            }
-            pairs.sort(Comparator.comparingInt(Pair::distance));
-            stop=Math.min(limit,samples.size()+(water?4000:1800));
-            for(var pair:pairs.subList(0,Math.min(12,pairs.size()))) {
-                if(samples.size()>=stop) break;
-                var route=refine(pair,water);
-                if(route.isEmpty()) continue;
-                result.add(new Route(pair.from,pair.to,water,route));
-                reserved.addAll(route.subList(1,route.size()-1));
-                break;
+            options.sort(Comparator.comparingInt(v->v.getFirst().distance));
+            for(var pairs:options) {
+                if(samples.size()>=limit) break;
+                attempted++;
+                stop=Math.min(limit,samples.size()+(water?4000:1800));
+                for(var pair:pairs.subList(0,Math.min(12,pairs.size()))) {
+                    if(samples.size()>=stop) break;
+                    var route=refine(pair,water);
+                    if(route.isEmpty()) continue;
+                    result.add(new Route(pair.from,pair.to,water,route));
+                    reserved.addAll(route.subList(1,route.size()-1));
+                    break;
+                }
             }
         }
         return List.copyOf(result);

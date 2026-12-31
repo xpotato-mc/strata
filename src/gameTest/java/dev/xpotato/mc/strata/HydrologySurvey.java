@@ -63,7 +63,7 @@ public final class HydrologySurvey {
                             }
                         }
                         System.out.println("OUTLET "+seed+" samples="+survey.samples.size()+" routes="+routes.size()
-                                +" marine="+routes.stream().filter(OutletSurvey.Route::ocean).count()+" ms="+(System.nanoTime()-start)/1000000);
+                                +" groups="+survey.groups+" noTarget="+survey.unreachable+" tried="+survey.attempted+" marine="+routes.stream().filter(OutletSurvey.Route::ocean).count()+" ms="+(System.nanoTime()-start)/1000000);
                         return null;
                     }));
                 }

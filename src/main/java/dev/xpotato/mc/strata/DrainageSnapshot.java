@@ -8,7 +8,7 @@ import java.util.zip.CRC32;
 /** A replaceable, world-local cache of the fixed, origin-centred survey.
  * Bump FORMAT when either the grid or the generator contract changes. */
 record DrainageSnapshot(long seed,int layout,int sea,List<Node> nodes,List<OutletSurvey.Route> routes) {
-    private static final int FORMAT=0x53540501;
+    private static final int FORMAT=0x53540601;
     private static final int MAX=16*1024*1024;
     record Node(int x,int z,int floor,int y,int next,int basin,int lake,int runoff,int flags) {}
     static DrainageSnapshot capture(long seed,int layout,int sea,DrainageMesh mesh,

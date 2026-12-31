@@ -90,7 +90,7 @@ public final class DrainageAtlas {
                 if(c.end()==End.UNKNOWN) unknown++;
             }
             System.out.printf(Locale.ROOT,"%s %d %d routes=%d/%d ok=%d held=%d fixed=%d lost=%d gone=%d new=%d newHeld=%d basin=%d unknown=%d ms=%.1f%n",
-                mode==4?"V5":"V4",seed,mode,routes.stream().filter(v->!v.ocean()).count(),routes.stream().filter(OutletSurvey.Route::ocean).count(),
+                mode==4?"V6A":"CONTROL",seed,mode,routes.stream().filter(v->!v.ocean()).count(),routes.stream().filter(OutletSurvey.Route::ocean).count(),
                 diff[0][2]+diff[1][2]+diff[2][2],diff[0][1]+diff[1][1]+diff[2][1],diff[1][2],diff[2][0]+diff[2][1],
                 diff[1][0],diff[0][2],diff[0][1]+diff[2][1],basins,unknown,time/1e6);
             if(mode==3) {
