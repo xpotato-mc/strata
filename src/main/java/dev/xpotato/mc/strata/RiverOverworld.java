@@ -40,7 +40,8 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
     public static boolean inLane(net.minecraft.server.level.WorldGenRegion region,BlockPos pos) {
         if(pos.getY()<57 || pos.getY()>116) return false;
         var source=region.getLevel().getChunkSource();
-        if(!(source.getGenerator() instanceof RiverOverworld river) || !river.extended) return false;
+        if(!(source.getGenerator() instanceof RiverOverworld river && river.extended)
+                && !(source.getGenerator() instanceof Continents continents && continents.layout>=41)) return false;
         int x=pos.getX(),z=pos.getZ();
         var c=Mainstem.window(source.randomState().sampler(),x,z,true).cross(x,z);
         return c!=null && c.offset()<=Math.min(4,c.radius()-1)
@@ -104,7 +105,7 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
         return false;
     }
 
-    net.minecraft.world.level.levelgen.structure.StructureStart relocate(
+    static net.minecraft.world.level.levelgen.structure.StructureStart relocate(ChunkGenerator generator,
             net.minecraft.world.level.levelgen.structure.StructureStart original,
             java.util.function.Function<net.minecraft.world.level.ChunkPos,
                     net.minecraft.world.level.levelgen.structure.StructureStart> generate,RandomState state) {
@@ -119,7 +120,7 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
             if(radius<2) continue;
             var pos=new net.minecraft.world.level.ChunkPos(origin.x+dx,origin.z+dz);
             int x=pos.getMinBlockX(),z=pos.getMinBlockZ();
-            if(!original.getStructure().biomes().contains(getBiomeSource().getNoiseBiome(x>>2,16,z>>2,state.sampler()))) continue;
+            if(!original.getStructure().biomes().contains(generator.getBiomeSource().getNoiseBiome(x>>2,16,z>>2,state.sampler()))) continue;
             int penalty=radius*6;
             for(int u=-64;u<=64;u+=16) for(int v=-64;v<=64;v+=16) {
                 var c=Mainstem.window(state.sampler(),x+u,z+v,true).cross(x+u,z+v);
@@ -165,18 +166,23 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
             net.minecraft.world.level.chunk.ChunkGeneratorStructureState state,StructureManager manager,
             ChunkAccess chunk,net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates) {
         super.createStructures(registries,state,manager,chunk,templates);
-        if(!extended) return;
+        if(extended) protectVillages(this,registries,state,chunk,templates);
+    }
+
+    static void protectVillages(ChunkGenerator generator,net.minecraft.core.RegistryAccess registries,
+            net.minecraft.world.level.chunk.ChunkGeneratorStructureState state,ChunkAccess chunk,
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates) {
         var registry=registries.registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
         for(var start:java.util.List.copyOf(chunk.getAllStarts().values())) {
             if(!start.isValid()) continue;
             var structure=start.getStructure();
             var key=registry.getKey(structure);
             if(key==null || !key.getNamespace().equals("minecraft") || !key.getPath().startsWith("village_")) continue;
-            var safe=relocate(start,pos->structure.generate(registries,this,getBiomeSource(),state.randomState(),
+            var safe=relocate(generator,start,pos->structure.generate(registries,generator,generator.getBiomeSource(),state.randomState(),
                     templates,state.getLevelSeed(),pos,start.getReferences(),chunk,structure.biomes()::contains),state.randomState());
             if(safe==start && blocksRoute(start,state.randomState())) {
                 var compact=compactVillage(registries,structure);
-                if(compact!=null) safe=relocate(start,pos->compact.generate(registries,this,getBiomeSource(),
+                if(compact!=null) safe=relocate(generator,start,pos->compact.generate(registries,generator,generator.getBiomeSource(),
                         state.randomState(),templates,state.getLevelSeed(),pos,start.getReferences(),chunk,
                         structure.biomes()::contains),state.randomState());
             }
@@ -196,7 +202,10 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
     @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel world,ChunkAccess chunk,
             StructureManager structures) {
         super.applyBiomeDecoration(world,chunk,structures);
-        if(!extended) return;
+        if(extended) clearLane(world,chunk,structures);
+    }
+
+    static void clearLane(net.minecraft.world.level.WorldGenLevel world,ChunkAccess chunk,StructureManager structures) {
         var origin=chunk.getPos();
         int x0=origin.getMinBlockX(),z0=origin.getMinBlockZ();
         var window=Mainstem.window(world.getLevel().getChunkSource().randomState().sampler(),x0,z0,true);
@@ -248,6 +257,15 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
         }
     }
 
+    static boolean road(StructureManager structures,net.minecraft.world.level.levelgen.structure.StructureStart start,
+            net.minecraft.world.level.levelgen.structure.StructurePiece piece) {
+        return piece instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pool
+                                && pool.getElement().getProjection()==net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection.TERRAIN_MATCHING
+                                && structures.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                                        .getResourceKey(start.getStructure()).map(key->key.location().getNamespace().equals("minecraft")
+                                                && key.location().getPath().startsWith("village_")).orElse(false);
+    }
+
     @Override public void buildSurface(ChunkAccess chunk,WorldGenerationContext context,RandomState state,
             StructureManager structures,BiomeManager biomes,Registry<Biome> registry,Blender blender) {
         var pos=chunk.getPos();
@@ -260,11 +278,7 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
                 for(var piece:start.getPieces()) {
                     var box=piece.getBoundingBox();
                     if(box.intersects(x0-3,z0-3,x0+18,z0+18)) {
-                        boolean road=extended && piece instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pool
-                                && pool.getElement().getProjection()==net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection.TERRAIN_MATCHING
-                                && structures.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
-                                        .getResourceKey(start.getStructure()).map(key->key.location().getNamespace().equals("minecraft")
-                                                && key.location().getPath().startsWith("village_")).orElse(false);
+                        boolean road=extended && road(structures,start,piece);
                         boxes.add(new Guard(box,road));
                     }
                 }

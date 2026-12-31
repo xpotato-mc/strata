@@ -4,7 +4,7 @@
       "type": "strata:deep_overworld",
       "generator": {
         "type": "strata:continents",
-        "layout": 38,
+        "layout": 41,
         "biome_source": {"type":"strata:tropical_shelf","base":{"type":"minecraft:multi_noise","preset":"minecraft:overworld"},"lagoon":"strata:lagoon","reef":"strata:coral_reef","caves":{"limestone":"strata:limestone_caves","crystal":"strata:crystal_vault","lake":"strata:subterranean_lake","volcanic":"strata:lava_tubes","fungal":"strata:fungal_caves"},"regions":{"gorge":"strata:mist_gorge","montane":"strata:montane_forest","woods":"strata:autumn_woods","marsh":"strata:salt_marsh","kelp":"strata:kelp_forest","vent":"strata:vent_field"},"inland":{"lake":"strata:upland_lake","stream":"strata:mountain_stream","delta":"strata:river_delta"}},
         "settings":"minecraft:large_biomes"
       }

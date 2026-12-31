@@ -148,9 +148,14 @@ final class Landform {
     }
     private final boolean eroded,coastal,dunes,inlets,abyss,transitions;
     final int layout;
+    final Mainstem.Window window;
     boolean organicSediment() { return layout>=34; }
     Mainstem.Cross crossing(int x,int z) {
         int a=originX+x,b=originZ+z;
+        if(window!=null) {
+            var view=(a>>4)==(originX>>4) && (b>>4)==(originZ>>4)?window:Mainstem.window(climate,a,b,true);
+            return view.cross(a,b);
+        }
         return layout>=39?Mainstem.at(climate,a,b,layout>=40).cross(a,b):null;
     }
     Shape column(int x,int z,int ground,int sea) {
@@ -278,6 +283,7 @@ final class Landform {
         abyss=layout>=23;
         transitions=layout>=26;
         this.layout=layout;
+        window=layout>=41?Mainstem.window(sampler,x,z,true):null;
         this.modern=layout>=2;
         climate=sampler;
         originX=x; originZ=z;

@@ -58,7 +58,7 @@ public final class PassageTests {
         var normal=reg.registryOrThrow(Registries.WORLD_PRESET).get(ResourceLocation.parse("minecraft:normal")).overworld().orElseThrow().generator();
         h.assertTrue(normal instanceof RiverOverworld,"normal preset missing");
         int arms=0,seams=0;
-        int rivers=0,checks=0;
+        int rivers=0,checks=0,continental=0;
         for(long seed:new long[]{42,-7401689137358634793L,-3798231996145433414L}) {
             var state=RandomState.create(((RiverOverworld)normal).generatorSettings().value(),noise,seed);
             var vanilla=state.sampler();
@@ -90,6 +90,19 @@ public final class PassageTests {
                             && col.getBlock(y+1).isAir() && col.getBlock(bed).blocksMotion() && bed<y,
                             "tributary column "+seed+" "+x+" "+z);
                 }
+                var basin=Mainstem.basin(sampler,a*4096,b*4096);
+                if(!basin.arms.isEmpty()) {
+                    var pt=basin.arms.getFirst().a();
+                    int x=(int)Math.round(pt.x()),z=(int)Math.round(pt.z());
+                    var grid=new Landform(sampler,x&~15,z&~15,gen.layout);
+                    var span=grid.crossing(x&15,z&15);
+                    var cut=grid.column(x&15,z&15,110,62);
+                    h.assertTrue(span!=null && cut.wet() && cut.water()==span.stage(),"continental tributary");
+                    var site=new Quay(new net.minecraft.core.BlockPos(x,span.stage(),z),
+                            net.minecraft.core.Direction.NORTH,Quay.Plan.FARM,true);
+                    h.assertTrue(site.obstructs(sampler),"farm across channel");
+                    continental++;
+                }
                 var baseline=Mainstem.at(sampler,a*4096,b*4096);
                 var r=Mainstem.at(sampler,a*4096,b*4096,true);
                 h.assertTrue(r.line.isEmpty()==baseline.line.isEmpty(),"lost catchment");
@@ -120,6 +133,8 @@ public final class PassageTests {
                 System.out.println("BOAT_PATH "+seed+" "+a+" "+b+" "+(int)r.length+" "+r.line.getFirst()+" "+r.line.getLast().b());
             }
         }
+        h.assertTrue(continental>0,"missing continental tributaries");
+        System.out.println("CONTINENTAL_RIVERS_OK "+continental);
         h.assertTrue(seams>0,"no boundary crossing");
         System.out.println("BASIN_CROSSINGS "+seams);
         // Force a vanilla plains village onto a known tributary. Keep the start
@@ -134,7 +149,7 @@ public final class PassageTests {
         var origin=new net.minecraft.world.level.ChunkPos(-186,-143);
         var conflict=place.apply(origin);
         h.assertTrue(conflict.isValid() && RiverOverworld.blocksRoute(conflict,fixed),"missing village fixture");
-        var safe=generator.relocate(conflict,place,fixed);
+        var safe=RiverOverworld.relocate(generator,conflict,place,fixed);
         h.assertTrue(safe.isValid() && safe.getChunkPos().equals(origin) && !RiverOverworld.blocksRoute(safe,fixed),
                 "village still obstructs tributary");
         System.out.println("RIVER_VILLAGE_OK pieces="+safe.getPieces().size());

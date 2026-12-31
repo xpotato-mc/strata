@@ -99,7 +99,7 @@ jobs:
           grep -F SEABED_OK tests.log
           grep -F RELIEF_BELT_OK tests.log
           test "$(grep -c "RELIEF_OK layout=34 seed=" tests.log)" -eq 4
-          test "$(grep -c "LANDSCAPE_OK layout=38 seed=" tests.log)" -eq 4
+          test "$(grep -c "LANDSCAPE_OK layout=41 seed=" tests.log)" -eq 4
           test "$(grep -c "STRUCTURE_SITE " tests.log)" -eq 16
           grep -F REACH_OK tests.log
           grep -F PARITY_OK tests.log

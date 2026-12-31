@@ -19,7 +19,7 @@ def tag(value):
 
 preset=Path(__file__).resolve().parents[2]/'src/main/resources/data/strata/worldgen/world_preset/continents.json'
 world=json.loads(preset.read_text(encoding='utf-8'))
-assert world['dimensions']['minecraft:overworld']['generator']['layout']==38
+assert world['dimensions']['minecraft:overworld']['generator']['layout']==41
 yes,no=(1,bytes([1])),(1,bytes([0]))
 d=dict(DataVersion=integer(3955),version=integer(19133),WasModded=yes,forgeLifecycle=tag('stable'),
        Version=(10,compound(dict(Id=integer(3955),Series=tag('main'),Snapshot=no,Name=tag('1.21.1')))),
@@ -73,7 +73,7 @@ def write_save(z,folder,title,seed,sites):
                        'title @s actionbar '+data({'text':label,'color':'gold'}),'function strata_trial:menu'])
     links.append({'text':' [流域推計]','color':'green','clickEvent':{'action':'run_command','value':'/strata watershed'}})
     links.append({'text':' [原点流域]','color':'green','clickEvent':{'action':'run_command','value':'/execute positioned 0 100 0 run strata watershed'}})
-    if folder=='Strata-River-a9/':
+    if folder=='Strata-River-a13/':
         links.insert(1,{'text':' [源流から乗船]','color':'yellow','clickEvent':{'action':'run_command','value':'/function strata_trial:boat'}})
         function('boat',['ride @s dismount','gamemode creative @s',
                          'execute in minecraft:overworld run tp @s 2752.5 75 -1407.5 -135 10',
@@ -82,19 +82,19 @@ def write_save(z,folder,title,seed,sites):
     function('menu',['tellraw @s '+data(links),'tellraw @s '+data({'text':'T でチャットを開いて選択  /function strata_trial:menu で再表示','color':'gray'})])
 
 with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as z:
-    write_save(z,'Strata-Inlet-a9/','Strata | Inlet (alpha 9)',-7401689137358634793,
+    write_save(z,'Strata-Inlet-a13/','Strata | Inlet (alpha 13)',-7401689137358634793,
                [('coast','報告地点',4889,64,-132,0,38),('above','上空',4889,98,-132,0,88)])
-    write_save(z,'Strata-Vanilla-42-a9/','Strata | Vanilla Tour 42 (alpha 9)',42,vanilla)
-    write_save(z,'Strata-Reef-a9/','Strata | Reef (alpha 9)',-3798231996145433414,
+    write_save(z,'Strata-Vanilla-42-a13/','Strata | Vanilla Tour 42 (alpha 13)',42,vanilla)
+    write_save(z,'Strata-Reef-a13/','Strata | Reef (alpha 13)',-3798231996145433414,
                [('coast','岩礁',-5610,81,-1384,0,48),('chamber','試練の間上空',-3130,74,-327,124,57)])
-    write_save(z,'Strata-Trial-42-a9/','Strata | Terrain Trial 42 (alpha 9)',42,sites)
-    write_save(z,'Strata-Field-38-a9/','Strata | Field 38 (alpha 9)',1331092576155797310,field)
+    write_save(z,'Strata-Trial-42-a13/','Strata | Terrain Trial 42 (alpha 13)',42,sites)
+    write_save(z,'Strata-Field-41-a13/','Strata | Field 41 (alpha 13)',1331092576155797310,field)
 
     generator=world['dimensions']['minecraft:overworld']['generator']
     generator['layout']=40
-    write_save(z,'Strata-River-a9/','Strata | Headwaters (alpha 9)',-7401689137358634793,
+    write_save(z,'Strata-River-a13/','Strata | Headwaters (legacy 40)',-7401689137358634793,
                [('coast','湧水池',2752,79,-1408,-135,20),('sea','沖合',3072,80,-2240,0,75)])
-    generator['layout']=38
+    generator['layout']=41
 
 # Optionally bundle the same clean save with the standalone release jar.
 if len(sys.argv)==4:

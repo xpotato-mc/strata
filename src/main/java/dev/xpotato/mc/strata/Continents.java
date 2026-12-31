@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,40).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,41).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -188,6 +188,7 @@ final class Continents extends NoiseBasedChunkGenerator {
             net.minecraft.world.level.chunk.ChunkGeneratorStructureState state,StructureManager manager,
             ChunkAccess chunk,net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates) {
         super.createStructures(registries,state,manager,chunk,templates);
+        if(layout>=41) RiverOverworld.protectVillages(this,registries,state,chunk,templates);
         if(layout>=37) {
             var trial=registries.registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
                     .get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("trial_chambers"));
@@ -228,6 +229,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         boolean enabled=layout>=20 && RiverNavigation.caverns() && RiverNavigation.groundwater();
         boolean gallery=enabled && KarstGallery.generate(w,chunk);
         super.applyBiomeDecoration(w,chunk,structures);
+        if(layout>=41) RiverOverworld.clearLane(w,chunk,structures);
         if(enabled) KarstGallery.skylight(w,chunk,gallery);
         if(gallery) return;
         // A successful cavity owns this structure-free chunk's remaining geology pass.
@@ -257,6 +259,17 @@ final class Continents extends NoiseBasedChunkGenerator {
         Landform grid=new Landform(state.sampler(),x0,z0,layout);
         BlockPos.MutableBlockPos cursor=new BlockPos.MutableBlockPos();
         var starts=structures.startsForStructure(origin,s->s.terrainAdaptation()!=TerrainAdjustment.NONE);
+        // The full village box includes empty plazas. Protect individual pieces
+        // along the sailing lane, keeping the original terrain rules elsewhere.
+        record Guard(BoundingBox box,boolean road) {}
+        var guards=new java.util.ArrayList<Guard>();
+        if(layout>=41 && !grid.window.rivers().isEmpty())
+            for(var start:structures.startsForStructure(origin,s->true))
+                for(var piece:start.getPieces()) {
+                    var box=piece.getBoundingBox();
+                    if(box.intersects(x0-3,z0-3,x0+18,z0+18))
+                        guards.add(new Guard(box,RiverOverworld.road(structures,start,piece)));
+                }
         var padded=new java.util.HashSet<BoundingBox>();
         var pieces=new java.util.ArrayList<BoundingBox>();
         if(layout>=32) for(var start:starts) {
@@ -284,7 +297,10 @@ final class Continents extends NoiseBasedChunkGenerator {
             var shape=grid.column(x,z,floor,getSeaLevel()-1);
             if(checkRoof(shape,floor))
                 shape=openRoof(shape,y->chunk.getBlockState(cursor.set(a,y,b)),chunk);
-            if(!starts.isEmpty() && shape.kind()!=Landform.Kind.BASE)
+            var span=layout>=41?grid.crossing(x,z):null;
+            if(span!=null && span.offset()<span.radius() && shape.kind()==Landform.Kind.RIVER) {
+                for(var guard:guards) shape=RiverOverworld.guard(shape,floor,a,b,guard.box(),guard.road());
+            } else if(!starts.isEmpty() && shape.kind()!=Landform.Kind.BASE)
                 for(var start:starts) {
                     var box=start.getBoundingBox();
                     if(layout>=37 && shape.kind()==Landform.Kind.SEA && start.getStructure().terrainAdaptation()==TerrainAdjustment.ENCAPSULATE) {

@@ -2,6 +2,8 @@
 
 Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を入れずに動く森林・地形拡張の開発版。
 
+新規の主対象は「Strata 大陸と深海」（strata:continents、生成規則 41）。大陸・深海・地域材・内陸集落・沿岸集落に、広域の本流と支流、村の再配置、航路保護を組み合わせる。既存の生成規則 38～40 はそのまま読み込む。通常ワールドの設定は維持する。
+
 **[地形試遊版 0.63.0-alpha.7 をダウンロード](https://github.com/xpotato-mc/strata/releases/download/v0.63.0-alpha.7/Strata-Terrain-Trial-1.21.1-0.63.0-alpha.7.zip)**
 
 新規の NeoForge 環境に ZIP の mods と saves を展開し、入り江の再現地点は「Inlet」、各種の村・洋館・前哨基地は「Terrain Trial 42」、イグルー・古代都市・難破船などは「Vanilla Tour 42」を開く。T で地点名を選択できる。[導入と操作方法](tools/trial/README.md)・[バイオームと水系の検査](tools/reach-038.md)

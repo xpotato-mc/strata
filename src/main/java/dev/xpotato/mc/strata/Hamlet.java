@@ -41,16 +41,21 @@ final class Hamlet extends Structure {
         var plan=g.layout<13?base:district(base,y,Geology.zone(point),
                 OreBelt.rich(c.seed(),c.chunkPos().x,c.chunkPos().z));
         var d=Direction.from2DDataValue(c.random().nextInt(4));
-        for(int v=-21;v<=14;v+=7) for(int u=-10;u<=10;u+=10) {
-            var p=center.relative(d,v).relative(d.getClockWise(),u);
-            int bed=g.getBaseHeight(p.getX(),p.getZ(),Heightmap.Types.OCEAN_FLOOR_WG,c.heightAccessor(),c.randomState());
-            if(Math.abs(bed-1-y)>3 || bed<=g.getSeaLevel()) return Optional.empty();
-            if(bed!=g.getBaseHeight(p.getX(),p.getZ(),Heightmap.Types.WORLD_SURFACE_WG,c.heightAccessor(),c.randomState()))
-                return Optional.empty();
+        orientation: for(int turn=0;turn<(g.layout>=41?4:1);turn++,d=d.getClockWise()) {
+            for(int v=-21;v<=14;v+=7) for(int u=-10;u<=10;u+=10) {
+                var p=center.relative(d,v).relative(d.getClockWise(),u);
+                int bed=g.getBaseHeight(p.getX(),p.getZ(),Heightmap.Types.OCEAN_FLOOR_WG,c.heightAccessor(),c.randomState());
+                if(Math.abs(bed-1-y)>3 || bed<=g.getSeaLevel()) continue orientation;
+                if(bed!=g.getBaseHeight(p.getX(),p.getZ(),Heightmap.Types.WORLD_SURFACE_WG,c.heightAccessor(),c.randomState()))
+                    continue orientation;
+            }
+            boolean city=g.layout>=14 && plan==Quay.Plan.MINING && Geology.zone(point)!=null
+                    && OreBelt.rich(c.seed(),c.chunkPos().x,c.chunkPos().z) && wingsFit(c,g,center,d,y);
+            var origin=center.atY(y);
+            var site=new Quay(origin,d,city?Quay.Plan.MINING_CITY:plan,g.layout>=11);
+            if(g.layout>=41 && site.obstructs(c.randomState().sampler())) continue;
+            return Optional.of(new GenerationStub(origin,b->b.addPiece(site)));
         }
-        boolean city=g.layout>=14 && plan==Quay.Plan.MINING && Geology.zone(point)!=null
-                && OreBelt.rich(c.seed(),c.chunkPos().x,c.chunkPos().z) && wingsFit(c,g,center,d,y);
-        var origin=center.atY(y);
-        return Optional.of(new GenerationStub(origin,b->b.addPiece(new Quay(origin,d,city?Quay.Plan.MINING_CITY:plan,g.layout>=11))));
+        return Optional.empty();
     }
 }
