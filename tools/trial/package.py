@@ -33,7 +33,7 @@ sites=[('coast','村と海岸',-9645,146,-2953,-95,69),('bay','小湾',-24224,16
        ('river','中州',-26342,137,-2801,180,58),('lake','氷河湖',199033,179,-399056,125,26)]
 field=[('coast','川岸',-1711,88,-346,0,77),('village','杉の村',-1840,125,-468,100,55),
        ('isle','海柱跡',-761,83,-841,0,80),('temple','海底神殿',-322,75,-949,-18,30),
-       ('mushroom','キノコ島',5584,149,-52368,0,78)]
+       ('hill','岩山',4450,123,-1900,-160,8),('mushroom','キノコ島',5584,149,-52368,0,78)]
 
 def write_save(z,folder,title,seed,sites):
     tags=dict(d,LevelName=tag(title),SpawnX=integer(sites[0][2]),SpawnZ=integer(sites[0][4]),
@@ -55,8 +55,8 @@ def write_save(z,folder,title,seed,sites):
     function('menu',['tellraw @s '+data(links),'tellraw @s '+data({'text':'T でチャットを開いて選択  /function strata_trial:menu で再表示','color':'gray'})])
 
 with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as z:
-    write_save(z,'Strata-Trial-42-a2/','Strata | Terrain Trial 42 (alpha 2)',42,sites)
-    write_save(z,'Strata-Field-34/','Strata | Field 34',1331092576155797310,field)
+    write_save(z,'Strata-Trial-42-a3/','Strata | Terrain Trial 42 (alpha 3)',42,sites)
+    write_save(z,'Strata-Field-34-a3/','Strata | Field 34 (alpha 3)',1331092576155797310,field)
 
 # Optionally bundle the same clean save with the standalone release jar.
 if len(sys.argv)==4:

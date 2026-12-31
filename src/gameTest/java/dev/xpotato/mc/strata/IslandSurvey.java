@@ -66,5 +66,25 @@ final class IslandSurvey {
         h.assertTrue(count(map,32)[0]==1,"multi-chunk island");
         map[32*10+16]|=(1L<<17)-1;
         h.assertTrue(count(map,32)[0]==0,"supported ledge");
+        // Probe a vertical sliver, a retained overhang, a cross-border group,
+        // and a 65-block mass above the old Y=94 limit. Each pass owns one chunk.
+        var east=new ProtoChunk(new net.minecraft.world.level.ChunkPos(1,0),UpgradeData.EMPTY,level,reg,null);
+        east.setPersistedStatus(ChunkStatus.NOISE);
+        for(int y=122;y<=124;y++) chunk.setBlockState(new BlockPos(6,y,6),Blocks.STONE.defaultBlockState(),false);
+        for(int y=104;y<=168;y++) chunk.setBlockState(new BlockPos(10,y,7),Blocks.STONE.defaultBlockState(),false);
+        for(int y=63;y<=127;y++) east.setBlockState(new BlockPos(16,y,9),Blocks.STONE.defaultBlockState(),false);
+        var supported=new BlockPos(15,127,9);
+        var loose=new BlockPos(15,137,9);
+        chunk.setBlockState(supported,Blocks.STONE.defaultBlockState(),false);
+        chunk.setBlockState(loose,Blocks.DIRT.defaultBlockState(),false);
+        east.setBlockState(loose.east(),Blocks.STONE.defaultBlockState(),false);
+        LooseRock.clean(east,chunk);
+        h.assertTrue(chunk.getBlockState(loose).isAir() && east.getBlockState(loose.east()).is(Blocks.STONE),"edge ownership");
+        LooseRock.clean(chunk,east);
+        h.assertTrue(east.getBlockState(loose.east()).isAir() && chunk.getBlockState(supported).is(Blocks.STONE),"edge support");
+        for(int y=122;y<=124;y++) h.assertTrue(chunk.getBlockState(new BlockPos(6,y,6)).isAir(),"high stone sliver");
+        h.assertTrue(chunk.getBlockState(new BlockPos(10,104,7)).is(Blocks.STONE),"mass limit");
+        h.assertTrue(chunk.getBlockState(new BlockPos(9,68,9)).is(Blocks.STONE),"preserve log contact");
+        System.out.println("HIGH_ROCK_OK");
     }
 }
