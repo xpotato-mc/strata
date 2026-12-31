@@ -55,10 +55,16 @@ public final class PassageTests {
             h.assertTrue(!bank.wet() && bank.floor()>62,"unsealed bank "+i);
             if(i>=10) h.assertTrue(bank.floor()>lake.water(),"no divide");
         }
+        var normal=reg.registryOrThrow(Registries.WORLD_PRESET).get(ResourceLocation.parse("minecraft:normal")).overworld().orElseThrow().generator();
+        h.assertTrue(normal instanceof RiverOverworld,"normal preset missing");
+        int arms=0;
         int rivers=0,checks=0;
         for(long seed:new long[]{42,-7401689137358634793L,-3798231996145433414L}) {
+            var vanilla=RandomState.create(((RiverOverworld)normal).generatorSettings().value(),noise,seed).sampler();
             var sampler=RandomState.create(gen.generatorSettings().value(),noise,seed).sampler();
             for(int a=-1;a<=0;a++) for(int b=-1;b<=0;b++) {
+                var network=Mainstem.network(vanilla,a*4096,b*4096);
+                arms+=verify(h,network);
                 var baseline=Mainstem.at(sampler,a*4096,b*4096);
                 var r=Mainstem.at(sampler,a*4096,b*4096,true);
                 h.assertTrue(r.line.isEmpty()==baseline.line.isEmpty(),"lost catchment");
@@ -89,8 +95,34 @@ public final class PassageTests {
                 System.out.println("BOAT_PATH "+seed+" "+a+" "+b+" "+(int)r.length+" "+r.line.getFirst()+" "+r.line.getLast().b());
             }
         }
+        h.assertTrue(arms>0,"no tributaries");
+        System.out.println("NORMAL_RIVER_OK segments="+arms);
         h.assertTrue(rivers==5,"too few routes");
         System.out.println("BOAT_CHECK "+rivers+" "+checks);
         h.succeed();
+    }
+
+    private static int verify(GameTestHelper h,Mainstem river) {
+        var connected=new HashMap<Mainstem.Point,Double>();
+        for(var s:river.line.reversed()) {
+            h.assertTrue(s.head()>=s.tail() && s.tail()==connected.getOrDefault(s.b(),62.0),"broken trunk");
+            connected.put(s.a(),s.head());
+        }
+        for(int i=0;i<river.arms.size();i+=2) {
+            for(int j=i+1;j>=i;j--) {
+                var s=river.arms.get(j);
+                h.assertTrue(s.head()>=s.tail() && s.tail()==connected.getOrDefault(s.b(),-1.0),"disconnected tributary");
+                connected.put(s.a(),s.head());
+                for(int k=0;k<=100;k++) {
+                    var p=s.a().mix(s.b(),k*.01);
+                    int x=(int)Math.round(p.x()),z=(int)Math.round(p.z());
+                    var shape=RiverOverworld.profile(river,x,z,110);
+                    h.assertTrue(shape!=null && shape.wet(),"dry tributary "+x+" "+z);
+                    var box=new net.minecraft.world.level.levelgen.structure.BoundingBox(x,shape.floor(),z,x+4,120,z+4);
+                    h.assertTrue(Continents.protect(shape,110,x,z,box).kind()==Landform.Kind.BASE,"exposed structure");
+                }
+            }
+        }
+        return river.arms.size();
     }
 }

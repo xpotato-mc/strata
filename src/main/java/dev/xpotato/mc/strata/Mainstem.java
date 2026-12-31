@@ -13,15 +13,22 @@ final class Mainstem {
     static Mainstem at(Climate.Sampler sampler,int x,int z) {
         return at(sampler,x,z,false);
     }
+    private static final Map<Climate.Sampler,Map<Long,Mainstem>> NETWORK=new WeakHashMap<>();
     static Mainstem at(Climate.Sampler sampler,int x,int z,boolean graded) {
-        var cache=graded?REACHES:CACHE;
+        return lookup(sampler,x,z,graded,false);
+    }
+    static Mainstem network(Climate.Sampler sampler,int x,int z) {
+        return lookup(sampler,x,z,true,true);
+    }
+    private static Mainstem lookup(Climate.Sampler sampler,int x,int z,boolean graded,boolean network) {
+        var cache=network?NETWORK:graded?REACHES:CACHE;
         Map<Long,Mainstem> map;
         synchronized(cache) {
             map=cache.computeIfAbsent(sampler,k->new LinkedHashMap<>(16,.75f,true));
         }
         int a=Math.floorDiv(x,SIZE),b=Math.floorDiv(z,SIZE);
         synchronized(map) {
-            var river=map.computeIfAbsent(ChunkPos.asLong(a,b),k->new Mainstem(sampler,a,b,graded));
+            var river=map.computeIfAbsent(ChunkPos.asLong(a,b),k->new Mainstem(sampler,a,b,graded,network));
             if(map.size()>32) map.remove(map.keySet().iterator().next());
             return river;
         }
@@ -66,6 +73,9 @@ final class Mainstem {
 
     // Route only to a patch of deep sea, never to a survey edge or isolated coast cell.
     Mainstem(Climate.Sampler sampler,int tx,int tz,boolean graded) {
+        this(sampler,tx,tz,graded,false);
+    }
+    private Mainstem(Climate.Sampler sampler,int tx,int tz,boolean graded,boolean network) {
         this.graded=graded;
         var c=new Catchment(65,tx*SIZE+SIZE/2,tz*SIZE+SIZE/2);
         int n=c.n;
@@ -108,6 +118,7 @@ final class Mainstem {
         if(start<0) { length=0; return; }
         var path=new ArrayList<Point>();
         for(int i=start;i>=0;i=c.sea[i]?end[i]:c.next[i]) path.add(new Point(c.x(i),c.z(i)));
+        var knots=new ArrayList<>(path);
         if(graded) path=fair(path,c);
         for(int pass=0;pass<3;pass++) {
             var smooth=new ArrayList<Point>();
@@ -141,10 +152,59 @@ final class Mainstem {
             var b=path.get(i);
             var seg=new Segment(a,b,d[i-1],d[i]-d[i-1],h[i-1],h[i]);
             line.add(seg);
+            index(seg,index);
+        }
+        if(network) tributaries(c,start,knots);
+    }
+
+    private static void index(Segment seg,Map<Long,List<Segment>> index) {
+            Point a=seg.a,b=seg.b;
             for(int x=(int)Math.floor(Math.min(a.x,b.x)-48)>>4;x<=((int)Math.ceil(Math.max(a.x,b.x)+48)>>4);x++)
                 for(int z=(int)Math.floor(Math.min(a.z,b.z)-48)>>4;z<=((int)Math.ceil(Math.max(a.z,b.z)+48)>>4);z++)
                     index.computeIfAbsent(ChunkPos.asLong(x,z),k->new ArrayList<>()).add(seg);
+    }
+
+    final List<Segment> arms=new ArrayList<>();
+    private final Map<Long,List<Segment>> branches=new HashMap<>();
+    private record Node(Point point,double stage) {}
+
+    // Expand upstream only from nodes with a proven path to the offshore outlet.
+    // Pin lattice junctions to the smoothed trunk, not the original survey knot.
+    private void tributaries(Catchment c,int start,List<Point> knots) {
+        var nodes=new HashMap<Integer,Node>();
+        var queue=new ArrayDeque<Integer>();
+        int k=0;
+        for(int i=start;!c.sea[i];i=c.next[i]) {
+            Point knot=knots.get(k++);
+            Segment nearest=Collections.min(line,Comparator.comparingDouble(s->s.a.distance(knot)));
+            nodes.put(i,new Node(nearest.a,nearest.head));
+            if(k>1) queue.add(i);
         }
+        while(!queue.isEmpty()) {
+            int parent=queue.remove();
+            Node outlet=nodes.get(parent);
+            for(int dz=-1;dz<=1;dz++) for(int dx=-1;dx<=1;dx++) {
+                int i=parent+dz*c.n+dx;
+                if(c.next[i]!=parent || nodes.containsKey(i) || c.area[i]<3) continue;
+                Point a=new Point(c.x(i),c.z(i)),b=outlet.point;
+                double len=a.distance(b);
+                double head=Math.clamp(c.ground[i]-3,outlet.stage,outlet.stage+len/20);
+                nodes.put(i,new Node(a,head));
+                queue.add(i);
+                // A short level reach prevents a lip where the side channel meets the trunk.
+                Point bend=a.mix(b,.5);
+                double wave=.055*Math.sin(a.x*.021+a.z*.04);
+                bend=new Point(bend.x+(b.z-a.z)*wave,bend.z-(b.x-a.x)*wave);
+                double mid=outlet.stage+.4*(head-outlet.stage);
+                arm(a,bend,head,mid);
+                arm(bend,b,mid,outlet.stage);
+            }
+        }
+    }
+    private void arm(Point a,Point b,double head,double tail) {
+        Segment s=new Segment(a,b,0,a.distance(b),head,tail);
+        arms.add(s);
+        index(s,branches);
     }
 
     record Cross(double offset,double radius,int stage,int depth,Direction heading,double shelf) {
@@ -177,8 +237,27 @@ final class Mainstem {
             return new Landform.Shape(Landform.Kind.BANK,y,y);
         }
     }
+    boolean indexed(int x,int z) {
+        long key=ChunkPos.asLong(x>>4,z>>4);
+        return index.containsKey(key) || branches.containsKey(key);
+    }
     Cross cross(int x,int z) {
-        var near=index.get(ChunkPos.asLong(x>>4,z>>4));
+        long key=ChunkPos.asLong(x>>4,z>>4);
+        Cross main=nearest(index.get(key),x,z,false);
+        if(branches.isEmpty()) return main;
+        Cross side=nearest(branches.get(key),x,z,true);
+        if(side==null) return main;
+        if(main==null) return side;
+        double bank=main.offset-main.radius;
+        if(bank<=-1 || bank<=side.offset-side.radius) return main;
+        if(bank<12) {
+            double t=Math.clamp(bank/12,0,1);
+            return new Cross(side.offset,side.radius,(int)Math.round(main.stage+t*(side.stage-main.stage)),
+                    side.depth,side.heading);
+        }
+        return side;
+    }
+    private Cross nearest(List<Segment> near,int x,int z,boolean side) {
         if(near==null) return null;
         double best=48*48,along=0,height=0;
         Direction dir=null;
@@ -194,6 +273,7 @@ final class Mainstem {
             dir=Math.abs(dx)>Math.abs(dz)?(dx>0?Direction.EAST:Direction.WEST):(dz>0?Direction.SOUTH:Direction.NORTH);
         }
         if(dir==null) return null;
+        if(side) return new Cross(Math.sqrt(best),3.25,(int)Math.round(height),2,dir);
         double f=along/length;
         if(graded) {
             // A quiet spring pool, a narrow exit, then a broadening lowland
@@ -206,3 +286,4 @@ final class Mainstem {
         return new Cross(Math.sqrt(best),width,(int)Math.round(height),2+(int)(2.5*f),dir);
     }
 }
+
