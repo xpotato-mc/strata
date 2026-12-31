@@ -272,7 +272,7 @@ final class Quay extends StructurePiece {
             for(int u=-9;u<=-3;u++) for(int v=2;v<=11;v++) {
                 if(u==-6 || dividedFields && v==6) continue;
                 var p=at(u,1,v);
-                if(!clip.isInside(p) || !w.getBlockState(p.below()).is(FARMLAND)) continue;
+                if(!clip.isInside(p) || !w.isEmptyBlock(p) || !w.getBlockState(p.below()).is(FARMLAND)) continue;
                 Block crop=dividedFields && v<6?(u<-6?CARROTS:POTATOES):WHEAT;
                 w.setBlock(p,crop.defaultBlockState().setValue(CropBlock.AGE,3),
                         Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);

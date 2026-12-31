@@ -259,7 +259,20 @@ final class Continents extends NoiseBasedChunkGenerator {
         if(layout<9 || chunk.getAllReferences().isEmpty()) return;
         boolean drifts=layout>=10 && RiverNavigation.PROSPECTS.get();
         if(drifts || RiverNavigation.mineTimbers()) MineTimbers.decorate(w,chunk,structures,drifts,layout>=13,layout>=25);
-        if(layout>=42) MineAccess.decorate(w,chunk,structures);
+        if(layout>=42) {
+            MineAccess.decorate(w,chunk,structures);
+            // Adjacent foliage updates can uproot a crop before skylight is ready.
+            var hamlet=w.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                    .get(net.minecraft.resources.ResourceLocation.parse("strata:hamlet"));
+            var pos=chunk.getPos();
+            if(hamlet!=null && !chunk.getReferencesForStructure(hamlet).isEmpty()) {
+                var clip=new BoundingBox(pos.getMinBlockX(),chunk.getMinBuildHeight(),pos.getMinBlockZ(),
+                        pos.getMaxBlockX(),chunk.getMaxBuildHeight()-1,pos.getMaxBlockZ());
+                for(var start:structures.startsForStructure(pos,s->s==hamlet))
+                    for(var piece:start.getPieces()) if(piece instanceof Quay q && q.plan==Quay.Plan.FARM)
+                        q.new Site(w,clip).plant();
+            }
+        }
         if(layout>=10) VillageWood.decorate(w,chunk,structures,layout>=11,layout>=36);
     }
 
