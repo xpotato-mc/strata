@@ -19,6 +19,13 @@ final class AbyssTests {
             if(p.coast()>-.42) continue;
             var prev=old.profile(state,x,z,49,p);
             var now=current.profile(state,x,z,49,p);
+            if(current.layout>=34 && p.coast()<-.76) {
+                var plain=Abyss.shape(p,prev,62,x,z);
+                h.assertTrue(now.floor()>=plain.floor() && now.floor()<=49 && now.water()==62
+                        && now.equals(new Landform(state.sampler(),x&~15,z&~15,current.layout).column(x&15,z&15,49,62)),
+                        "island shelf bounds "+now+" "+plain);
+                continue;
+            }
             if(Belts.kind(prev,p)==Belts.Kind.OCEAN) {
                 h.assertTrue(prev.equals(now),"moved ore contact");
                 protectedCols++;

@@ -24,20 +24,25 @@ yes,no=(1,bytes([1])),(1,bytes([0]))
 d=dict(DataVersion=integer(3955),version=integer(19133),WasModded=yes,forgeLifecycle=tag('stable'),
        Version=(10,compound(dict(Id=integer(3955),Series=tag('main'),Snapshot=no,Name=tag('1.21.1')))),
        DragonFight=(10,compound(dict(NeedsStateScanning=yes,DragonKilled=no,PreviouslyKilled=no))),
-       WorldGenSettings=(10,compound(dict(seed=long(42),generate_features=yes,bonus_chest=no,
-                                          dimensions=tag(world['dimensions'])))))
-d.update(LevelName=(8,string('Strata | Terrain Trial 42')),GameType=integer(3),Difficulty=(1,b'\0'),
-         initialized=(1,b'\1'),allowCommands=(1,b'\1'),SpawnX=integer(-9621),SpawnY=integer(88),
-         SpawnZ=integer(-2910),DayTime=long(4100),Time=long(0),
+       )
+d.update(GameType=integer(3),Difficulty=(1,b'\0'),
+         initialized=(1,b'\1'),allowCommands=(1,b'\1'),SpawnY=integer(88),
+         DayTime=long(4100),Time=long(0),
          GameRules=(10,compound({k:(8,string(v)) for k,v in dict(doDaylightCycle='false',doWeatherCycle='false',spawnRadius='0',sendCommandFeedback='false').items()})))
-level=gzip.compress(b'\x0a\0\0'+compound({'Data':(10,compound(d))}),mtime=0)
 sites=[('coast','村と海岸',-9645,146,-2953,-95,69),('bay','小湾',-24224,161,-3777,-19,60),
        ('river','中州',-26342,137,-2801,180,58),('lake','氷河湖',199033,179,-399056,125,26)]
-with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as z:
-    folder='Strata-Trial-42/'
+field=[('coast','川岸',-1711,88,-346,0,77),('village','杉の村',-1840,125,-468,100,55),
+       ('isle','海柱跡',-761,83,-841,0,80),('temple','海底神殿',-322,75,-949,-18,30),
+       ('mushroom','キノコ島',5584,149,-52368,0,78)]
+
+def write_save(z,folder,title,seed,sites):
+    tags=dict(d,LevelName=tag(title),SpawnX=integer(sites[0][2]),SpawnZ=integer(sites[0][4]),
+              WorldGenSettings=(10,compound(dict(seed=long(seed),generate_features=yes,bonus_chest=no,
+                                               dimensions=tag(world['dimensions'])))))
+    level=gzip.compress(b'\x0a\0\0'+compound({'Data':(10,compound(tags))}),mtime=0)
     z.writestr(folder+'level.dat',level)
     def add(name,s):z.writestr(folder+'datapacks/strata_trial/'+name,s+'\n')
-    add('pack.mcmeta',data({'pack':{'pack_format':48,'description':'Strata Terrain Trial | 42'}}))
+    add('pack.mcmeta',data({'pack':{'pack_format':48,'description':title}}))
     add('data/minecraft/tags/function/tick.json',data({'values':['strata_trial:welcome']}))
     def function(name,lines):add('data/strata_trial/function/'+name+'.mcfunction','\n'.join(lines))
     function('welcome',['execute as @a[tag=!strata_trial_ready] at @s run function strata_trial:start'])
@@ -48,6 +53,10 @@ with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as z:
         function(name,['gamemode spectator @s',f'execute in minecraft:overworld run tp @s {x+.5} {y} {z0+.5} {yaw} {pitch}',
                        'title @s actionbar '+data({'text':label,'color':'gold'}),'function strata_trial:menu'])
     function('menu',['tellraw @s '+data(links),'tellraw @s '+data({'text':'T でチャットを開いて選択  /function strata_trial:menu で再表示','color':'gray'})])
+
+with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as z:
+    write_save(z,'Strata-Trial-42-a2/','Strata | Terrain Trial 42 (alpha 2)',42,sites)
+    write_save(z,'Strata-Field-34/','Strata | Field 34',1331092576155797310,field)
 
 # Optionally bundle the same clean save with the standalone release jar.
 if len(sys.argv)==4:

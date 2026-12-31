@@ -46,6 +46,7 @@ public final class TerrainTests {
         json.getAsJsonObject().addProperty("layout",30);
         var beaches=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
         h.assertTrue(beaches.layout==30,"preserve graded beaches");
+        MushroomSurvey.check(h,trial,(Continents)generator);
         ShoreIntegrity.check(h,(Continents)generator);
         if(!"0".equals(System.getenv("STRATA_DRAINAGE"))) CoveSurvey.check(h,coves,beaches);
         json.getAsJsonObject().addProperty("layout",29);

@@ -17,8 +17,14 @@ final class Basins {
                     if(layout>=3) {
                         // Only the negative lobe of the broad field can move a coastline.
                         var basin=DensityFunctions.min(broad,DensityFunctions.constant(0));
-                        return DensityFunctions.add(DensityFunctions.constant(-.065),
+                        var expanded=DensityFunctions.add(DensityFunctions.constant(-.065),
                                 DensityFunctions.add(n,DensityFunctions.mul(basin,DensityFunctions.constant(.72))));
+                        if(layout<34) return expanded;
+                        // Deepening an ocean must not turn it into mushroom fields.
+                        // Retain the original noise at the far end of the biome scale.
+                        var deep=DensityFunctions.add(DensityFunctions.constant(-.72),
+                                DensityFunctions.mul(expanded,DensityFunctions.constant(.1)));
+                        return DensityFunctions.min(n,DensityFunctions.max(expanded,deep.clamp(-.99,1)));
                     }
                     return DensityFunctions.add(DensityFunctions.constant(-.085),
                             DensityFunctions.add(DensityFunctions.mul(broad,DensityFunctions.constant(.88)),

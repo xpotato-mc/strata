@@ -102,13 +102,20 @@ final class Landform {
         return layout>=34 && result.channel()?grade(climate,p,result,sea,sea,originX+x,originZ+z):result;
     }
     static Shape grade(Climate.Sampler climate,Point p,Shape s,int ground,int sea,int x,int z) {
+        // Mushroom fields occupy the far end of continentalness. Fade the extra
+        // ocean cut on BOTH sides of sea level, leaving the original island intact.
+        double ocean=ramp(-1.04,-.76,p.coast);
+        if(ocean<1 && s.kind==Kind.SEA && ground<sea && s.floor<ground) {
+            int bed=ground+(int)Math.round((s.floor-ground)*ocean);
+            return new Shape(Kind.SEA,bed,sea,s.form);
+        }
         // Extend the submerged profile through the old one-block sea-level switch.
         // A substantial island can still emerge. Small bumps follow the surrounding shelf.
         if(p.coast<-.36 && ground>=sea && ground<sea+48 && (s.kind==Kind.BASE || s.kind==Kind.SHORE)) {
             var wet=shape(p,sea-1,sea,true,true);
             wet=transition(p,Coasts.profile(p,wet,sea,x,z,true),sea-1,sea);
             wet=Abyss.shape(p,wet,sea,x,z);
-            double weight=ramp(.36,.405,-p.coast)*ramp(48,0,ground-sea);
+            double weight=ocean*ramp(.36,.405,-p.coast)*ramp(48,0,ground-sea);
             int y=s.floor-(int)Math.round((sea-1-wet.floor)*weight);
             if(y<sea) return new Shape(Kind.SEA,y,sea);
             if(y<s.floor) return new Shape(Kind.SHORE,y,y,Erosion.Form.BEACH);
@@ -119,6 +126,8 @@ final class Landform {
         if(axis.kind!=Kind.RIVER || axis.water<=sea) return s;
         double lake=ramp(.30,.61,p.erosion)*ramp(.05,.27,p.coast);
         double weight=ramp(.04,.10,p.coast)*ramp(.52,.08,lake)*ramp(-.33,-.10,p.erosion);
+        var falls=Cataract.at(climate,x,z);
+        if(falls!=null) weight*=ramp(120,152,Math.max(Math.abs(x-falls.x()),Math.abs(z-falls.z())));
         var valley=Fjord.valley(climate,x,z);
         if(valley!=null) {
             int u=valley.along(x,z),v=Math.abs(valley.across(x,z));

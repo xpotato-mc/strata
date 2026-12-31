@@ -106,6 +106,21 @@ final class ShoreIntegrity {
         var noises=h.getLevel().registryAccess().registryOrThrow(Registries.NOISE).asLookup();
         long reported=1331092576155797310L;
         var rs=RandomState.create(g.generatorSettings().value(),noises,reported);
+        int mx=0,mz=0;
+        var rng=new java.util.Random(34);
+        for(int i=0;i<150000;i++) {
+            int x=rng.nextInt(-4096,4096)*16,z=rng.nextInt(-4096,4096)*16;
+            if(single(rs.sampler(),x,z).coast()>-1.06) continue;
+            if(!g.getBiomeSource().getNoiseBiome(x>>2,16,z>>2,rs.sampler()).is(net.minecraft.world.level.biome.Biomes.MUSHROOM_FIELDS)) continue;
+            mx=x;mz=z;break;
+        }
+        h.assertTrue(mx!=0 || mz!=0,"missing mushroom biome");
+        var mushroom=network(single(rs.sampler(),mx,mz));
+        for(int y=48;y<=82;y++) {
+            var shape=g.profile(rs,mx,mz,y,mushroom);
+            h.assertTrue(shape.floor()==y,"mushroom coastline "+shape);
+        }
+        System.out.println("MUSHROOM_OK x="+mx+" z="+mz);
         for(int b:new int[]{-864,-848}) TerrainSurvey.inspect(h,g,rs,-768,b,reported,(c,done)->{
             if(!done) return;
             for(int x=-768;x<-752;x++) for(int z=b;z<b+16;z++) {

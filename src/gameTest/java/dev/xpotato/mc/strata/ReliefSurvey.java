@@ -37,6 +37,13 @@ final class ReliefSurvey {
                             continue;
                         }
                     }
+                    // Layout 34 can submerge a small offshore outcrop. It must
+                    // never turn an inland channel into a land or ocean column.
+                    if(g.layout>=34 && prev.kind()==Kind.BASE && grid.at(x,z).coast()<-.36
+                            && (s.kind()==Kind.SEA || s.kind()==Kind.SHORE)) {
+                        h.assertTrue(s.floor()<75 && s.water()>=62,"offshore grading");
+                        continue;
+                    }
                     if(prev.kind()!=s.kind()) {
                         var f=g.layout>=21?Fjord.at(state.sampler(),a+x,b+z):null;
                         var prior=new Landform(state.sampler(),a,b,20).column(x,z,75,62);

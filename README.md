@@ -2,9 +2,9 @@
 
 Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を入れずに動く森林・地形拡張の開発版。
 
-**[地形試遊版 0.63.0-alpha.1 をダウンロード](https://github.com/xpotato-mc/strata/releases/download/v0.63.0-alpha.1/Strata-Terrain-Trial-1.21.1-0.63.0-alpha.1.zip)**
+**[地形試遊版 0.63.0-alpha.2 をダウンロード](https://github.com/xpotato-mc/strata/releases/download/v0.63.0-alpha.2/Strata-Terrain-Trial-1.21.1-0.63.0-alpha.2.zip)**
 
-新しい NeoForge 環境のゲームディレクトリに ZIP 内の mods と saves を展開し、「Strata | Terrain Trial 42」を開く。T で村と海岸・小湾・中州・氷河湖を選択できる。[導入と操作方法](tools/trial/README.md)
+新しい NeoForge 環境のゲームディレクトリに ZIP 内の mods と saves を展開し、「Strata | Field 34」を開く。T で川岸・杉の村・海柱跡・海底神殿・キノコ島を選択できる。従来の 4 地点は「Strata | Terrain Trial 42 (alpha 2)」に収録。[導入と操作方法](tools/trial/README.md)
 
 [世界生成の開発計画と完成条件](tools/world-foundations.md)
 [森林と水辺の生き物8種と自然出現の設定](tools/regions-030.md)
@@ -41,6 +41,7 @@ Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を�
 
 新規ワールドの作成画面でワールドタイプ「Strata 大陸と深海」(`strata:continents`) を選ぶ。開発版では生成規則が変わる可能性がある。試験用ワールドを使い、更新前にバックアップを取る。このワールドを開くには Strata が必要。
 
+- 0.63.0-alpha.2（生成規則 34）では、低地の河川、村の外周、深海の地盤と海底神殿の土台を調整。砂利の規則的な配置を解消し、自然木の横枝を短くした。平原の家では建物の接続部に残るオーク板材も地域の木に合わせる。[再現地点と検査方法](tools/terrain-integrity.md)
 - 0.63.0-alpha.1（生成規則 33）では、Y=33〜94 で支えのない自然石や砂などの塊を最大 16 ブロックまで取り除く。隣のチャンクに接続する可能性がある塊は残す。検査ではチャンクをまたいで孤立した塊も調べる。
 - 0.62.0-dev（生成規則 32）では、海岸を削るときに地面の下の水を保ち、河口の海底と村の周囲の段差を緩和する。地表生成時には、周囲 6 面に支えのない単独の自然石や砂などを Y=33〜94 で取り除く。[地形検査の項目と確認地点](tools/terrain-integrity.md)
 - 0.61.0-dev（生成規則 31）では、低い砂浜の一部に小湾と岬を作る。湾口には細く曲がった砂地が残ることがあり、陸側に窪地が閉じて池になる場合もある。既存の海や河道は埋めない。[シード 42 の比較写真と座標](https://github.com/xpotato-mc/strata/releases/tag/v0.61.0-dev)
