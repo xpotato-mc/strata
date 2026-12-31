@@ -94,7 +94,8 @@ with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as z:
                [('coast','源流',5376,100,1408,-140,62),('sea','河口',7296,105,1792,0,78),
                 ('farm','低地の農村',-3160,102,-4536,180,82),('mill','丘の農村',-2216,124,-4584,-90,82),
                 ('watermill','水車の農村',-9077,71,1201,90,22),('wheel','南向き水車',8415,71,-1637,180,22),
-                ('shaft','廃坑の積替場',5680,72,569,125,35),('bottom','立坑下',5673,34,562,0,12)])
+                ('shaft','廃坑の積替場',5680,72,569,125,35),('bottom','立坑下',5673,34,562,0,12),
+                ('adit','メサの斜坑',-26836,96,32779,150,32)])
 
 # Optionally bundle the same clean save with the standalone release jar.
 if len(sys.argv)==4:
