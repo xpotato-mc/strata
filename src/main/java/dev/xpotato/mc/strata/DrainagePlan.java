@@ -47,6 +47,9 @@ final class DrainagePlan {
     }
     private boolean integrated;
     static Result integrated(DrainageMesh mesh,int sea) {
+        return integrated(mesh,sea,false);
+    }
+    static Result integrated(DrainageMesh mesh,int sea,boolean redirect) {
         var initial=continents(mesh,sea);
         var base=new Result(initial.cells,initial.lakes,true);
         var before=quality(mesh,sea,base);
@@ -69,12 +72,14 @@ final class DrainagePlan {
             if(score.grades.get(i).allowed()) open.set(c.basin);
             else if(!samples[i].wet && !samples[i].marine) blocked.set(c.basin);
         }
-        if(!blocked.intersects(open)) return chosen;
+        if(!redirect && !blocked.intersects(open)) return chosen;
         var alt=new DrainagePlan(0,sea,samples,mesh,6,true);
         alt.integrated=tidal;
         alt.reference=chosen;
+        alt.divert=redirect;
         alt.referenceGrades=score.grades;
         var alternative=alt.run(240,18,true);
+        if(redirect) return alternative;
         if(alternative==chosen) return chosen;
         var revised=quality(mesh,sea,alternative);
         if(revised.accepted<=score.accepted || revised.held>=score.held) return chosen;
@@ -317,7 +322,7 @@ final class DrainagePlan {
         var connected=new boolean[n];
         for(int i=0;i<n;i++) {
             var c=cells.get(i);
-            if(area(i)==1 && c.river && c.end==End.SEA && grades.get(i).allowed()) {
+            if(area(i)==1 && (c.river || divert && c.ocean) && c.end==End.SEA && grades.get(i).allowed()) {
                 connected[i]=true;
                 ready.add(new Entry(i,grades.get(i).y(),0));
             }
@@ -328,7 +333,7 @@ final class DrainagePlan {
             for(int v:links[u]) {
                 var c=cells.get(v);
                 if(connected[v] || area(v)!=1 || c.end!=End.SEA || terrain[v].wet || terrain[v].marine
-                        || c.basin!=cells.get(u).basin || level[v]<level[u] || bank(v)<reach.level
+                        || (!divert && c.basin!=cells.get(u).basin) || level[v]<level[u] || bank(v)<reach.level
                         || pools.containsKey(root[v]) || bank(v)<level[v]) continue;
                 connected[v]=true;
                 parent[v]=u;
@@ -343,6 +348,9 @@ final class DrainagePlan {
         }
         return changed;
     }
+
+    // Experimental comparison only. The default keeps the same outlet.
+    private boolean divert;
 
     private Result run(int threshold,int loss,boolean repair) {
         findSea();

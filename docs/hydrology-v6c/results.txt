@@ -1,0 +1,70 @@
+Drainage fixtures and 500 randomized grids passed
+V6A -3846172975890130645 4 routes=0/0 ok=536 held=42 fixed=6 lost=43 gone=16 new=179 newHeld=14 basin=21 unknown=705 ms=155.3
+V6C -3846172975890130645 5 routes=1/0 ok=548 held=29 fixed=12 lost=0 gone=1 new=0 newHeld=0 basin=0 unknown=705 ms=677.2
+CACHE -3846172975890130645 bytes=783610 write=35.86 load=5.88 p95=7.95
+V6A -5080052278462367133 4 routes=0/0 ok=527 held=156 fixed=6 lost=52 gone=3 new=69 newHeld=8 basin=28 unknown=680 ms=88.4
+V6C -5080052278462367133 5 routes=1/0 ok=530 held=155 fixed=1 lost=1 gone=0 new=3 newHeld=0 basin=0 unknown=680 ms=473.3
+CACHE -5080052278462367133 bytes=783738 write=7.65 load=3.68 p95=3.84
+V6A -731 4 routes=0/0 ok=120 held=310 fixed=63 lost=0 gone=0 new=0 newHeld=0 basin=177 unknown=739 ms=67.9
+V6C -731 5 routes=0/0 ok=120 held=310 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=739 ms=151.8
+CACHE -731 bytes=782565 write=7.04 load=3.72 p95=3.82
+V6A -9223372036854775808 4 routes=1/0 ok=828 held=92 fixed=45 lost=108 gone=4 new=167 newHeld=3 basin=183 unknown=550 ms=84.4
+V6C -9223372036854775808 5 routes=2/0 ok=829 held=90 fixed=2 lost=1 gone=0 new=0 newHeld=0 basin=0 unknown=550 ms=294.1
+CACHE -9223372036854775808 bytes=784655 write=7.98 load=3.73 p95=3.85
+V6A 0 4 routes=0/0 ok=152 held=0 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=9 ms=39.0
+V6C 0 5 routes=0/0 ok=152 held=0 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=9 ms=149.1
+CACHE 0 bytes=782565 write=8.01 load=3.78 p95=3.97
+V6A 1331092576155797310 4 routes=0/3 ok=915 held=44 fixed=2 lost=97 gone=1 new=161 newHeld=2 basin=117 unknown=776 ms=90.4
+V6C 1331092576155797310 5 routes=0/3 ok=915 held=44 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=776 ms=192.0
+CACHE 1331092576155797310 bytes=790084 write=5.42 load=3.78 p95=3.95
+V6A 20270101 4 routes=0/2 ok=286 held=108 fixed=0 lost=9 gone=0 new=28 newHeld=0 basin=4 unknown=735 ms=88.5
+V6C 20270101 5 routes=1/2 ok=288 held=107 fixed=1 lost=1 gone=0 new=2 newHeld=0 basin=0 unknown=735 ms=284.0
+CACHE 20270101 bytes=791556 write=4.87 load=3.62 p95=3.80
+V6A 3153243115628326228 4 routes=3/0 ok=328 held=77 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=556 ms=85.0
+V6C 3153243115628326228 5 routes=5/0 ok=335 held=72 fixed=5 lost=2 gone=0 new=4 newHeld=0 basin=0 unknown=556 ms=500.8
+CACHE 3153243115628326228 bytes=788014 write=4.57 load=3.58 p95=3.68
+V6A 42 4 routes=3/0 ok=356 held=241 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=1591 ms=85.5
+V6C 42 5 routes=7/0 ok=362 held=236 fixed=5 lost=4 gone=0 new=5 newHeld=0 basin=0 unknown=1591 ms=450.1
+CACHE 42 bytes=790712 write=4.79 load=3.61 p95=3.68
+V6A 4993134318917478869 4 routes=0/0 ok=584 held=152 fixed=31 lost=11 gone=21 new=138 newHeld=12 basin=90 unknown=1473 ms=75.7
+V6C 4993134318917478869 5 routes=0/0 ok=584 held=152 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=1473 ms=351.9
+CACHE 4993134318917478869 bytes=782565 write=4.53 load=3.62 p95=3.71
+V6A 7816374533892785021 4 routes=0/0 ok=260 held=5 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=137 ms=90.2
+V6C 7816374533892785021 5 routes=0/0 ok=260 held=5 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=137 ms=195.1
+CACHE 7816374533892785021 bytes=782565 write=4.62 load=3.56 p95=3.67
+BUILD SUCCESSFUL in 28s
+REPLAY,-3846172975890130645,4200,3,1,548,29
+REPLAY,-5080052278462367133,4200,3,1,530,155
+REPLAY,-731,1400,0,0,120,310
+REPLAY,-9223372036854775808,2879,1,1,829,90
+REPLAY,0,0,0,0,152,0
+REPLAY,1331092576155797310,4200,0,0,915,44
+REPLAY,20270101,1323,1,1,288,107
+REPLAY,3153243115628326228,4200,4,2,335,72
+REPLAY,42,4200,4,4,362,236
+REPLAY,4993134318917478869,4200,2,0,584,152
+REPLAY,7816374533892785021,2229,0,0,260,5
+SOURCES,-3846172975890130645,43,41,42
+SOURCES,-5080052278462367133,41,36,37
+SOURCES,-731,12,3,3
+SOURCES,-9223372036854775808,55,55,55
+SOURCES,0,19,19,19
+SOURCES,1331092576155797310,59,59,59
+SOURCES,20270101,21,17,17
+SOURCES,3153243115628326228,20,17,17
+SOURCES,42,37,25,26
+SOURCES,4993134318917478869,36,31,31
+SOURCES,7816374533892785021,17,16,16
+SHORE hydrology/3153243115628326228.grid lakes=1 samples=221
+SHORE hydrology/42.grid lakes=2 samples=276
+SHORE hydrology/-5080052278462367133.grid lakes=12 samples=4099
+SHORE hydrology/20270101.grid lakes=3 samples=2413
+SHORE hydrology/1331092576155797310.grid lakes=17 samples=6697
+SHORE hydrology/0.grid lakes=0 samples=0
+SHORE hydrology/-731.grid lakes=15 samples=6459
+SHORE hydrology/7816374533892785021.grid lakes=7 samples=1081
+SHORE hydrology/-9223372036854775808.grid lakes=10 samples=2604
+SHORE hydrology/-3846172975890130645.grid lakes=11 samples=3634
+SHORE hydrology/4993134318917478869.grid lakes=44 samples=12000
+[05:48:11] [Server thread/INFO] [minecraft/GameTestServer]: All 1 required tests passed :)
+[05:51:13] [Server thread/INFO] [minecraft/GameTestServer]: All 1 required tests passed :)

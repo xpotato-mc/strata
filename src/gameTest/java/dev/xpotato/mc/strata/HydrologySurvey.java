@@ -35,6 +35,16 @@ public final class HydrologySurvey {
                         var state=RandomState.create(settings.value(),noises,seed);
                         int sea=base.getSeaLevel()-1;
                         long start=System.nanoTime();
+                        if("1".equals(System.getenv("STRATA_GAPS"))) {
+                            BasinChecks.gaps(dir.resolve(seed+".grid"),
+                                    (x,z)->DrainageStartup.probe(base,state,bounds,sea,x,z));
+                            return null;
+                        }
+                        if("1".equals(System.getenv("STRATA_SHORE"))) {
+                            BasinChecks.shoreline(dir.resolve(seed+".grid"),
+                                    (x,z)->DrainageStartup.probe(base,state,bounds,sea,x,z));
+                            return null;
+                        }
                         if("1".equals(System.getenv("STRATA_PASSES"))) {
                             var audit=new ReliefAudit(dir.resolve(seed+".grid"));
                             audit.checkPasses((x,z)->{
@@ -93,6 +103,7 @@ public final class HydrologySurvey {
                                 out.write(p.x()+" "+p.z()+" "+s.ground()+" "+(s.wet()?(s.marine()?2:1):0)+"\n");
                             }
                         }
+                        BasinChecks.gaps(dir.resolve(seed+".grid"),(x,z)->DrainageStartup.probe(base,state,bounds,sea,x,z));
                         System.out.println("OUTLET "+seed+" samples="+survey.samples.size()+" routes="+routes.size()
                                 +" groups="+survey.groups+" noTarget="+survey.unreachable+" tried="+survey.attempted+" marine="+routes.stream().filter(OutletSurvey.Route::ocean).count()+" ms="+(System.nanoTime()-start)/1000000);
                         return null;

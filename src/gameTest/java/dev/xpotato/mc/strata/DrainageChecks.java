@@ -279,6 +279,7 @@ final class DrainageChecks {
             check(ValleyRelief.adjust(raw,ground,62,-.2,0)==ground,"coastal edit");
             check(ValleyRelief.adjust(raw,ground,62,.3,.6)==ground,"ridge edit");
         }
+        BasinChecks.fixtures();
         outlets();
         cacheCheck();
         fixtures();

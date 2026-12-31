@@ -85,6 +85,20 @@ final class DrainageMesh {
         step=spacing;
         radius=outer;
     }
+    DrainageMesh(DrainageMesh source,Map<Integer,Sample> changes) {
+        radius=source.radius; step=source.step; base=source.base;
+        for(int i=0;i<source.size();i++) {
+            var p=source.at(i);
+            points.add(changes.containsKey(i)?new Vertex(p.x,p.z,p.step,changes.get(i)):p);
+            links.add(new ArrayList<>(source.links.get(i)));
+        }
+        byPosition.putAll(source.byPosition);
+        confirmed.addAll(source.confirmed);
+        shortcuts.putAll(source.shortcuts);
+    }
+    DrainageMesh withSamples(Map<Integer,Sample> changes) {
+        return changes.isEmpty()?this:new DrainageMesh(this,changes);
+    }
     int size() { return points.size(); }
     Vertex at(int i) { return points.get(i); }
     int[] neighbours(int i) { return links.get(i).stream().mapToInt(Integer::intValue).toArray(); }

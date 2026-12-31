@@ -112,6 +112,56 @@ final class OutletSurvey {
     }
     private static long bin(int x,int z) { return ((long)x<<32) | (z&0xffffffffL); }
     int groups,unreachable,attempted;
+    // Recover small links hidden between the coarse grid lines. The receiving
+    // side must already drain to the sea without a change to its water level.
+    List<Route> gaps(Result plan,List<Route> known) {
+        for(var r:known) reserved.addAll(r.path.subList(1,r.path.size()-1));
+        var grades=ChannelProfile.solve(mesh,plan,sea);
+        var cells=plan.cells();
+        var receivers=new HashMap<Pos,Integer>();
+        var impacts=new HashMap<Integer,Integer>();
+        for(int i=0;i<mesh.size();i++) {
+            var c=cells.get(i);
+            if(mesh.area(i)!=1) continue;
+            if(mesh.at(i).sample().wet() && grades.get(i).allowed() && grades.get(i).y()==sea && c.end()==End.SEA)
+                receivers.put(pos(i),i);
+            if(!c.river() || grades.get(i).allowed()) continue;
+            for(int j=i;j>=0 && !grades.get(j).allowed();j=cells.get(j).next()) {
+                int id=cells.get(j).lake();
+                if(id>=0) {impacts.merge(id,1,Integer::sum);break;}
+            }
+        }
+        var candidates=new ArrayList<Pair>();
+        for(int i=0;i<mesh.size();i++) {
+            var c=cells.get(i);
+            var p=mesh.at(i);
+            if(mesh.area(i)!=1 || !p.sample().wet() || p.sample().marine() || grades.get(i).allowed()
+                    || !(c.river() || impacts.containsKey(c.lake()))) continue;
+            for(int dx=-256;dx<=256;dx+=64) for(int dz=-256;dz<=256;dz+=64) {
+                int dist=Math.abs(dx)+Math.abs(dz);
+                if(dist<128 || dist>256) continue;
+                var dest=receivers.get(new Pos(p.x()+dx,p.z()+dz));
+                if(dest!=null && mesh.route(i,dest)==null) candidates.add(new Pair(i,dest,dist));
+            }
+        }
+        candidates.sort(Comparator.comparingInt(Pair::distance)
+                .thenComparingInt(p->-impacts.getOrDefault(cells.get(p.from).lake(),0))
+                .thenComparingInt(Pair::from).thenComparingInt(Pair::to));
+        var result=new ArrayList<Route>();
+        var done=new HashSet<Integer>();
+        for(var pair:candidates) {
+            if(samples.size()>=limit) break;
+            if(done.contains(pair.from)) continue;
+            stop=Math.min(limit,samples.size()+1400);
+            var path=refine(pair,false);
+            if(path.isEmpty()) continue;
+            reserved.addAll(path.subList(1,path.size()-1));
+            result.add(new Route(pair.from,pair.to,false,path));
+            done.add(pair.from);
+        }
+        return List.copyOf(result);
+    }
+
     List<Route> collect(Result plan,int fineCount) {
         var surface=ChannelProfile.solve(mesh,plan,sea);
         var cells=plan.cells();

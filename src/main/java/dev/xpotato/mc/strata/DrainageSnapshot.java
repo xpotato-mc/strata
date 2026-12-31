@@ -8,7 +8,7 @@ import java.util.zip.CRC32;
 /** A replaceable, world-local cache of the fixed, origin-centred survey.
  * Bump FORMAT when either the grid or the generator contract changes. */
 record DrainageSnapshot(long seed,int layout,int sea,List<Node> nodes,List<OutletSurvey.Route> routes) {
-    private static final int FORMAT=0x53540601;
+    private static final int FORMAT=0x53540603;
     private static final int MAX=16*1024*1024;
     record Node(int x,int z,int floor,int y,int next,int basin,int lake,int runoff,int flags) {}
     static DrainageSnapshot capture(long seed,int layout,int sea,DrainageMesh mesh,
@@ -40,10 +40,23 @@ record DrainageSnapshot(long seed,int layout,int sea,List<Node> nodes,List<Outle
             if(mesh==null) mesh=new DrainageMesh(width,step,samples);
             else mesh.surround(width,step,samples);
         }
-        var survey=new OutletSurvey(mesh,sea,terrain,12000);
+        // Reuse coarse and first-pass measurements without making path
+        // choice depend on cache hits. Each pass counts its own visited sites.
+        var memory=new HashMap<OutletSurvey.Pos,DrainagePlan.Sample>();
+        for(int i=0;i<mesh.size();i++) {
+            var v=mesh.at(i);
+            memory.put(new OutletSurvey.Pos(v.x(),v.z()),v.sample());
+        }
+        OutletSurvey.Terrain shared=(x,z)->memory.computeIfAbsent(new OutletSurvey.Pos(x,z),p->terrain.sample(x,z));
+        var survey=new OutletSurvey(mesh,sea,shared,12000);
         var routes=survey.collect(DrainagePlan.continents(mesh,sea),129*129);
         mesh.connect(routes,true,true);
-        return DrainageSnapshot.capture(seed,layout,sea,mesh,DrainagePlan.integrated(mesh,sea),routes);
+        var base=DrainagePlan.integrated(mesh,sea);
+        var gaps=new OutletSurvey(mesh,sea,shared,OutletRepair.LIMIT).gaps(base,routes);
+        var result=OutletRepair.select(mesh,sea,base,gaps);
+        var all=new ArrayList<>(routes);
+        all.addAll(result.accepted());
+        return capture(seed,layout,sea,result.mesh(),result.plan(),List.copyOf(all));
     }
     static DrainageSnapshot open(Path path,long seed,int layout,int sea,
             java.util.function.Supplier<DrainageSnapshot> generate) throws IOException {
