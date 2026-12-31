@@ -8,7 +8,7 @@ import java.util.zip.CRC32;
 /** A replaceable, world-local cache of the fixed, origin-centred survey.
  * Bump FORMAT when either the grid or the generator contract changes. */
 record DrainageSnapshot(long seed,int layout,int sea,List<Node> nodes,List<OutletSurvey.Route> routes) {
-    private static final int FORMAT=0x53540401;
+    private static final int FORMAT=0x53540501;
     private static final int MAX=16*1024*1024;
     record Node(int x,int z,int floor,int y,int next,int basin,int lake,int runoff,int flags) {}
     static DrainageSnapshot capture(long seed,int layout,int sea,DrainageMesh mesh,
@@ -43,7 +43,7 @@ record DrainageSnapshot(long seed,int layout,int sea,List<Node> nodes,List<Outle
         var survey=new OutletSurvey(mesh,sea,terrain,12000);
         var routes=survey.collect(DrainagePlan.continents(mesh,sea),129*129);
         mesh.connect(routes,true,true);
-        return DrainageSnapshot.capture(seed,layout,sea,mesh,DrainagePlan.continents(mesh,sea),routes);
+        return DrainageSnapshot.capture(seed,layout,sea,mesh,DrainagePlan.integrated(mesh,sea),routes);
     }
     static DrainageSnapshot open(Path path,long seed,int layout,int sea,
             java.util.function.Supplier<DrainageSnapshot> generate) throws IOException {

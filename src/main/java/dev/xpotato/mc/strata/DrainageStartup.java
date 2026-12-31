@@ -24,7 +24,7 @@ public final class DrainageStartup {
         var server=event.getServer();
         var world=server.overworld();
         if(!(world.getChunkSource().getGenerator() instanceof Continents g) || g.layout!=45) return;
-        var path=server.getWorldPath(LevelResource.ROOT).resolve("data/strata/continental-v4.bin");
+        var path=server.getWorldPath(LevelResource.ROOT).resolve("data/strata/continental-v5.bin");
         long seed=world.getSeed();
         var settings=g.generatorSettings();
         var noises=world.registryAccess().registryOrThrow(Registries.NOISE).asLookup();

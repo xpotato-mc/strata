@@ -27,7 +27,8 @@ public final class HydrologySurvey {
             var jobs=new java.util.ArrayList<Future<Void>>();
             try(var workers=Executors.newFixedThreadPool(4)) {
                 var dir=Files.createDirectories(Path.of("hydrology"));
-                for(long seed:new long[]{4993134318917478869L,3153243115628326228L,-5080052278462367133L,1331092576155797310L,42,-731,20270101L}) {
+                for(long seed:new long[]{4993134318917478869L,3153243115628326228L,-5080052278462367133L,1331092576155797310L,42,-731,20270101L,
+                        0L,Long.MIN_VALUE,7816374533892785021L,-3846172975890130645L}) {
                     jobs.add(workers.submit(()->{
                         var base=new NoiseBasedChunkGenerator(g.getBiomeSource(),settings);
                         var state=RandomState.create(settings.value(),noises,seed);

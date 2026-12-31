@@ -38,6 +38,17 @@ final class ChannelProfile {
                 // Reserve a maximum of four blocks of cutting. No artificial fill.
                 int y=Math.max(sample.wet()?sea:bank-4,downstream.y);
                 boolean ok=!sample.marine() && downstream.allowed && y<=bank && y<=cells.get(k).stage();
+                // A spill elevation alone does not imply excavation. Count
+                // only consecutive raised dry samples below a wet outlet.
+                if(ok && plan.requireSeaPass() && sample.wet()) {
+                    int target=cells.get(k).next();
+                    for(int cut=0;cut<3 && target>=0 && cells.get(target).river();cut++) {
+                        var p=mesh.at(target).sample();
+                        if(p.wet() || p.ground()<=sea) break;
+                        if(cut==2) ok=false;
+                        target=cells.get(target).next();
+                    }
+                }
                 result[k]=new Surface(y,ok);
             }
         }

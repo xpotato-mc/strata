@@ -65,12 +65,12 @@ public final class DrainageAtlas {
         var raw=continents(source.mesh,sea);
         var original=ChannelProfile.solve(source.mesh,raw,sea);
         var routes=detail(file.resolveSibling(seed+".detail"),source);
-        for(int mode=0;mode<4;mode++) {
+        for(int mode=0;mode<5;mode++) {
             var grid=read(file);
             var mesh=grid.mesh;
-            mesh.connect(routes,(mode&1)!=0,(mode&2)!=0);
+            mesh.connect(routes,mode==4 || (mode&1)!=0,mode>=2);
             long start=System.nanoTime();
-            var r=continents(mesh,sea);
+            var r=mode==4?integrated(mesh,sea):continents(mesh,sea);
             var grades=ChannelProfile.solve(mesh,r,sea);
             long time=System.nanoTime()-start;
             DrainageChecks.verify(r,w,sea,mesh);
@@ -89,11 +89,15 @@ public final class DrainageAtlas {
                 if(old.river() && c.river() && c.basin()!=old.basin()) basins++;
                 if(c.end()==End.UNKNOWN) unknown++;
             }
-            System.out.printf(Locale.ROOT,"V4 %d %d routes=%d/%d ok=%d held=%d fixed=%d lost=%d gone=%d new=%d newHeld=%d basin=%d unknown=%d ms=%.1f%n",
-                seed,mode,routes.stream().filter(v->!v.ocean()).count(),routes.stream().filter(OutletSurvey.Route::ocean).count(),
+            System.out.printf(Locale.ROOT,"%s %d %d routes=%d/%d ok=%d held=%d fixed=%d lost=%d gone=%d new=%d newHeld=%d basin=%d unknown=%d ms=%.1f%n",
+                mode==4?"V5":"V4",seed,mode,routes.stream().filter(v->!v.ocean()).count(),routes.stream().filter(OutletSurvey.Route::ocean).count(),
                 diff[0][2]+diff[1][2]+diff[2][2],diff[0][1]+diff[1][1]+diff[2][1],diff[1][2],diff[2][0]+diff[2][1],
                 diff[1][0],diff[0][2],diff[0][1]+diff[2][1],basins,unknown,time/1e6);
             if(mode==3) {
+                raw=r;
+                original=grades;
+            }
+            if(mode==4) {
                 System.out.println("CHANGES "+seed+" sea="+seaLost+" wet="+wetLost+" dry="+landLost);
 
                 var snapshot=DrainageSnapshot.capture(seed,45,sea,mesh,r,routes);
@@ -136,7 +140,7 @@ public final class DrainageAtlas {
         var detailFile=file.resolveSibling(seed+".detail");
         var gridForComparison=read(file).mesh;
         if(Files.exists(detailFile)) mesh.connect(detail(detailFile,grid),true,true);
-        var r=continents(mesh,sea);
+        var r=integrated(mesh,sea);
         DrainageChecks.verify(r,w,sea,mesh);
         var cells=r.cells();
         var curves=new ChannelCurve(mesh,r,Long.parseLong(seed),sea);

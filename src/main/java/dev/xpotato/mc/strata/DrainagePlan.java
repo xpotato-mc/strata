@@ -10,7 +10,9 @@ final class DrainagePlan {
     enum Type { SOURCE, THROUGH, TERMINAL, ISOLATED }
     record Lake(int id,int stage,int sill,int outlet,List<Integer> cells,List<Integer> inlets,Type type) {}
     record Cell(int ground,int stage,int next,int basin,End end,int runoff,int lake,boolean river,boolean ocean) {}
-    record Result(List<Cell> cells,List<Lake> lakes) {}
+    record Result(List<Cell> cells,List<Lake> lakes,boolean requireSeaPass) {
+        Result(List<Cell> cells,List<Lake> lakes) { this(cells,lakes,false); }
+    }
     record Sample(int ground,int runoff,boolean wet,boolean marine) {}
     private record Entry(int i,int level,int distance) {}
     private final int w,sea,n,minPool;
@@ -30,6 +32,32 @@ final class DrainagePlan {
         Sample[] samples=new Sample[mesh.size()];
         for(int i=0;i<samples.length;i++) samples[i]=mesh.at(i).sample();
         return new DrainagePlan(0,sea,samples,mesh,6,true).run(240,18,repair);
+    }
+    // Compare complete graphs. Splicing two plans at cell boundaries can
+    // create new sinks, reversed tributaries or double-counted runoff.
+    private record Quality(int accepted,int held) {}
+    private static Quality quality(DrainageMesh mesh,int sea,Result r) {
+        var grades=ChannelProfile.solve(mesh,r,sea);
+        int accepted=0,held=0;
+        for(int i=0;i<mesh.size();i++) if(mesh.area(i)==1 && r.cells.get(i).river) {
+            if(grades.get(i).allowed()) accepted++;
+            else held++;
+        }
+        return new Quality(accepted,held);
+    }
+    private boolean integrated;
+    static Result integrated(DrainageMesh mesh,int sea) {
+        var initial=continents(mesh,sea);
+        var base=new Result(initial.cells,initial.lakes,true);
+        var before=quality(mesh,sea,base);
+        if(before.held==0) return base;
+        Sample[] samples=new Sample[mesh.size()];
+        for(int i=0;i<samples.length;i++) samples[i]=mesh.at(i).sample();
+        var plan=new DrainagePlan(0,sea,samples,mesh,6,true);
+        plan.integrated=true;
+        var candidate=plan.run(240,18,true);
+        var after=quality(mesh,sea,candidate);
+        return after.accepted>=before.accepted && after.held<before.held ? candidate : base;
     }
     private int bank(int i) {
         return continental && terrain[i].wet ? sea : terrain[i].ground;
@@ -90,11 +118,30 @@ final class DrainagePlan {
             if(marine && (boundary || deep)) for(int u:group) ocean[u]=true;
         }
     }
+    // Follow sampled tidal connections across climate boundaries. Preserve
+    // freshwater channels. A cut through a saddle never confirms an ocean.
+    private void tidalConnections() {
+        var q=new ArrayDeque<Integer>();
+        var reached=ocean.clone();
+        for(int i=0;i<n;i++) if(ocean[i]) q.add(i);
+        while(!q.isEmpty()) {
+            int u=q.remove();
+            if(area(u)>16) continue; // Exclude the 1024-block ring.
+            for(int v:links[u]) if(!reached[v] && terrain[v].wet && area(v)<=16 && mesh.route(u,v)==null) {
+                reached[v]=true;
+                ocean[v]=terrain[v].marine;
+                q.add(v);
+            }
+        }
+    }
+
     // A shallow saddle between existing sea-level waters may be cut, but
     // never raise the water behind it. Only retain paths serving real water.
     private boolean[] lowPasses() {
         var keep=new boolean[n];
         if(!continental) return keep;
+        if(integrated) tidalConnections();
+        var dryRun=new int[n];
         var cost=new int[n];
         Arrays.fill(cost,Integer.MAX_VALUE);
         var parent=new int[n];
@@ -109,10 +156,14 @@ final class DrainagePlan {
             int i=e.i;
             if(cost[i]!=e.distance) continue;
             for(int v:links[i]) {
-                if(edge(v) || area(v)!=1 || area(i)!=1 || bank(v)<sea || bank(v)>sea+4) continue;
+                if(edge(v) || bank(v)<sea || bank(v)>sea+4) continue;
+                if(area(v)!=1 || area(i)!=1) continue;
+                int run=terrain[v].wet?0:dryRun[i]+1;
+                if(integrated && run>2) continue;
                 var route=mesh.route(i,v);
                 int c=cost[i]+(route==null?1:(route.path().size()+62)/64)+8*(bank(v)-sea);
                 if(c>=cost[v]) continue;
+                dryRun[v]=run;
                 cost[v]=c; parent[v]=i;
                 q.add(new Entry(v,sea,c));
             }
@@ -319,6 +370,6 @@ final class DrainagePlan {
                     lake && !minor[u] && end[u]!=End.UNKNOWN?u:-1,!lake && stream[u] && end[u]!=End.UNKNOWN,ocean[i]));
         }
         lakes.removeIf(l->end[l.id]==End.UNKNOWN);
-        return new Result(List.copyOf(cells),List.copyOf(lakes));
+        return new Result(List.copyOf(cells),List.copyOf(lakes),integrated);
     }
 }

@@ -1,0 +1,114 @@
+OUTLET 0 samples=0 routes=0 marine=0 ms=110267
+OUTLET 7816374533892785021 samples=2539 routes=0 marine=0 ms=125211
+OUTLET -3846172975890130645 samples=6239 routes=0 marine=0 ms=155630
+OUTLET -9223372036854775808 samples=12000 routes=1 marine=0 ms=201752
+V4 -3846172975890130645 0 routes=0/0 ok=394 held=50 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=709 ms=46.2
+V4 -3846172975890130645 1 routes=0/0 ok=394 held=50 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=709 ms=50.6
+V4 -3846172975890130645 2 routes=0/0 ok=394 held=50 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=709 ms=44.5
+V4 -3846172975890130645 3 routes=0/0 ok=394 held=50 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=709 ms=40.2
+V5 -3846172975890130645 4 routes=0/0 ok=536 held=42 fixed=6 lost=43 gone=16 new=179 newHeld=14 basin=21 unknown=705 ms=103.6
+CHANGES -3846172975890130645 sea=0 wet=17 dry=26
+CACHE -3846172975890130645 bytes=782565 write=30.95 load=5.90 p95=6.52
+seed=-3846172975890130645 generic=111/48/902 dedicated=444/50/709 rerouted=587 curves=535
+heldLakeCells=429 wetChannels=372 marineChannels=0
+-3846172975890130645 ocean=10192 coastDrainage=5725 inland=19 unknown=705 river=578 rejected=42 lakes={SOURCE=8, THROUGH=8, ISOLATED=1} longest=68
+V4 -5080052278462367133 0 routes=0/0 ok=504 held=157 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=691 ms=36.0
+V4 -5080052278462367133 1 routes=0/0 ok=504 held=157 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=691 ms=34.6
+V4 -5080052278462367133 2 routes=0/0 ok=504 held=157 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=691 ms=30.2
+V4 -5080052278462367133 3 routes=0/0 ok=504 held=157 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=691 ms=34.1
+V5 -5080052278462367133 4 routes=0/0 ok=525 held=157 fixed=5 lost=52 gone=3 new=68 newHeld=8 basin=28 unknown=680 ms=67.3
+CHANGES -5080052278462367133 sea=0 wet=22 dry=22
+CACHE -5080052278462367133 bytes=782565 write=7.92 load=3.64 p95=3.69
+seed=-5080052278462367133 generic=253/190/921 dedicated=662/164/691 rerouted=299 curves=524
+heldLakeCells=2361 wetChannels=359 marineChannels=0
+-5080052278462367133 ocean=5382 coastDrainage=10425 inland=154 unknown=680 river=682 rejected=157 lakes={SOURCE=46, THROUGH=64, TERMINAL=1, ISOLATED=3} longest=57
+V4 -731 0 routes=0/0 ok=57 held=373 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=739 ms=31.4
+V4 -731 1 routes=0/0 ok=57 held=373 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=739 ms=29.7
+V4 -731 2 routes=0/0 ok=57 held=373 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=739 ms=27.9
+V4 -731 3 routes=0/0 ok=57 held=373 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=739 ms=28.9
+V5 -731 4 routes=0/0 ok=120 held=310 fixed=63 lost=0 gone=0 new=0 newHeld=0 basin=177 unknown=739 ms=48.9
+CHANGES -731 sea=0 wet=0 dry=0
+CACHE -731 bytes=782565 write=10.09 load=3.65 p95=3.76
+seed=-731 generic=342/312/743 dedicated=435/378/739 rerouted=177 curves=112
+heldLakeCells=5821 wetChannels=42 marineChannels=0
+-731 ocean=39 coastDrainage=15604 inland=259 unknown=739 river=430 rejected=310 lakes={SOURCE=67, THROUGH=119, ISOLATED=11} longest=27
+V4 -9223372036854775808 0 routes=1/0 ok=721 held=139 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=542 ms=33.8
+V4 -9223372036854775808 1 routes=1/0 ok=724 held=138 fixed=1 lost=1 gone=0 new=3 newHeld=0 basin=0 unknown=542 ms=31.5
+V4 -9223372036854775808 2 routes=1/0 ok=721 held=139 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=542 ms=31.0
+V4 -9223372036854775808 3 routes=1/0 ok=724 held=138 fixed=1 lost=1 gone=0 new=3 newHeld=0 basin=0 unknown=542 ms=30.3
+V5 -9223372036854775808 4 routes=1/0 ok=828 held=92 fixed=45 lost=108 gone=4 new=167 newHeld=3 basin=183 unknown=550 ms=76.9
+CHANGES -9223372036854775808 sea=0 wet=62 dry=43
+CACHE -9223372036854775808 bytes=783610 write=8.11 load=5.85 p95=6.23
+seed=-9223372036854775808 generic=267/147/789 dedicated=862/147/542 rerouted=781 curves=824
+heldLakeCells=1235 wetChannels=571 marineChannels=0
+-9223372036854775808 ocean=5585 coastDrainage=10083 inland=423 unknown=550 river=920 rejected=92 lakes={SOURCE=29, THROUGH=35, TERMINAL=2, ISOLATED=6} longest=64
+V4 0 0 routes=0/0 ok=152 held=0 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=9 ms=31.1
+V4 0 1 routes=0/0 ok=152 held=0 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=9 ms=32.3
+V4 0 2 routes=0/0 ok=152 held=0 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=9 ms=31.2
+V4 0 3 routes=0/0 ok=152 held=0 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=9 ms=34.9
+V5 0 4 routes=0/0 ok=152 held=0 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=9 ms=38.8
+CHANGES 0 sea=0 wet=0 dry=0
+CACHE 0 bytes=782565 write=8.45 load=3.75 p95=3.91
+seed=0 generic=38/9/119 dedicated=151/0/9 rerouted=9 curves=152
+heldLakeCells=0 wetChannels=113 marineChannels=0
+0 ocean=14518 coastDrainage=2114 inland=0 unknown=9 river=152 rejected=0 lakes={} longest=33
+V4 1331092576155797310 0 routes=0/3 ok=738 held=166 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=798 ms=31.3
+V4 1331092576155797310 1 routes=0/3 ok=738 held=166 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=798 ms=31.9
+V4 1331092576155797310 2 routes=0/3 ok=849 held=45 fixed=114 lost=10 gone=7 new=7 newHeld=0 basin=118 unknown=798 ms=35.0
+V4 1331092576155797310 3 routes=0/3 ok=849 held=45 fixed=114 lost=10 gone=7 new=7 newHeld=0 basin=118 unknown=798 ms=28.2
+V5 1331092576155797310 4 routes=0/3 ok=915 held=44 fixed=2 lost=97 gone=1 new=161 newHeld=2 basin=117 unknown=776 ms=68.6
+CHANGES 1331092576155797310 sea=0 wet=65 dry=30
+CACHE 1331092576155797310 bytes=790084 write=5.44 load=3.76 p95=3.86
+seed=1331092576155797310 generic=178/95/1374 dedicated=904/169/798 rerouted=715 curves=911
+heldLakeCells=1064 wetChannels=623 marineChannels=0
+1331092576155797310 ocean=6489 coastDrainage=9330 inland=46 unknown=776 river=959 rejected=44 lakes={SOURCE=22, THROUGH=31, ISOLATED=2} longest=66
+V4 20270101 0 routes=0/1 ok=278 held=115 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=745 ms=30.4
+V4 20270101 1 routes=0/1 ok=278 held=115 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=745 ms=30.3
+V4 20270101 2 routes=0/1 ok=267 held=108 fixed=2 lost=15 gone=5 new=2 newHeld=0 basin=5 unknown=745 ms=28.1
+V4 20270101 3 routes=0/1 ok=267 held=108 fixed=2 lost=15 gone=5 new=2 newHeld=0 basin=5 unknown=745 ms=28.2
+V5 20270101 4 routes=0/1 ok=286 held=108 fixed=0 lost=9 gone=0 new=28 newHeld=0 basin=4 unknown=735 ms=57.7
+CHANGES 20270101 sea=0 wet=4 dry=5
+CACHE 20270101 bytes=785674 write=4.62 load=3.58 p95=3.64
+seed=20270101 generic=156/112/954 dedicated=392/114/745 rerouted=141 curves=286
+heldLakeCells=1128 wetChannels=187 marineChannels=0
+20270101 ocean=9708 coastDrainage=5827 inland=371 unknown=735 river=394 rejected=108 lakes={SOURCE=31, THROUGH=32, ISOLATED=7} longest=47
+V4 3153243115628326228 0 routes=3/0 ok=316 held=84 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=556 ms=29.6
+V4 3153243115628326228 1 routes=3/0 ok=328 held=77 fixed=7 lost=3 gone=0 new=8 newHeld=0 basin=0 unknown=556 ms=30.0
+V4 3153243115628326228 2 routes=3/0 ok=316 held=84 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=556 ms=31.8
+V4 3153243115628326228 3 routes=3/0 ok=328 held=77 fixed=7 lost=3 gone=0 new=8 newHeld=0 basin=0 unknown=556 ms=32.1
+V5 3153243115628326228 4 routes=3/0 ok=328 held=77 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=556 ms=53.4
+CHANGES 3153243115628326228 sea=0 wet=0 dry=0
+CACHE 3153243115628326228 bytes=785700 write=4.38 load=3.57 p95=3.67
+seed=3153243115628326228 generic=165/101/572 dedicated=398/84/556 rerouted=79 curves=323
+heldLakeCells=700 wetChannels=231 marineChannels=0
+3153243115628326228 ocean=10075 coastDrainage=5750 inland=260 unknown=556 river=405 rejected=77 lakes={SOURCE=29, THROUGH=30, TERMINAL=1, ISOLATED=3} longest=23
+V4 42 0 routes=2/0 ok=339 held=252 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=1591 ms=25.6
+V4 42 1 routes=2/0 ok=352 held=242 fixed=10 lost=2 gone=0 new=5 newHeld=0 basin=0 unknown=1591 ms=24.4
+V4 42 2 routes=2/0 ok=339 held=252 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=1591 ms=24.2
+V4 42 3 routes=2/0 ok=352 held=242 fixed=10 lost=2 gone=0 new=5 newHeld=0 basin=0 unknown=1591 ms=22.0
+V5 42 4 routes=2/0 ok=352 held=242 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=1591 ms=51.4
+CHANGES 42 sea=0 wet=0 dry=0
+CACHE 42 bytes=784655 write=4.66 load=3.62 p95=3.71
+seed=42 generic=342/294/1604 dedicated=596/286/1591 rerouted=134 curves=348
+heldLakeCells=3106 wetChannels=241 marineChannels=0
+42 ocean=2276 coastDrainage=12347 inland=427 unknown=1591 river=594 rejected=242 lakes={SOURCE=64, THROUGH=92, ISOLATED=12} longest=48
+V4 4993134318917478869 0 routes=1/0 ok=426 held=192 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=1363 ms=26.2
+V4 4993134318917478869 1 routes=1/0 ok=448 held=184 fixed=8 lost=1 gone=0 new=15 newHeld=0 basin=0 unknown=1363 ms=28.3
+V4 4993134318917478869 2 routes=1/0 ok=426 held=192 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=1363 ms=26.5
+V4 4993134318917478869 3 routes=1/0 ok=448 held=184 fixed=8 lost=1 gone=0 new=15 newHeld=0 basin=0 unknown=1363 ms=28.2
+V5 4993134318917478869 4 routes=1/0 ok=583 held=152 fixed=23 lost=11 gone=21 new=123 newHeld=12 basin=90 unknown=1473 ms=55.6
+CHANGES 4993134318917478869 sea=0 wet=6 dry=5
+CACHE 4993134318917478869 bytes=783754 write=4.51 load=3.55 p95=3.67
+seed=4993134318917478869 generic=251/198/1546 dedicated=618/212/1363 rerouted=2753 curves=577
+heldLakeCells=5121 wetChannels=386 marineChannels=0
+4993134318917478869 ocean=86 coastDrainage=15031 inland=51 unknown=1473 river=735 rejected=152 lakes={SOURCE=50, THROUGH=50, ISOLATED=3} longest=67
+V4 7816374533892785021 0 routes=0/0 ok=260 held=5 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=137 ms=38.3
+V4 7816374533892785021 1 routes=0/0 ok=260 held=5 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=137 ms=45.9
+V4 7816374533892785021 2 routes=0/0 ok=260 held=5 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=137 ms=34.1
+V4 7816374533892785021 3 routes=0/0 ok=260 held=5 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=137 ms=34.9
+V5 7816374533892785021 4 routes=0/0 ok=260 held=5 fixed=0 lost=0 gone=0 new=0 newHeld=0 basin=0 unknown=137 ms=63.6
+CHANGES 7816374533892785021 sea=0 wet=0 dry=0
+CACHE 7816374533892785021 bytes=782565 write=4.51 load=3.57 p95=3.63
+seed=7816374533892785021 generic=38/16/182 dedicated=265/5/137 rerouted=14 curves=260
+heldLakeCells=106 wetChannels=184 marineChannels=0
+7816374533892785021 ocean=13866 coastDrainage=2622 inland=16 unknown=137 river=265 rejected=5 lakes={SOURCE=6, THROUGH=5, ISOLATED=1} longest=38

@@ -144,6 +144,23 @@ final class DrainageChecks {
         inlet=new DrainageMesh(9,64,estuary);
         var dam=continents(inlet,10);
         check(!ChannelProfile.solve(inlet,dam,10).get(mouth-2).allowed(),"flooded closed lake");
+        check(!ChannelProfile.solve(inlet,integrated(inlet,10),10).get(mouth-2).allowed(),"raised lake");
+        for(int i=1;i<=3;i++) estuary[mouth-i]=new Sample(11,0,false,false);
+        inlet=new DrainageMesh(9,64,estuary);
+        check(!ChannelProfile.solve(inlet,integrated(inlet,10),10).get(mouth-4).allowed(),"long canal");
+        var strait=new Sample[81];
+        Arrays.fill(strait,new Sample(30,0,false,false));
+        strait[44]=new Sample(1,0,true,true);
+        strait[43]=new Sample(6,0,true,false);
+        strait[42]=new Sample(1,300,true,true);
+        strait[41]=new Sample(5,300,true,false);
+        var coast=new DrainageMesh(9,64,strait);
+        var linked=integrated(coast,10);
+        verify(linked,9,10,coast);
+        check(linked.cells().get(42).ocean() && !linked.cells().get(43).ocean(),"climate seam");
+        check(ChannelProfile.solve(coast,linked,10).get(41).allowed(),"blocked estuary");
+        strait[43]=new Sample(13,0,false,false);
+        check(!integrated(new DrainageMesh(9,64,strait),10).cells().get(42).ocean(),"cut created sea");
         // A through lake cannot hide a downstream channel suspended over a pit.
         Sample[] valley=new Sample[9];
         Arrays.fill(valley,new Sample(15,1,false,false));
@@ -237,7 +254,11 @@ final class DrainageChecks {
             var result=solve(mesh,5,10,17,6);
             verify(result,17,5,mesh);
             checkCurves(mesh,result,new ChannelCurve(mesh,result,trial,5),5);
-            var dedicated=continents(mesh,5);
+            var reference=continents(mesh,5);
+            verify(reference,17,5,mesh);
+            checkCurves(mesh,reference,new ChannelCurve(mesh,reference,trial,5),5);
+            var dedicated=integrated(mesh,5);
+            check(dedicated.equals(integrated(mesh,5)),"unstable selection");
             verify(dedicated,17,5,mesh);
             checkCurves(mesh,dedicated,new ChannelCurve(mesh,dedicated,trial,5),5);
         }
