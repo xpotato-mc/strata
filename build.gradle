@@ -11,11 +11,14 @@ def spawnSurvey = surveyBiome != null
 if (spawnSurvey && !(surveyBiome in ['mangrove_swamp','swamp','plains','forest','snowy_plains','meadow','savanna','jungle','dripstone_caves'])) {
     throw new GradleException('STRATA_SPAWN_SURVEY must be mangrove_swamp, swamp, snowy_plains, meadow, plains, forest, savanna, jungle or dripstone_caves')
 }
+def hydroSurvey = providers.environmentVariable('STRATA_HYDROLOGY').orNull == '1'
+if (spawnSurvey && hydroSurvey) throw new GradleException('Choose one survey mode')
 sourceSets {
     atlas {}
     gameTest {
         if (spawnSurvey) java.include '**/SpawnSurvey.java'
-        else java.exclude '**/SpawnSurvey.java'
+        else if (hydroSurvey) java.include '**/HydrologySurvey.java', '**/DrainageChecks.java', '**/DrainageAtlas.java'
+        else java.exclude '**/SpawnSurvey.java', '**/HydrologySurvey.java'
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
     }
@@ -33,7 +36,7 @@ neoForge {
         client { client(); loadedMods = [neoForge.mods.strata] }
         gameTestServer {
             type = 'gameTestServer'
-            gameDirectory = file(spawnSurvey ? "build/spawn-survey-${surveyBiome}" : 'build/gametest')
+            gameDirectory = file(spawnSurvey ? "build/spawn-survey-${surveyBiome}" : (hydroSurvey ? 'build/hydro-survey' : 'build/gametest'))
             loadedMods = [neoForge.mods.strata_tests]
         }
     }
@@ -63,3 +66,23 @@ tasks.withType(Jar).configureEach {
     from('LICENSE') { into 'META-INF' }
 }
 
+
+if (!spawnSurvey) {
+    tasks.register('checkDrainage', JavaExec) {
+        dependsOn 'compileGameTestJava'
+        classpath = sourceSets.gameTest.output.classesDirs + sourceSets.main.output.classesDirs
+        mainClass = 'dev.xpotato.mc.strata.DrainageChecks'
+    }
+    tasks.named('check') { dependsOn 'checkDrainage' }
+    tasks.register('drainageAtlas', JavaExec) {
+        dependsOn 'checkDrainage'
+        classpath = sourceSets.gameTest.output.classesDirs + sourceSets.main.output.classesDirs
+        mainClass = 'dev.xpotato.mc.strata.DrainageAtlas'
+        systemProperty 'java.awt.headless', 'true'
+        doFirst {
+            def grids = fileTree('build/hydro-survey/hydrology').matching { include '*.grid' }.files
+            if (grids.empty) throw new GradleException('Run STRATA_HYDROLOGY=1 ./gradlew runGameTestServer first')
+            args grids.sort().collect { it.absolutePath }
+        }
+    }
+}
