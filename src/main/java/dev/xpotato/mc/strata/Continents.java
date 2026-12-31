@@ -381,7 +381,7 @@ final class Continents extends NoiseBasedChunkGenerator {
                 for(int y=shapes[i].floor()-2;y<=shapes[i].water();y++) mask.set(i&15,y,i>>4);
         }
         if(layout>=34 && finish && chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto)
-            TerrainIntegrity.seal(proto,shapes,getSeaLevel()-1);
+            TerrainIntegrity.seal(proto,shapes,getSeaLevel()-1,layout>=45);
         if(layout>=33) SmallIslands.clean(chunk,this,state);
         else if(layout>=32) TerrainIntegrity.clean(chunk,this,state);
     }

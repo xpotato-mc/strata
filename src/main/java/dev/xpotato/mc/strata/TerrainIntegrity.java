@@ -128,12 +128,13 @@ final class TerrainIntegrity {
 
     // Raised rivers are built above the vanilla aquifer. A later ravine must
     // not open the elevated bed or the shallow bank into that lower aquifer.
-    static void seal(net.minecraft.world.level.chunk.ProtoChunk chunk,Shape[] shapes,int sea) {
+    static void seal(net.minecraft.world.level.chunk.ProtoChunk chunk,Shape[] shapes,int sea,boolean protectWetBanks) {
         var mask=chunk.getOrCreateCarvingMask(net.minecraft.world.level.levelgen.GenerationStep.Carving.AIR);
         for(int i=0;i<256;i++) {
             var s=shapes[i];
             if(s.water()<sea || !(s.channel() || s.kind()==Kind.BANK)) continue;
-            int depth=s.channel()?4:Math.min(12,s.floor()-sea+3);
+            // A submerged bank needs the same bed protection as a channel.
+            int depth=(s.channel() || protectWetBanks && s.wet())?4:Math.min(12,s.floor()-sea+3);
             for(int y=s.floor()-depth+1;y<=s.water();y++) mask.set(i&15,y,i>>4);
         }
     }
