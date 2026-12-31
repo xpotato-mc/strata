@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,36).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,37).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -187,6 +187,12 @@ final class Continents extends NoiseBasedChunkGenerator {
             net.minecraft.world.level.chunk.ChunkGeneratorStructureState state,StructureManager manager,
             ChunkAccess chunk,net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates) {
         super.createStructures(registries,state,manager,chunk,templates);
+        if(layout>=37) {
+            var trial=registries.registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                    .get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("trial_chambers"));
+            var start=trial==null?null:chunk.getStartForStructure(trial);
+            if(start!=null && start.isValid()) chunk.setStartForStructure(trial,Seabed.lower(this,state.randomState(),chunk,start));
+        }
         if(layout>=36) Seabed.place(this,state.randomState(),chunk);
         if(layout>=10 && RiverNavigation.MARINE_SITES.get())
             MarineSites.filter(this,registries,state.randomState(),chunk);
@@ -278,6 +284,17 @@ final class Continents extends NoiseBasedChunkGenerator {
             if(!starts.isEmpty() && shape.kind()!=Landform.Kind.BASE)
                 for(var start:starts) {
                     var box=start.getBoundingBox();
+                    if(layout>=37 && shape.kind()==Landform.Kind.SEA && start.getStructure().terrainAdaptation()==TerrainAdjustment.ENCAPSULATE) {
+                        int bed=shape.floor();
+                        for(var piece:start.getPieces()) {
+                            var q=piece.getBoundingBox();
+                            int dx=Math.max(0,Math.max(q.minX()-a,a-q.maxX()));
+                            int dz=Math.max(0,Math.max(q.minZ()-b,b-q.maxZ()));
+                            bed=Math.max(bed,q.maxY()+5-2*Math.max(dx,dz));
+                        }
+                        if(bed>shape.floor()) shape=new Landform.Shape(shape.kind(),Math.min(floor,bed),shape.water());
+                        continue;
+                    }
                     var safe=protect(shape,floor,a,b,box);
                     if(layout>=34 && padded.contains(box) && safe!=shape) {
                         double distance=12;

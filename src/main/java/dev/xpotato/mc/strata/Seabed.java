@@ -10,6 +10,29 @@ import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 
 /** Survey the unmodified sea floor before creating structure references. */
 public final class Seabed {
+    static StructureStart lower(Continents g,RandomState state,net.minecraft.world.level.LevelHeightAccessor world,StructureStart start) {
+        int shift=0,min=320;
+        var beds=new java.util.HashMap<Long,Integer>();
+        for(var piece:start.getPieces()) {
+            var q=piece.getBoundingBox();
+            min=Math.min(min,q.minY());
+            for(int x:new int[]{q.minX(),q.getCenter().getX(),q.maxX()})
+                for(int z:new int[]{q.minZ(),q.getCenter().getZ(),q.maxZ()}) {
+                    int bed=beds.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(x,z),
+                            k->g.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,state)-1);
+                    if(bed<g.getSeaLevel()-1) shift=Math.max(shift,q.maxY()+5-bed);
+                }
+        }
+        final int dy=-Math.min(shift,min-world.getMinBuildHeight()-10);
+        if(dy>=0) return start;
+        for(var piece:start.getPieces()) {
+            piece.move(0,dy,0);
+            if(piece instanceof PoolElementStructurePiece pool) pool.getJunctions().replaceAll(j->
+                    new net.minecraft.world.level.levelgen.structure.pools.JigsawJunction(j.getSourceX(),
+                        j.getSourceGroundY()+dy,j.getSourceZ(),j.getDeltaY(),j.getDestProjection()));
+        }
+        return new StructureStart(start.getStructure(),start.getChunkPos(),start.getReferences(),new PiecesContainer(start.getPieces()));
+    }
     public interface Rooms { List<? extends StructurePiece> strata$rooms(); }
     public static void align(StructurePiece piece,int y) {
         int dy=y-piece.getBoundingBox().minY();

@@ -49,9 +49,11 @@ final class VillageWood {
     }
     // The centre is identical for all decorating chunks. Sample potential stands,
     // never the current (order dependent) inventory of logs around the village.
-    static Tree timber(long seed,net.minecraft.core.BlockPos center,int sea,
+    record Choice(Tree tree,String nativeName) {}
+    static Choice timber(long seed,net.minecraft.core.BlockPos center,int sea,
                        java.util.function.BiFunction<Integer,Integer,Holder<Biome>> biomes) {
         double[] share=new double[Tree.values().length];
+        var local=new java.util.TreeMap<String,Double>();
         Tree best=null;
         double most=0;
         int height=Math.max(0,center.getY()-sea);
@@ -59,11 +61,60 @@ final class VillageWood {
             int x=center.getX()+a*40,z=center.getZ()+b*40;
             var biome=biomes.apply(x,z);
             var t=RegionalTrees.choose(biome,height,false,ForestFloor.standRoll(seed,x,z,8));
+            // Native features also produce trunks. Forest stands outweigh scattered field trees.
+            double weight=1/(1+.25*(a*a+b*b));
+            String name=biome.is(Biomes.BIRCH_FOREST) || biome.is(Biomes.OLD_GROWTH_BIRCH_FOREST)?"birch":
+                    biome.is(Biomes.DARK_FOREST)?"dark_oak":
+                    biome.is(Biomes.TAIGA) || biome.is(Biomes.SNOWY_TAIGA) || biome.is(Biomes.OLD_GROWTH_SPRUCE_TAIGA)
+                    || biome.is(Biomes.OLD_GROWTH_PINE_TAIGA) || biome.is(Biomes.SNOWY_PLAINS)?"spruce":
+                    biome.is(Biomes.SAVANNA) || biome.is(Biomes.SAVANNA_PLATEAU)?"acacia":
+                    biome.is(Biomes.FOREST) || biome.is(Biomes.FLOWER_FOREST) || biome.is(Biomes.PLAINS)
+                    || biome.is(Biomes.SUNFLOWER_PLAINS)?"oak":null;
+            if(name!=null) {
+                double density=biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS)?.18:
+                        biome.is(Biomes.SNOWY_PLAINS)?.12:name.equals("acacia")?.38:1.1;
+                local.merge(name,density*weight,Double::sum);
+            }
             if(t==null) continue;
             double value=share[t.ordinal()]+=ForestFloor.density(seed,x,z)*Ecotones.canopyChance(biome,height)/(1+.25*(a*a+b*b));
             if(value>most) { most=value; best=t; }
         }
-        return best!=null?best:species(biomes.apply(center.getX(),center.getZ()));
+        String nativeName=null;
+        for(var entry:local.entrySet()) if(entry.getValue()>most) {
+            most=entry.getValue();
+            nativeName=entry.getKey();
+        }
+        return nativeName!=null?new Choice(null,nativeName):new Choice(best,null);
+    }
+    static Block nativePart(Block b,String name) {
+        var blocks=net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+        String path=blocks.getKey(b).getPath().replaceFirst("^(stripped_)?(oak|spruce|acacia)_","$1"+name+"_");
+        return blocks.getOptional(ResourceLocation.withDefaultNamespace(path)).orElse(b);
+    }
+    static void nativeParts(WorldGenLevel w,PoolElementStructurePiece piece,
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate model,
+            StructurePlaceSettings settings,net.minecraft.world.level.ChunkPos pos,String name) {
+        for(Block source:NATIVE) {
+            if(source!=Blocks.JIGSAW && nativePart(source,name)==source) continue;
+            for(var info:model.filterBlocks(piece.getPosition(),settings,source)) {
+                var p=info.pos();
+                if((p.getX()>>4)!=pos.x || (p.getZ()>>4)!=pos.z) continue;
+                var old=w.getBlockState(p);
+                if(source==Blocks.JIGSAW) {
+                    if(info.nbt()==null || !NATIVE.contains(old.getBlock()) ||
+                       !info.nbt().getString("final_state").split("\\[",2)[0].equals(
+                       net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(old.getBlock()).toString())) continue;
+                } else if(!old.is(source)) continue;
+                var target=nativePart(old.getBlock(),name);
+                if(target!=old.getBlock()) w.setBlock(p,target.withPropertiesOf(old),18);
+            }
+        }
+    }
+    private static final java.util.Set<Block> NATIVE=new java.util.LinkedHashSet<>(java.util.List.of(DETAILS));
+    static {
+        NATIVE.remove(Blocks.COBBLESTONE);
+        java.util.Collections.addAll(NATIVE,Blocks.OAK_LOG,Blocks.SPRUCE_LOG,Blocks.ACACIA_LOG,
+                Blocks.OAK_PLANKS,Blocks.SPRUCE_PLANKS,Blocks.ACACIA_PLANKS,Blocks.JIGSAW);
     }
     static boolean civic(ResourceLocation id) {
         return id!=null && id.getNamespace().equals("minecraft") &&
@@ -90,10 +141,11 @@ final class VillageWood {
             for(var start:manager.startsForStructure(pos,s->s==structure)) {
                 var center=start.getPieces().getFirst().getBoundingBox().getCenter();
                 var src=w.getLevel().getChunkSource();
-                var wood=regional?timber(w.getSeed(),center,src.getGenerator().getSeaLevel(),
+                var choice=regional?timber(w.getSeed(),center,src.getGenerator().getSeaLevel(),
                         (x,z)->src.getGenerator().getBiomeSource().getNoiseBiome(x>>2,center.getY()>>2,z>>2,
                                 src.randomState().sampler())):null;
-                if((wood==null || !regional) && !support) continue;
+                var wood=choice==null?null:choice.tree();
+                if(choice==null && !support) continue;
                 for(var part:start.getPieces()) {
                     if(!(part instanceof PoolElementStructurePiece piece) || !piece.getBoundingBox().intersects(
                             pos.getMinBlockX(),pos.getMinBlockZ(),pos.getMaxBlockX(),pos.getMaxBlockZ())) continue;
@@ -115,7 +167,8 @@ final class VillageWood {
                                 found(w,p,farm);
                         }
                     }
-                    if(wood==null || !regional) continue;
+                    if(choice!=null && choice.nativeName()!=null) nativeParts(w,piece,model,settings,pos,choice.nativeName());
+                    if(wood==null) continue;
                     var palette=RegionalTrees.WOODS.get(wood);
                     // A jigsaw connector becomes a real floor tile during placement.
                     for(var info:model.filterBlocks(piece.getPosition(),settings,Blocks.JIGSAW)) {

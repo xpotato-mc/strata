@@ -11,6 +11,7 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStruct
 final class ChamberSurvey {
     static void check(GameTestHelper h,Continents gen) {
         var w=h.getLevel();
+        var level=net.minecraft.world.level.LevelHeightAccessor.create(gen.getMinY(),gen.getGenDepth());
         var reg=w.registryAccess();
         var id=ResourceLocation.parse("minecraft:trial_chambers");
         var placement=(RandomSpreadStructurePlacement)reg.registryOrThrow(Registries.STRUCTURE_SET).get(id).placement();
@@ -26,7 +27,7 @@ final class ChamberSurvey {
                 if(!site && !"1".equals(System.getenv("STRATA_SURVEY"))) continue;
                 if(!site && Landform.Point.sample(state.sampler(),x,z).coast()>-.27) continue;
                 var start=chamber.generate(reg,gen,gen.getBiomeSource(),state,w.getStructureManager(),seed,
-                        pos,0,w,biome->chamber.biomes().contains(biome));
+                        pos,0,level,biome->chamber.biomes().contains(biome));
                 if(!start.isValid()) continue;
                 int min=320,max=-128,shift=0,floor=320;
                 java.util.Map<Long,Integer> samples=new java.util.HashMap<>();
@@ -37,18 +38,24 @@ final class ChamberSurvey {
                     for(int u:new int[]{q.minX(),q.getCenter().getX(),q.maxX()})
                         for(int v:new int[]{q.minZ(),q.getCenter().getZ(),q.maxZ()}) {
                             int y=samples.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(u,v),
-                                    key->gen.getBaseHeight(u,v,Heightmap.Types.OCEAN_FLOOR_WG,w,state)-1);
+                                    key->gen.getBaseHeight(u,v,Heightmap.Types.OCEAN_FLOOR_WG,level,state)-1);
                             shift=Math.max(shift,q.maxY()+5-y);
                             floor=Math.min(floor,y);
                         }
                 }
                 if(site) System.out.println("CHAMBER_SITE "+seed+" "+pos+" range="+min+".."+max+" floor="+floor+
-                        " shift="+shift+" extra="+Math.max(0,shift-min+w.getMinBuildHeight()+10)+" box="+start.getBoundingBox());
+                        " shift="+shift+" extra="+Math.max(0,shift-min+level.getMinBuildHeight()+10)+" box="+start.getBoundingBox());
+                if(site && gen.layout>=37 && shift>0) {
+                    var moved=Seabed.lower(gen,state,level,start);
+                    int after=moved.getPieces().stream().mapToInt(p->p.getBoundingBox().minY()).min().orElseThrow();
+                    h.assertTrue(after==Math.max(min-shift,level.getMinBuildHeight()+10),"chamber depth");
+                    System.out.println("CHAMBER_MOVED "+seed+" min="+after+" shift="+(min-after));
+                }
                 if(floor>=62) continue;
                 count++;
                 if(shift==0) continue;
                 conflict++;
-                for(int i=0;i<fit.length;i++) if(min-shift>=w.getMinBuildHeight()+10-16*i) fit[i]++;
+                for(int i=0;i<fit.length;i++) if(min-shift>=level.getMinBuildHeight()+10-16*i) fit[i]++;
             }
             System.out.println("CHAMBER_FIT seed="+seed+" submerged="+count+" conflict="+conflict+" fit="+java.util.Arrays.toString(fit));
             for(int i=1;i<fit.length;i++) h.assertTrue(fit[i]>=fit[i-1] && fit[i]<=conflict,"chamber clearance");

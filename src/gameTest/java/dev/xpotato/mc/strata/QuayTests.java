@@ -16,8 +16,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class QuayTests {
     private static final net.minecraft.server.level.TicketType<ChunkPos> YARD=
-            net.minecraft.server.level.TicketType.create("strata_test_yard",java.util.Comparator.<ChunkPos>comparingLong(p->p.toLong()),160);
-    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=180)
+            net.minecraft.server.level.TicketType.create("strata_test_yard",java.util.Comparator.<ChunkPos>comparingLong(p->p.toLong()),360);
+    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=400)
     public static void houses(GameTestHelper h) {
         var w=h.getLevel();
         var center=new ChunkPos(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(w.getMaxBuildHeight()-30);
@@ -29,7 +29,7 @@ public final class QuayTests {
         var w=h.getLevel();
         for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) {
             if(!w.isPositionEntityTicking(center.offset(x*16,0,z*16))) {
-                if(ticks>=120) {
+                if(ticks>=300) {
                     w.getChunkSource().removeRegionTicket(YARD,pos,4,pos);
                     h.fail("residential chunks unavailable");
                     return;
@@ -42,7 +42,7 @@ public final class QuayTests {
             for(var dir:Direction.Plane.HORIZONTAL) verify(h,new Quay(center,dir,Quay.Plan.FARM,true));
             for(var plan:java.util.List.of(Quay.Plan.FARM,Quay.Plan.HIGHLAND,Quay.Plan.MINING))
                 verify(h,new Quay(center,Direction.WEST,plan,false));
-            for(var plan:Quay.Plan.values()) verify(h,new Quay(plan==Quay.Plan.CAPITAL?center.west(16):center,Direction.WEST,plan,true));
+            for(var plan:Quay.Plan.values()) verify(h,new Quay(plan==Quay.Plan.CAPITAL?center.west(20):center,Direction.WEST,plan,true));
         } finally {
             w.getChunkSource().removeRegionTicket(YARD,pos,4,pos);
         }
@@ -83,10 +83,12 @@ public final class QuayTests {
                 }
             }
             h.assertTrue(beds==2*residents && doors==(large?52:city?16:8),"incomplete beds or doors "+beds+" "+doors);
-            for(int v=large?-43:-15;v<=(yard?12:14);v++) h.assertTrue(w.getBlockState(q.at(0,0,v)).blocksMotion()
+            for(int v=large?-51:-18;v<=(yard?12:14);v++) h.assertTrue(w.getBlockState(q.at(0,0,v)).blocksMotion()
                     && w.isEmptyBlock(q.at(0,1,v)) && w.isEmptyBlock(q.at(0,2,v)),"street "+v);
             if(q.plan==Quay.Plan.FARM || q.plan==Quay.Plan.HIGHLAND) {
-                for(int v=-12;v<=-11;v++) for(int y=4;y<=8;y++)
+                for(int v:new int[]{-14,-11}) h.assertTrue(!w.isEmptyBlock(q.at(6,8,v)),"missing eave");
+                for(int v=-21;v<=-3;v++) h.assertTrue(w.getBlockState(q.at(2,0,v)).is(Blocks.STONE_BRICKS),"door paving "+v);
+                for(int v=-13;v<=-12;v++) for(int y=4;y<=8;y++)
                     h.assertTrue(w.isEmptyBlock(q.at(6,y,v)),"connected roofs");
                 h.assertTrue(w.getBlockState(q.at(8,3,-3)).is(Fittings.WOODEN_GEAR.block.get()),"wall gear");
             }

@@ -28,7 +28,7 @@ final class Quay extends StructurePiece {
     Quay(BlockPos p,Direction d,Plan plan) { this(p,d,plan,false); }
     Quay(BlockPos p,Direction d,Plan plan,boolean improved) {
         super(Harbour.PIECE.get(),0,BoundingBox.fromCorners(
-                p.relative(d,plan==Plan.CAPITAL?-47:-20).relative(d.getClockWise(),-plan.width()).below(18),
+                p.relative(d,plan==Plan.CAPITAL?-55:-22).relative(d.getClockWise(),-plan.width()).below(18),
                 p.relative(d,plan.front()).relative(d.getClockWise(),plan.width()).above(plan.width()>12 || plan==Plan.FARM?15:9)));
         origin=p; out=d; this.plan=plan; this.improved=improved;
     }
@@ -75,7 +75,7 @@ final class Quay extends StructurePiece {
             for(int y=1;y<=3;y++) put(u,y,v,AIR);
         }
         void house(int x,int z,boolean store) {
-            if(!clip.intersects(BoundingBox.fromCorners(at(x-4,-18,z-4),at(x+4,8,z+4)))) return;
+            if(!clip.intersects(BoundingBox.fromCorners(at(x-5,-18,z-4),at(x+5,8,z+4)))) return;
             boolean brick=plan==Plan.CAPITAL && z<=-25 && x<0;
             boolean cedar=plan==Plan.CAPITAL && z<=-25 && x>0;
             Block timber=store?DARK_OAK_PLANKS:cedar?ACACIA_PLANKS:SPRUCE_PLANKS;
@@ -93,7 +93,7 @@ final class Quay extends StructurePiece {
                 }
                 put(a,5,b,timber);
             }
-            for(int v=-3;v<=3;v++) for(int u=-4;u<=4;u++) {
+            for(int v=-4;v<=4;v++) for(int u=-4;u<=4;u++) {
                 int h=8-Math.abs(u);
                 if(Math.abs(v)==3) for(int y=6;y<h;y++) put(x+u,y,z+v,timber);
                 if(u==0) put(x+u,h,z+v,timber);
@@ -105,7 +105,7 @@ final class Quay extends StructurePiece {
             var door=SPRUCE_DOOR.defaultBlockState().setValue(DoorBlock.FACING,side>0?out.getClockWise():out.getCounterClockWise());
             put(x+3*side,1,z,door);
             put(x+3*side,2,z,door.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER));
-            for(int i=4;i<=5;i++) for(int v=z;v<=(i==5?z+4:z);v++) {
+            for(int i=4;i<=5;i++) for(int v=z-3;v<=z+4;v++) {
                 int lane=x+i*side;
                 footing(lane,v,COBBLESTONE);
                 deck(lane,v,STONE_BRICKS);
@@ -133,8 +133,8 @@ final class Quay extends StructurePiece {
             }
         }
         void build() {
-            for(int v=-17;v<=0;v++) for(int u=-11;u<=11;u++) {
-                if(Math.abs(u)>1 && !(v>=-3 || v>=-12 && v<=-11)) continue;
+            for(int v=-19;v<=0;v++) for(int u=-11;u<=11;u++) {
+                if(Math.abs(u)>1 && !(v>=-3 || v>=-14 && v<=-11)) continue;
                 footing(u,v,COBBLESTONE);
                 deck(u,v,STONE_BRICKS);
             }
@@ -150,8 +150,8 @@ final class Quay extends StructurePiece {
                     }
                 }
             }
-            house(-6,-16,false);
-            house(6,-16,false);
+            house(-6,-18,false);
+            house(6,-18,false);
             house(-6,-7,false);
             house(6,-7,true);
             put(-3,1,-1,BELL);
@@ -274,16 +274,16 @@ final class Quay extends StructurePiece {
             }
         }
         void capital() {
-            for(int v=-43;v<=-18;v++) for(int u=-1;u<=1;u++) {
+            for(int v=-51;v<=-18;v++) for(int u=-1;u<=1;u++) {
                 footing(u,v,COBBLESTONE);
                 deck(u,v,STONE_BRICKS);
             }
-            for(int z=-25;z>=-43;z-=9) {
+            for(int z=-29;z>=-51;z-=11) {
                 for(int u=-31;u<=31;u++) {
                     footing(u,z+4,COBBLESTONE);
                     deck(u,z+4,STONE_BRICKS);
                 }
-                for(int x:new int[]{-28,-17,-6,6,17,28}) house(x,z,z==-25 && Math.abs(x)==28);
+                for(int x:new int[]{-28,-17,-6,6,17,28}) house(x,z,z==-29 && Math.abs(x)==28);
             }
             for(int sign:new int[]{-1,1}) {
                 for(int v=-20;v<=0;v++) for(int u=23;u<=31;u++) {
@@ -310,12 +310,12 @@ final class Quay extends StructurePiece {
             }
         }
         void neighbourhood(int sign) {
-                for(int u=12;u<=22;u++) for(int v=-12;v<=0;v++) {
-                    if(v<-3 && v>-12) continue;
+                for(int u=12;u<=22;u++) for(int v=-14;v<=0;v++) {
+                    if(v<-3 && v>-14) continue;
                     footing(sign*u,v,STONE_BRICKS);
                     deck(sign*u,v,STONE_BRICKS);
                 }
-                house(sign*17,-16,false);
+                house(sign*17,-18,false);
                 house(sign*17,-7,true);
         }
         void mineDistrict() {

@@ -100,7 +100,7 @@ final class LandscapeSurvey {
             int hills=0,flat=0;
             for(int i=0;i<256;i++) {
                 int x=(i-128)*112,z=(i*71%256-128)*96;
-                var grid=new Landform(state.sampler(),x,z,36);
+                var grid=new Landform(state.sampler(),x,z,37);
                 for(int a:new int[]{0,15,16}) for(int b:new int[]{0,15,16}) {
                     var p=grid.at(a,b);
                     var shape=grid.column(a,b,75,62);
@@ -110,7 +110,7 @@ final class LandscapeSurvey {
                 }
             }
             h.assertTrue(hills>0 && flat>0,"missing relief");
-            System.out.println("LANDSCAPE_OK layout=36 seed="+seed+" hills="+hills+" base="+flat);
+            System.out.println("LANDSCAPE_OK layout=37 seed="+seed+" hills="+hills+" base="+flat);
         }
     }
 }

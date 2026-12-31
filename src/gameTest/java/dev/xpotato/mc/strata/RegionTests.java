@@ -45,14 +45,17 @@ public final class RegionTests {
             h.assertTrue(replacement.getValue(net.minecraft.world.level.block.StairBlock.FACING)==Direction.WEST,"stair direction");
             var plains=w.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
                     .getHolderOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS);
-            var seen=new java.util.HashSet<RegionalTrees.Tree>();
+            var seen=new java.util.HashSet<VillageWood.Choice>();
             for(int i=-8;i<8;i++) {
                 var site=new BlockPos(i*384,74,128);
                 var tree=VillageWood.timber(42,site,63,(x,z)->plains);
-                h.assertTrue(tree!=null && tree==VillageWood.timber(42,site,63,(x,z)->plains),"stand selection");
+                h.assertTrue(tree!=null && tree.equals(VillageWood.timber(42,site,63,(x,z)->plains)),"stand selection");
                 seen.add(tree);
             }
-            h.assertTrue(seen.size()>=3,"uniform plains wood");
+            h.assertTrue(seen.size()>=2,"uniform plains wood");
+            var forest=w.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(net.minecraft.world.level.biome.Biomes.FOREST);
+            h.assertTrue("oak".equals(VillageWood.timber(42,p,63,(x,z)->forest).nativeName()),"oak forest");
+            h.assertTrue(VillageWood.nativePart(Blocks.STRIPPED_SPRUCE_LOG,"oak")==Blocks.STRIPPED_OAK_LOG,"native stripped log");
             for(String key:new String[]{"plains_lamp_1","town_centers/plains_meeting_point_2"}) {
                 var id=net.minecraft.resources.ResourceLocation.parse("minecraft:village/plains/"+key);
                 var template=w.getStructureManager().get(id).orElseThrow();

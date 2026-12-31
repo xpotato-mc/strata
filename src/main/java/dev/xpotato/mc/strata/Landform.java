@@ -5,6 +5,16 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 
 /** A five-by-five lattice is shared by all 256 columns. Coordinates are world aligned. */
 final class Landform {
+    private final double[] runoff=new double[4];
+    private boolean drained;
+    private double discharge(int x,int z) {
+        if(!drained || x<0 || z<0 || x>16 || z>16) {
+            if(x<0 || z<0 || x>16 || z>16) return Catchment.flow(climate,originX+x,originZ+z);
+            for(int k=0;k<4;k++) runoff[k]=Catchment.flow(climate,originX+16*(k%2),originZ+16*(k/2));
+            drained=true;
+        }
+        return ((16-z)*((16-x)*runoff[0]+x*runoff[1])+z*((16-x)*runoff[2]+x*runoff[3]))/256;
+    }
     record Point(double coast,double erosion,double valley) {
         static Point sample(Climate.Sampler sampler,int x,int z) {
             var p=new DensityFunction.SinglePointContext(x,64,z);
@@ -65,6 +75,11 @@ final class Landform {
     private Point route(Point p,int x,int z) {
         if(layout<35) return modern?network(p):p;
         var next=layout>=36?Watershed.route(p,originX+x,originZ+z):distributary(p,originX+x,originZ+z);
+        if(layout>=37 && next.coast>-.20 && Math.abs(next.valley)<.085) {
+            double influence=ramp(-.20,-.06,next.coast)*ramp(.085,.04,Math.abs(next.valley));
+            double width=1+influence*(.55*discharge(x,z)-.15);
+            next=new Point(next.coast,next.erosion,next.valley/width);
+        }
         if(cataract==null) return next;
         double distance=Math.max(Math.abs(originX+x-cataract.x()),Math.abs(originZ+z-cataract.z()));
         return network(p).mix(next,ramp(120,152,distance));
@@ -136,6 +151,10 @@ final class Landform {
         if(layout>=32) {
             result=Cove.merge(climate,p,base,result,sea,originX+x,originZ+z);
             if(layout>=34) result=grade(climate,p,result,ground,sea,originX+x,originZ+z);
+            if(layout>=37 && result.kind==Kind.RIVER && result.wet() && p.coast>-.20) {
+                int cut=(int)Math.round(2.5*discharge(x,z)*ramp(0,4,result.water-result.floor)*ramp(-.20,-.06,p.coast));
+                result=new Shape(result.kind,result.floor-cut,result.water,result.form);
+            }
             return layout>=36?reef(p,result,ground,sea):result;
         }
         return layout>=31?Cove.shape(climate,p,result,sea,originX+x,originZ+z):result;

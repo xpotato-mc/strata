@@ -18,7 +18,7 @@ final class Hamlet extends Structure {
         return base;
     }
     private static boolean wingsFit(GenerationContext c,Continents g,BlockPos center,Direction d,int y) {
-        for(int sign:new int[]{-1,1}) for(int u=12;u<=22;u+=5) for(int v=-20;v<=12;v+=4) {
+        for(int sign:new int[]{-1,1}) for(int u=12;u<=22;u+=5) for(int v=-22;v<=12;v+=4) {
             var pos=center.relative(d,v).relative(d.getClockWise(),sign*u);
             int bed=g.getBaseHeight(pos.getX(),pos.getZ(),Heightmap.Types.OCEAN_FLOOR_WG,c.heightAccessor(),c.randomState());
             if(Math.abs(bed-1-y)>3 || bed<=g.getSeaLevel() || bed!=g.getBaseHeight(pos.getX(),pos.getZ(),
@@ -41,7 +41,7 @@ final class Hamlet extends Structure {
         var plan=g.layout<13?base:district(base,y,Geology.zone(point),
                 OreBelt.rich(c.seed(),c.chunkPos().x,c.chunkPos().z));
         var d=Direction.from2DDataValue(c.random().nextInt(4));
-        for(int v=-19;v<=13;v+=8) for(int u=-10;u<=10;u+=10) {
+        for(int v=-21;v<=14;v+=7) for(int u=-10;u<=10;u+=10) {
             var p=center.relative(d,v).relative(d.getClockWise(),u);
             int bed=g.getBaseHeight(p.getX(),p.getZ(),Heightmap.Types.OCEAN_FLOOR_WG,c.heightAccessor(),c.randomState());
             if(Math.abs(bed-1-y)>3 || bed<=g.getSeaLevel()) return Optional.empty();

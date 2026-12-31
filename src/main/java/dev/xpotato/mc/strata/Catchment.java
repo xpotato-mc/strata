@@ -7,6 +7,44 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 /** Static reconnaissance on an aligned lattice. No chunk reads or edits. */
 final class Catchment {
     static final int STEP=64, CHANNEL=8;
+    // Adjacent windows overlap. Interpolate their estimates rather than joining
+    // two independent drainage maps along a straight line.
+    private static final int SPAN=16*STEP;
+    private static final Map<Climate.Sampler,Map<Long,float[]>> CACHE=new WeakHashMap<>();
+    private static float[] window(Climate.Sampler climate,int a,int b) {
+        Map<Long,float[]> tiles;
+        synchronized(CACHE) {
+            tiles=CACHE.computeIfAbsent(climate,k->new LinkedHashMap<>(32,.75f,true));
+        }
+        long key=net.minecraft.world.level.ChunkPos.asLong(a,b);
+        synchronized(tiles) {
+            var existing=tiles.get(key);
+            if(existing!=null) return existing;
+        }
+        var basin=new Catchment(37,a*SPAN,b*SPAN);
+        for(int i=0;i<basin.n;i++) basin.sample(climate,i);
+        basin.solve();
+        float[] flow=new float[37*37];
+        for(int i=0;i<flow.length;i++)
+            flow[i]=(float)Math.min(1,Math.log1p(basin.area[i])/5+.1*basin.order[i]);
+        synchronized(tiles) {
+            tiles.put(key,flow);
+            if(tiles.size()>96) tiles.remove(tiles.keySet().iterator().next());
+        }
+        return flow;
+    }
+    static double flow(Climate.Sampler climate,int x,int z) {
+        int a=Math.floorDiv(x,SPAN),b=Math.floorDiv(z,SPAN);
+        double u=Math.floorMod(x,SPAN)/(double)SPAN,v=Math.floorMod(z,SPAN)/(double)SPAN;
+        double fx=Math.floorMod(x,STEP)/(double)STEP,fz=Math.floorMod(z,STEP)/(double)STEP;
+        double sum=0;
+        for(int i=0;i<=1;i++) for(int j=0;j<=1;j++) {
+            var t=window(climate,a+i,b+j);
+            int k=18+Math.floorDiv(x,STEP)-(a+i)*16+37*(18+Math.floorDiv(z,STEP)-(b+j)*16);
+            sum+=(i==0?1-u:u)*(j==0?1-v:v)*((1-fz)*((1-fx)*t[k]+fx*t[k+1])+fz*((1-fx)*t[k+37]+fx*t[k+38]));
+        }
+        return sum;
+    }
     final int n,x0,z0;
     final int[] ground,spill,next,area,origin,order,arms;
     final boolean[] sea,edge;

@@ -30,7 +30,7 @@ final class Harbour extends Structure {
     static boolean fits(Survey s) {
         if(s.bed(0,15)>-3 || s.bed(0,24)>-4) return false;
         for(int u:new int[]{-5,5}) if(s.bed(u,15)>-2 || s.bed(u,24)>-3) return false;
-        for(int v:new int[]{-4,-10,-16}) for(int u:new int[]{-10,-5,0,5,10}) {
+        for(int v:new int[]{-4,-10,-20}) for(int u:new int[]{-10,-5,0,5,10}) {
             int h=s.bed(u,v);
             if(h<0 || h>4) return false;
         }
@@ -43,7 +43,7 @@ final class Harbour extends Structure {
 
     static boolean city(Survey s) {
         for(int u:new int[]{-21,-14,14,21}) {
-            for(int v:new int[]{-17,-9,-3}) {
+            for(int v:new int[]{-20,-9,-3}) {
                 int h=s.bed(u,v);
                 if(h<0 || h>4) return false;
             }
@@ -60,12 +60,12 @@ final class Harbour extends Structure {
                 int h=s.bed(u,v);
                 if(h> -2 || h< -16) return false;
             }
-            for(int v:new int[]{-3,-10,-17}) {
+            for(int v:new int[]{-3,-10,-20}) {
                 int h=s.bed(u,v);
                 if(h<0 || h>4) return false;
             }
         }
-        for(int v=-21;v>=-47;v-=5) for(int u=-32;u<=32;u+=8) {
+        for(int v=-25;v>=-55;v-=5) for(int u=-32;u<=32;u+=8) {
             int h=s.bed(u,v);
             if(h<0 || h>4) return false;
         }

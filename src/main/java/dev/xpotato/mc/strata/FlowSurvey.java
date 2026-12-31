@@ -21,8 +21,8 @@ final class FlowSurvey {
         event.getDispatcher().register(Commands.literal("strata").requires(s->s.hasPermission(2))
                 .then(Commands.literal("watershed").executes(ctx->{
                     var s=ctx.getSource();
-                    if(!(s.getLevel().getChunkSource().getGenerator() instanceof Continents c) || c.layout!=36) {
-                        s.sendFailure(Component.literal("Strata の生成規則36のワールドで実行してください。"));
+                    if(!(s.getLevel().getChunkSource().getGenerator() instanceof Continents c) || c.layout<36) {
+                        s.sendFailure(Component.literal("Strata の生成規則36以降のワールドで実行してください。"));
                         return 0;
                     }
                     if(active!=null) { s.sendFailure(Component.literal("流域を推計中です。")); return 0; }

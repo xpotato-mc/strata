@@ -47,7 +47,9 @@ final class Basins {
                     router.continents(),router.erosion(),router.depth(),router.ridges(),
                     router.initialDensityWithoutJaggedness(),density,router.veinToggle(),router.veinRidged(),router.veinGap());
         }
-        return Holder.direct(new NoiseGeneratorSettings(s.noiseSettings(),s.defaultBlock(),s.defaultFluid(),
+        var original=s.noiseSettings();
+        var size=layout>=37?NoiseSettings.create(-96,416,original.noiseSizeHorizontal(),original.noiseSizeVertical()):original;
+        return Holder.direct(new NoiseGeneratorSettings(size,s.defaultBlock(),s.defaultFluid(),
                 router,s.surfaceRule(),s.spawnTarget(),s.seaLevel(),s.disableMobGeneration(),
                 s.aquifersEnabled(),s.oreVeinsEnabled(),s.useLegacyRandomSource()));
     }
