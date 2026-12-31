@@ -19,7 +19,7 @@ def tag(value):
 
 preset=Path(__file__).resolve().parents[2]/'src/main/resources/data/strata/worldgen/world_preset/continents.json'
 world=json.loads(preset.read_text(encoding='utf-8'))
-assert world['dimensions']['minecraft:overworld']['generator']['layout']==33
+assert world['dimensions']['minecraft:overworld']['generator']['layout']==34
 yes,no=(1,bytes([1])),(1,bytes([0]))
 d=dict(DataVersion=integer(3955),version=integer(19133),WasModded=yes,forgeLifecycle=tag('stable'),
        Version=(10,compound(dict(Id=integer(3955),Series=tag('main'),Snapshot=no,Name=tag('1.21.1')))),

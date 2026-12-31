@@ -73,6 +73,12 @@ final class VillageWood {
                     if(model==null) continue;
                     var settings=new StructurePlaceSettings().setRotation(piece.getRotation()).setBoundingBox(piece.getBoundingBox());
                     var palette=RegionalTrees.WOODS.get(wood);
+                    // A jigsaw connector becomes a real floor tile during placement.
+                    for(var info:model.filterBlocks(piece.getPosition(),settings,Blocks.JIGSAW)) {
+                        var p=info.pos();
+                        if((p.getX()>>4)==pos.x && (p.getZ()>>4)==pos.z)
+                            connector(w,p,info.nbt(),palette,extended?wood:null);
+                    }
                     if(extended) {
                         var parts=Joinery.sets.get(wood.id);
                         var stone=center.getY()>=100?Blocks.POLISHED_GRANITE:wood==Tree.LARCH?Blocks.POLISHED_ANDESITE:Blocks.COBBLESTONE;
@@ -104,6 +110,19 @@ final class VillageWood {
                     }
                 }
             }
+        }
+    }
+    static void connector(WorldGenLevel w,net.minecraft.core.BlockPos p,net.minecraft.nbt.CompoundTag tag,
+                          RegionalTrees.Wood palette,Tree wood) {
+        if(tag==null) return;
+        var name=tag.getString("final_state").split("\\[",2)[0];
+        var old=w.getBlockState(p);
+        if(!net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(old.getBlock()).toString().equals(name)) return;
+        if(old.is(Blocks.OAK_PLANKS) || old.is(Blocks.SPRUCE_PLANKS) || old.is(Blocks.ACACIA_PLANKS))
+            replace(w,p,old.getBlock(),palette);
+        else if(wood!=null) for(var b:DETAILS) if(old.is(b) && (b instanceof StairBlock || b instanceof FenceBlock || b instanceof SlabBlock)) {
+            w.setBlock(p,Joinery.sets.get(wood.id).get(shape(b)).get().withPropertiesOf(old),18);
+            break;
         }
     }
     static void replace(WorldGenLevel w,net.minecraft.core.BlockPos p,Block b,RegionalTrees.Wood palette) {

@@ -48,9 +48,10 @@ public final class BranchTests {
             w.setBlock(obstacle,Blocks.AIR.defaultBlockState(),19);
             h.assertTrue(Boughs.grow(w,base,log,leaf,setter::set,setter,0,true)==1,"growth "+log);
             boolean spruce=log==Blocks.SPRUCE_LOG;
-            var tip=stem.north(spruce?2:3);
+            var tip=stem.north(2);
             h.assertTrue(w.getBlockState(tip).is(log) && w.getBlockState(tip).getValue(RotatedPillarBlock.AXIS)==Direction.Axis.Z,"axis");
             h.assertTrue(w.getBlockState(tip.above()).is(Strata.NEST.get())!=spruce,"fork");
+            h.assertTrue(w.getBlockState(tip.north()).is(leaf),"bare log end");
             if(!spruce) {
                 var bird=FieldAnimal.Species.JAPANESE_TIT.type.get().create(w);
                 bird.setPos(Vec3.atBottomCenterOf(tip.above(2).north()));
@@ -149,13 +150,12 @@ public final class BranchTests {
                     var d=s.getValue(RotatedPillarBlock.AXIS)==Direction.Axis.X?Direction.EAST:Direction.NORTH;
                     if(!ForestFloor.sameChunk(p,p.relative(d)) || !ForestFloor.sameChunk(p,p.relative(d.getOpposite()))) continue;
                     var trunk=Blocks.BIRCH_LOG.defaultBlockState();
-                    var a=p.relative(d,2);
-                    var b=p.relative(d.getOpposite(),2);
-                    boolean connected=(ForestFloor.sameChunk(p,a) && chunk.getBlockState(a).equals(trunk)
-                            && chunk.getBlockState(a.below()).equals(trunk))
-                            || (ForestFloor.sameChunk(p,b) && chunk.getBlockState(b).equals(trunk)
-                            && chunk.getBlockState(b.below()).equals(trunk));
-                    if(connected && chunk.getBlockState(p.relative(d)).equals(s) && chunk.getBlockState(p.relative(d.getOpposite())).equals(s)) {
+                    var back=chunk.getBlockState(p.relative(d)).equals(trunk)?d:d.getOpposite();
+                    var root=p.relative(back);
+                    if(!chunk.getBlockState(root).equals(trunk) || !chunk.getBlockState(root.below()).equals(trunk)) continue;
+                    var end=p.relative(back.getOpposite());
+                    if(chunk.getBlockState(end).equals(s)) end=end.relative(back.getOpposite());
+                    if(ForestFloor.sameChunk(p,end) && chunk.getBlockState(end).is(Blocks.BIRCH_LEAVES)) {
                         System.out.println("STRATA_BRANCH_OK birch="+p+" chunks="+chunks);
                         return;
                     }

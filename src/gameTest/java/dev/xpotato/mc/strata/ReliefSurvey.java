@@ -31,6 +31,7 @@ final class ReliefSurvey {
                         var prior=new Landform(state.sampler(),a,b,21).column(x,z,75,62);
                         if(g.layout>=29 && prior.kind()==Kind.BANK) prior=Alluvium.bank(grid.at(x,z),prior,62,a+x,b+z,single(state.sampler(),a+x,b+z));
                         if(g.layout>=26) prior=transition(grid.at(x,z),prior,75,62);
+                        if(g.layout>=34) prior=grade(state.sampler(),grid.at(x,z),prior,75,62,a+x,b+z);
                         if(!prior.equals(s)) {
                             h.assertTrue(!prior.channel() && grid.valley.profile(a+x,b+z,prior,62,g.layout,state.sampler()).equals(s),"tributary footprint");
                             continue;

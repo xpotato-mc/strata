@@ -104,6 +104,49 @@ final class ShoreIntegrity {
         }
         h.assertTrue(prev==70,"foundation undercut");
         var noises=h.getLevel().registryAccess().registryOrThrow(Registries.NOISE).asLookup();
+        long reported=1331092576155797310L;
+        var rs=RandomState.create(g.generatorSettings().value(),noises,reported);
+        for(int b:new int[]{-864,-848}) TerrainSurvey.inspect(h,g,rs,-768,b,reported,(c,done)->{
+            if(!done) return;
+            for(int x=-768;x<-752;x++) for(int z=b;z<b+16;z++) {
+                int bed=c.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z);
+                h.assertTrue(bed<50,"isolated sea pillar "+x+","+z+" bed="+bed);
+                for(int y=bed+1;y<=62;y++)
+                    h.assertTrue(!c.getFluidState(new BlockPos(x,y,z)).isEmpty(),"broken water column "+x+","+y+","+z);
+            }
+        });
+        var monument=new net.minecraft.world.level.levelgen.structure.BoundingBox(-317,39,-893,-260,61,-836);
+        for(int z=-893;z<=-836;z++) {
+            int y=MonumentShelf.bed(monument,-317,z);
+            h.assertTrue(y==38,"monument support");
+            for(int x=-318;x>=-414;x--) {
+                int next=MonumentShelf.bed(monument,x,z);
+                h.assertTrue(Math.abs(next-y)<=4,"monument cliff");
+                y=next;
+            }
+            h.assertTrue(y< -60,"shelf seam");
+        }
+        TerrainSurvey.inspect(h,g,rs,-1712,-352,reported,(c,done)->{
+            if(!done) return;
+            int water=c.getHeight(Heightmap.Types.WORLD_SURFACE_WG,-1711,-350);
+            h.assertTrue(water>=62 && water<66,"raised river "+water);
+            System.out.println("FIELD_REGRESSION_OK stage="+water);
+            var mask=c.getOrCreateCarvingMask(net.minecraft.world.level.levelgen.GenerationStep.Carving.AIR);
+            for(int z=-350;z<=-342;z++) {
+                h.assertTrue(mask.get(1,c.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,-1711,z),z&15) && !mask.get(1,45,z&15),"river roof "+z);
+            }
+        });
+        for(int height:new int[]{48,82}) {
+            var terrain=new Shape(Kind.BANK,height,height);
+            var base=new Shape(Kind.BASE,65,65);
+            int last=65;
+            for(int d=0;d<=13;d++) {
+                var graded=TerrainIntegrity.apron(terrain,base,65,62,d);
+                h.assertTrue(Math.abs(graded.floor()-last)<=3 && !graded.wet(),"village apron "+d);
+                last=graded.floor();
+            }
+            h.assertTrue(last==height,"outer apron");
+        }
         int chunks=0,preserved=0,seams=0;
         for(int[] site:new int[][]{{42,-9712,-3024},{42,-24206,-3740},{42,-9616,-2956},{42,24197,20851},{42,5759,-30325},
                 {42,-26400,-2912},{-731,-14816,5328},{20261227,-4784,21488},{20261229,-17312,-31040}}) {

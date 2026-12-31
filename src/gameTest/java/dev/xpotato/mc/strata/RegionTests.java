@@ -43,6 +43,17 @@ public final class RegionTests {
             var replacement=Joinery.sets.get("sugi").get(Joinery.Shape.STAIRS).get().withPropertiesOf(stairs);
             h.assertTrue(replacement.getValue(net.minecraft.world.level.block.StairBlock.FACING)==Direction.WEST,"stair direction");
             var local=RegionalTrees.WOODS.get(RegionalTrees.Tree.SUGI);
+            var house=w.getStructureManager().get(net.minecraft.resources.ResourceLocation.parse(
+                    "minecraft:village/plains/houses/plains_small_house_1")).orElseThrow();
+            int tiles=0;
+            for(var info:house.filterBlocks(p,new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(),Blocks.JIGSAW)) {
+                if(info.nbt()==null || !"minecraft:oak_planks".equals(info.nbt().getString("final_state"))) continue;
+                w.setBlock(p,Blocks.OAK_PLANKS.defaultBlockState(),2);
+                VillageWood.connector(w,p,info.nbt(),local,RegionalTrees.Tree.SUGI);
+                h.assertTrue(w.getBlockState(p).is(local.planks().get()),"connector floor");
+                tiles++;
+            }
+            h.assertTrue(tiles>0,"missing floor fixture");
             var axis=net.minecraft.world.level.block.RotatedPillarBlock.AXIS;
             w.setBlock(p,Blocks.OAK_LOG.defaultBlockState().setValue(axis,Direction.Axis.X),2);
             var peeled=Joinery.strip(local.log().get().defaultBlockState().setValue(axis,Direction.Axis.Z));

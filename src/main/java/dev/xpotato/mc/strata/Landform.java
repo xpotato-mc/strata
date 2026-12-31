@@ -70,6 +70,7 @@ final class Landform {
     }
     private final boolean eroded,coastal,dunes,inlets,abyss,transitions;
     private final int layout;
+    boolean organicSediment() { return layout>=34; }
     Shape column(int x,int z,int ground,int sea) {
         var basePoint=x>=0 && z>=0 && x<=16 && z<=16?raw(x,z):null;
         var p=basePoint==null?border(x,z):route(basePoint);
@@ -85,7 +86,10 @@ final class Landform {
         if(valley!=null) result=valley.profile(originX+x,originZ+z,result,sea,layout,climate);
         if(cataract!=null) result=cataract.apply(originX+x,originZ+z,result);
         if(layout>=30) result=Coasts.finish(p,s,base,result,sea,originX+x,originZ+z);
-        if(layout>=32) return Cove.merge(climate,p,base,result,sea,originX+x,originZ+z);
+        if(layout>=32) {
+            result=Cove.merge(climate,p,base,result,sea,originX+x,originZ+z);
+            return layout>=34?grade(climate,p,result,ground,sea,originX+x,originZ+z):result;
+        }
         return layout>=31?Cove.shape(climate,p,result,sea,originX+x,originZ+z):result;
     }
     Shape localNeighbour(int x,int z,int sea) {
@@ -94,8 +98,44 @@ final class Landform {
         // Only wet channels enter routing. Banks need no decoration outside this chunk.
         var result=eroded && s.channel()?Erosion.pool(p,s,sea,this,climate,x,z,relief):s;
         if(valley!=null) result=valley.profile(originX+x,originZ+z,result,sea,layout,climate);
-        return cataract==null?result:cataract.apply(originX+x,originZ+z,result);
+        if(cataract!=null) result=cataract.apply(originX+x,originZ+z,result);
+        return layout>=34 && result.channel()?grade(climate,p,result,sea,sea,originX+x,originZ+z):result;
     }
+    static Shape grade(Climate.Sampler climate,Point p,Shape s,int ground,int sea,int x,int z) {
+        // Extend the submerged profile through the old one-block sea-level switch.
+        // A substantial island can still emerge. Small bumps follow the surrounding shelf.
+        if(p.coast<-.36 && ground>=sea && ground<sea+48 && (s.kind==Kind.BASE || s.kind==Kind.SHORE)) {
+            var wet=shape(p,sea-1,sea,true,true);
+            wet=transition(p,Coasts.profile(p,wet,sea,x,z,true),sea-1,sea);
+            wet=Abyss.shape(p,wet,sea,x,z);
+            double weight=ramp(.36,.405,-p.coast)*ramp(48,0,ground-sea);
+            int y=s.floor-(int)Math.round((sea-1-wet.floor)*weight);
+            if(y<sea) return new Shape(Kind.SEA,y,sea);
+            if(y<s.floor) return new Shape(Kind.SHORE,y,y,Erosion.Form.BEACH);
+        }
+        if((s.kind!=Kind.RIVER && s.kind!=Kind.BANK) || p.coast<=.04 || s.water<=sea) return s;
+        // A common stage for banks and channel, independent of individual floor holes.
+        var axis=shape(new Point(p.coast,p.erosion,0),sea,sea,true,true);
+        if(axis.kind!=Kind.RIVER || axis.water<=sea) return s;
+        double lake=ramp(.30,.61,p.erosion)*ramp(.05,.27,p.coast);
+        double weight=ramp(.04,.10,p.coast)*ramp(.52,.08,lake)*ramp(-.33,-.10,p.erosion);
+        var valley=Fjord.valley(climate,x,z);
+        if(valley!=null) {
+            int u=valley.along(x,z),v=Math.abs(valley.across(x,z));
+            weight*=ramp(0,20,Math.max(v-160,Math.max(48-u,u-416)));
+        }
+        if(weight<=0) return s;
+        double terrain=climate.depth().compute(new DensityFunction.SinglePointContext(x,sea+2,z));
+        double excess=axis.water-sea-Math.max(0,terrain*110-2);
+        int lower=(int)Math.round(Math.max(0,excess)*weight);
+        if(s.kind==Kind.BANK) {
+            double edge=Math.abs(p.valley)-(.023+.079*lake);
+            lower=(int)Math.round(lower*ramp(.085,.018,edge));
+        }
+        lower=Math.min(lower,s.water-sea);
+        return lower<=0?s:new Shape(s.kind,s.floor-lower,s.water-lower,s.form);
+    }
+
     private final Point[] nodes=new Point[25];
     Landform(Climate.Sampler sampler,int x,int z) {
         this(sampler,x,z,false);

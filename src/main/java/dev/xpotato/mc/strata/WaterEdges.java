@@ -39,8 +39,20 @@ final class WaterEdges {
         return length;
     }
 
+    private static final net.minecraft.world.level.levelgen.synth.SimplexNoise DEPOSITS=
+            new net.minecraft.world.level.levelgen.synth.SimplexNoise(net.minecraft.util.RandomSource.create(8351701L));
+
+    // Continuous world coordinates. Climate displaces the field between seeds.
+    static boolean patch(Point pt,int x,int z) {
+        double u=x+19*pt.coast(),v=z+23*pt.erosion();
+        return DEPOSITS.getValue(u*.073,v*.073)+.39*DEPOSITS.getValue(u*.193+31,v*.193-17)>.37;
+    }
+
     static Block sediment(Shape s,Point pt,boolean lakeEdge,int sea,int x,int z) {
         boolean patch=((Math.floorDiv(x,4)*31+Math.floorDiv(z,3)*13)&3)==0;
+        return material(s,pt,lakeEdge,sea,patch);
+    }
+    static Block material(Shape s,Point pt,boolean lakeEdge,int sea,boolean patch) {
         if(s.kind()==Kind.LAKE && s.water()-s.floor()<=2) return patch?Blocks.GRAVEL:Blocks.CLAY;
         if(s.form()==Erosion.Form.GRAVEL_BAR) return Blocks.GRAVEL;
         if(s.form()==Erosion.Form.SILT) return Blocks.MUD;
@@ -63,7 +75,9 @@ final class WaterEdges {
                 if(other.kind()==Kind.LAKE && s.floor()==other.water()+1) { lake=true; break; }
             }
         }
-        var block=sediment(s,grid.at(x,z),lake,sea,x0+x,z0+z);
+        var point=grid.at(x,z);
+        var block=grid.organicSediment()?material(s,point,lake,sea,patch(point,x0+x,z0+z))
+                :sediment(s,point,lake,sea,x0+x,z0+z);
         if(block==null) return;
         var p=new BlockPos(x0+x,s.floor(),z0+z);
         if(!natural(chunk.getBlockState(p)) || !chunk.getBlockState(p.below()).blocksMotion()) return;

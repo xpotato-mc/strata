@@ -30,6 +30,33 @@ final class TerrainIntegrity {
         return y<sea?new Shape(Kind.SEA,y,sea,s.form()):new Shape(Kind.SHORE,y,y,Erosion.Form.CLIFF);
     }
 
+    // The padded reference is at least 12 cells wider than every piece.
+    // Fade to untouched Strata terrain before that reference can disappear.
+    static Shape apron(Shape s,Shape safe,int ground,int sea,double distance) {
+        if(distance>=12) return s;
+        if(distance<=1) return safe;
+        double f=ramp(1,12,distance);
+        int bed=(int)Math.round(safe.floor()+(s.floor()-safe.floor())*f);
+        int start=safe.kind()==Kind.BASE?Math.max(ground,sea):safe.water();
+        int water=Math.max(bed,(int)Math.round(start+(s.water()-start)*f));
+        if(!s.wet() && start<=safe.floor()) water=bed;
+        if(bed==ground && water==start && safe.kind()==Kind.BASE) return safe;
+        if(bed==water) return new Shape(Kind.BANK,bed,bed);
+        return new Shape(s.channel()?s.kind():Kind.SEA,bed,water,s.form());
+    }
+
+    // Raised rivers are built above the vanilla aquifer. A later ravine must
+    // not open the elevated bed or the shallow bank into that lower aquifer.
+    static void seal(net.minecraft.world.level.chunk.ProtoChunk chunk,Shape[] shapes,int sea) {
+        var mask=chunk.getOrCreateCarvingMask(net.minecraft.world.level.levelgen.GenerationStep.Carving.AIR);
+        for(int i=0;i<256;i++) {
+            var s=shapes[i];
+            if(s.water()<sea || !(s.channel() || s.kind()==Kind.BANK)) continue;
+            int depth=s.channel()?4:Math.min(12,s.floor()-sea+3);
+            for(int y=s.floor()-depth+1;y<=s.water();y++) mask.set(i&15,y,i>>4);
+        }
+    }
+
     // A rigid piece can create a thin shelf over water. Taper its submerged
     // foundation over the same padded area, without filling air or cutting solid rock.
     static int toe(BoundingBox q,int x,int z,int sea) {

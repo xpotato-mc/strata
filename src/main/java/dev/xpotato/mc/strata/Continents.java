@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,33).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,34).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -70,7 +70,10 @@ final class Continents extends NoiseBasedChunkGenerator {
         var site=layout>=17?Cataract.at(state.sampler(),x,z):null;
         if(site!=null) result=site.apply(x,z,result);
         if(layout>=30) result=Coasts.finish(p,s,baseShape,result,sea,x,z);
-        if(layout>=32) return Cove.merge(state.sampler(),p,baseShape,result,sea,x,z);
+        if(layout>=32) {
+            result=Cove.merge(state.sampler(),p,baseShape,result,sea,x,z);
+            return layout>=34?Landform.grade(state.sampler(),p,result,ground,sea,x,z):result;
+        }
         return layout>=31?Cove.shape(state.sampler(),p,result,sea,x,z):result;
     }
     // Repeated pack/placement checks share only immutable terrain, never block or biome state.
@@ -186,6 +189,14 @@ final class Continents extends NoiseBasedChunkGenerator {
         return layout>=19 && enabled?Cavern.generate(chunk,seed,water,heat):null;
     }
 
+    @Override public void applyCarvers(net.minecraft.server.level.WorldGenRegion world,long seed,RandomState state,
+            BiomeManager biomes,StructureManager structures,ChunkAccess chunk,
+            net.minecraft.world.level.levelgen.GenerationStep.Carving step) {
+        super.applyCarvers(world,seed,state,biomes,structures,chunk,step);
+        if(layout>=34 && step==net.minecraft.world.level.levelgen.GenerationStep.Carving.AIR)
+            MonumentShelf.build(world,chunk);
+    }
+
     @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel w,ChunkAccess chunk,StructureManager structures) {
         // Excavate after carvers but before local ore decoration. Never skip vanilla features.
         // The first participating chunk handles the complete 2x2 footprint.
@@ -252,7 +263,16 @@ final class Continents extends NoiseBasedChunkGenerator {
                 for(var start:starts) {
                     var box=start.getBoundingBox();
                     var safe=protect(shape,floor,a,b,box);
-                    shape=padded.contains(box)?TerrainIntegrity.blend(shape,safe,floor,getSeaLevel()-1,a,b,box):safe;
+                    if(layout>=34 && padded.contains(box) && safe!=shape) {
+                        double distance=12;
+                        for(var piece:start.getPieces()) {
+                            var q=piece.getBoundingBox();
+                            int dx=Math.max(0,Math.max(q.minX()-a,a-q.maxX()));
+                            int dz=Math.max(0,Math.max(q.minZ()-b,b-q.maxZ()));
+                            distance=Math.min(distance,Math.sqrt(dx*dx+dz*dz));
+                        }
+                        shape=TerrainIntegrity.apron(shape,safe,floor,getSeaLevel()-1,distance);
+                    } else shape=padded.contains(box)?TerrainIntegrity.blend(shape,safe,floor,getSeaLevel()-1,a,b,box):safe;
                 }
             shapes[x+16*z]=shape;
             if(shape.kind()==Landform.Kind.BASE) continue;
@@ -273,6 +293,8 @@ final class Continents extends NoiseBasedChunkGenerator {
         if(finish) Channels.finish(chunk,grid,shapes,x0,z0,getSeaLevel()-1);
         if(grid.valley!=null) grid.valley.finish(chunk,shapes,x0,z0,getSeaLevel()-1);
         if(grid.cataract!=null) grid.cataract.green(chunk,shapes,x0,z0);
+        if(layout>=34 && finish && chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto)
+            TerrainIntegrity.seal(proto,shapes,getSeaLevel()-1);
         if(layout>=33) SmallIslands.clean(chunk,this,state);
         else if(layout>=32) TerrainIntegrity.clean(chunk,this,state);
     }

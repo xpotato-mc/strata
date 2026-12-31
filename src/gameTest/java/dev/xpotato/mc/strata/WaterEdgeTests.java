@@ -45,6 +45,17 @@ public final class WaterEdgeTests {
         h.assertTrue(WaterEdges.sediment(new Shape(Kind.LAKE,72,74),pt,false,62,5,1)==Blocks.CLAY,"shallows");
         h.assertTrue(WaterEdges.sediment(new Shape(Kind.LAKE,69,74),pt,false,62,5,1)==null,"deep lake");
         h.assertTrue(WaterEdges.sediment(bank,pt,true,62,5,1)==Blocks.MUD,"wet shore");
+        int count=0,diagonal=0,east=0,south=0;
+        for(int x=-64;x<64;x++) for(int z=-64;z<64;z++) {
+            boolean v=WaterEdges.patch(pt,x,z);
+            if(v) count++;
+            if(v!=WaterEdges.patch(pt,x+4,z+3)) diagonal++;
+            if(v!=WaterEdges.patch(pt,x+16,z)) east++;
+            if(v!=WaterEdges.patch(pt,x,z+12)) south++;
+        }
+        h.assertTrue(count>1600 && count<8000 && Math.min(diagonal,Math.min(east,south))>2000,
+                "periodic sediment "+count+" "+diagonal+" "+east+" "+south);
+        System.out.println("SEDIMENT_OK gravel="+count+" diagonal="+diagonal+" east="+east+" south="+south);
         com.mojang.logging.LogUtils.getLogger().info("STRATA_TIDE_OK");
         h.succeed();
     }

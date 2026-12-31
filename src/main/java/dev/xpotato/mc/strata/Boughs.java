@@ -143,10 +143,11 @@ public final class Boughs {
     static boolean arm(WorldGenLevel world,BlockPos stem,Direction dir,Block log,Block leaf,
             BiConsumer<BlockPos,BlockState> logs,FoliagePlacer.FoliageSetter leaves,
             boolean needle,boolean fork,boolean left,boolean nest,boolean details) {
-        int length=needle?2:3;
+        // A short elbow carries a leaf fan. Reserve the timber fork for a nest.
+        int length=needle || nest || left?2:1;
         Direction side=left?dir.getCounterClockWise():dir.getClockWise();
-        if(needle && ForestFloor.sameChunk(stem,stem.relative(dir,3))
-                && world.getBlockState(stem.relative(dir,2).above()).is(leaf)) length++;
+        if(!ForestFloor.sameChunk(stem,stem.relative(dir,length+1)) || !world.isEmptyBlock(stem.relative(dir,length+1))
+                || !world.ensureCanWrite(stem.relative(dir,length+1))) return false;
         var tip=stem.relative(dir,length);
         var spur=tip.relative(side);
         var approach=tip.relative(dir);
@@ -154,7 +155,7 @@ public final class Boughs {
                 || !world.getBlockState(stem).is(log)) return false;
         // Do not invalidate the foliage positions used later by tree decorators.
         // Reserve a two-block-high landing and a clear entrance from outside.
-        for(int i=1;i<=2;i++) if(!world.isEmptyBlock(tip.above(i)) || !world.isEmptyBlock(approach.above(i))) return false;
+        if(nest) for(int i=1;i<=2;i++) if(!world.isEmptyBlock(tip.above(i)) || !world.isEmptyBlock(approach.above(i))) return false;
         for(int i=1;i<=length;i++) {
             var p=stem.relative(dir,i);
             if(!world.isEmptyBlock(p) || !world.ensureCanWrite(p)) return false;
@@ -170,7 +171,7 @@ public final class Boughs {
         }
         var wood=log.defaultBlockState();
         for(int i=1;i<=length;i++) logs.accept(stem.relative(dir,i),wood.setValue(RotatedPillarBlock.AXIS,dir.getAxis()));
-        if(fork) logs.accept(spur,wood.setValue(RotatedPillarBlock.AXIS,side.getAxis()));
+        if(fork && nest) logs.accept(spur,wood.setValue(RotatedPillarBlock.AXIS,side.getAxis()));
         else leaves.set(spur,leaf.defaultBlockState());
         var fan=fork?spur:tip;
         for(var q:new BlockPos[]{spur.above(),spur.relative(side),spur.relative(dir.getOpposite()),fan.below()})
@@ -179,7 +180,14 @@ public final class Boughs {
             for(var q:new BlockPos[]{spur.above(2),spur.above().relative(side),spur.above().relative(dir.getOpposite())})
                 if(world.isEmptyBlock(q) && world.ensureCanWrite(q)) leaves.set(q,leaf.defaultBlockState());
         }
-        if(details && !needle) attach(world,tip,dir,log,Strata.TWIG.get());
+        // Hide the end grain. Keep the two blocks above the approach clear for birds.
+        leaves.set(approach,leaf.defaultBlockState());
+        if(!nest) {
+            if(world.isEmptyBlock(tip.above())) leaves.set(tip.above(),leaf.defaultBlockState());
+            var outer=tip.relative(side.getOpposite());
+            if(ForestFloor.sameChunk(stem,outer) && world.isEmptyBlock(outer) && world.ensureCanWrite(outer))
+                leaves.set(outer,leaf.defaultBlockState());
+        }
         if(nest) world.setBlock(tip.above(),Strata.NEST.get().defaultBlockState(),19);
         return true;
     }
