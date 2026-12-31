@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,44).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,45).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -287,7 +287,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         // along the sailing lane, keeping the original terrain rules elsewhere.
         record Guard(BoundingBox box,boolean road) {}
         var guards=new java.util.ArrayList<Guard>();
-        if(layout>=41 && !grid.window.rivers().isEmpty())
+        if(layout>=45 || layout>=41 && !grid.window.rivers().isEmpty())
             for(var start:structures.startsForStructure(origin,s->true))
                 for(var piece:start.getPieces()) {
                     var box=piece.getBoundingBox();
@@ -322,7 +322,8 @@ final class Continents extends NoiseBasedChunkGenerator {
             if(checkRoof(shape,floor))
                 shape=openRoof(shape,y->chunk.getBlockState(cursor.set(a,y,b)),chunk);
             var span=layout>=41?grid.crossing(x,z):null;
-            if(span!=null && span.offset()<span.radius() && shape.kind()==Landform.Kind.RIVER) {
+            if(layout>=45 && (shape.channel() || shape.kind()==Landform.Kind.BANK)
+                    || span!=null && span.offset()<span.radius() && shape.kind()==Landform.Kind.RIVER) {
                 for(var guard:guards) shape=RiverOverworld.guard(shape,floor,a,b,guard.box(),guard.road());
             } else if(!starts.isEmpty() && shape.kind()!=Landform.Kind.BASE)
                 for(var start:starts) {

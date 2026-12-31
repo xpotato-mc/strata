@@ -84,6 +84,19 @@ final class RiverStageTests {
             }
         }
         h.assertTrue(oldSteps>0 && max<=1,"snowy gorge "+oldSteps+" "+max);
+        // The climate profile formerly raised an already flooded bed at x=291
+        // by twelve blocks, even without any structure references.
+        var plains=RandomState.create(gen.generatorSettings().value(),noise,4993134318917478869L).sampler();
+        int checked=0;
+        for(int[] sample:new int[][]{{291,62,53},{143,-144,52},{-75,-164,55},{-311,180,55}}) {
+            int a=sample[0],b=sample[1],bed=sample[2];
+            var grid=new Landform(plains,a&~15,b&~15,gen.layout);
+            var shape=grid.column(a&15,b&15,bed,62);
+            h.assertTrue(shape.wet() && shape.water()==62 && shape.floor()<=bed,"perched water "+a+" "+b+" "+shape);
+            checked++;
+        }
+        h.assertTrue(Landform.valleySite(Landform.single(plains,291,62),291,62),"unprotected village road");
+        System.out.println("VALLEY_FLOOR_OK samples="+checked);
         System.out.println("HEADWATER_OK oldSteps="+oldSteps+" max="+max);
         System.out.println("RIVER_STAGE_OK corrected="+fixed);
     }

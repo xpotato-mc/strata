@@ -218,6 +218,8 @@ final class Landform {
                 result=new Shape(result.kind,result.floor-cut,result.water,result.form);
             }
             if(layout>=36) result=reef(p,result,ground,sea);
+            if(layout>=45 && valley==null && cataract==null && p.coast>-.20)
+                result=valleyFloor(result,natural,sea);
             var span=crossing(x,z);
             if(span==null) return result;
             if(layout>=43 && span.stage()==sea && result.kind()==Kind.BASE && result.floor()<sea) {
@@ -236,6 +238,28 @@ final class Landform {
         }
         return layout>=31?Cove.shape(climate,p,result,sea,originX+x,originZ+z):result;
     }
+    // Existing flooded valley floors already have an outlet datum. A later
+    // climate-derived stage must not build an aqueduct on top of this water.
+    static Shape valleyFloor(Shape s,int ground,int sea) {
+        if(s.kind!=Kind.RIVER && s.kind!=Kind.LAKE && s.kind!=Kind.BANK) return s;
+        if(ground<sea) {
+            int bed=Math.min(ground,s.wet()?sea-Math.min(4,s.water-s.floor):ground);
+            // Don't open a deep aquifer below an overhanging valley.
+            if(ground<sea-16) return new Shape(Kind.BASE,ground,ground);
+            return new Shape(s.kind,bed,sea,s.form);
+        }
+        if(s.kind==Kind.BANK && !s.wet() && s.floor>ground+2)
+            return new Shape(Kind.BANK,ground+2,ground+2,s.form);
+        return s;
+    }
+
+    // Cheap conservative screen for village sites, including the original
+    // density valleys which are not indexed as Mainstem segments.
+    static boolean valleySite(Point raw,int x,int z) {
+        var p=Watershed.route(raw,x,z);
+        return p.coast>-.20 && Math.abs(p.valley)<.063+.08*ramp(.30,.61,p.erosion);
+    }
+
     // Keep reef crests while tapering the extra shelf incision up their flanks.
     // Deep-ocean weight matches the dry side of grade at the waterline.
     static Shape reef(Point p,Shape s,int ground,int sea) {

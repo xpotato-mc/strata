@@ -119,6 +119,12 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
         for(var piece:start.getPieces()) {
             var q=piece.getBoundingBox();
             if(q.maxY()<55) continue;
+            if(layout>=45) {
+                // Terrain-matching roads can project down from well above the river.
+                for(int x=q.minX()-2;x<=q.maxX()+2;x+=3)
+                    for(int z=q.minZ()-2;z<=q.maxZ()+2;z+=3)
+                        if(Landform.valleySite(Landform.single(state.sampler(),x,z),x,z)) return true;
+            }
             for(int a=q.minX()&~15;a<=q.maxX();a+=16) for(int b=q.minZ()&~15;b<=q.maxZ();b+=16) {
                 var window=Mainstem.window(state.sampler(),a,b,true,layout);
                 if(window.rivers().isEmpty()) continue;
@@ -153,15 +159,17 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
             int penalty=radius*6;
             for(int u=-64;u<=64;u+=16) for(int v=-64;v<=64;v+=16) {
                 var c=Mainstem.window(state.sampler(),x+u,z+v,true,layout).cross(x+u,z+v,layout>=43);
-                if(c==null) continue;
                 int distance=Math.max(Math.abs(u),Math.abs(v));
+                if(layout>=45 && Landform.valleySite(Landform.Point.sample(state.sampler(),x+u,z+v),x+u,z+v))
+                    penalty+=(80-distance)*(distance<=32?3:1);
+                if(c==null) continue;
                 double margin=c.offset()-c.radius();
                 if(margin<12) penalty+=(80-distance)*(margin<=2?3:1);
             }
             sites.add(new Site(pos,penalty));
         }
         sites.sort(java.util.Comparator.comparingInt(Site::penalty));
-        for(int i=0;i<Math.min(3,sites.size());i++) {
+        for(int i=0;i<Math.min(layout>=45?6:3,sites.size());i++) {
             var candidate=generate.apply(sites.get(i).pos());
             if(!candidate.isValid()) continue;
             // Keep every piece inside the vanilla eight-chunk reference search.
@@ -215,6 +223,8 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
                         state.randomState(),templates,state.getLevelSeed(),pos,start.getReferences(),chunk,
                         structure.biomes()::contains),state.randomState());
             }
+            if(layout(generator)>=45 && safe==start && blocksRoute(start,state.randomState(),45))
+                safe=net.minecraft.world.level.levelgen.structure.StructureStart.INVALID_START;
             if(safe!=start) chunk.setStartForStructure(structure,safe);
         }
     }

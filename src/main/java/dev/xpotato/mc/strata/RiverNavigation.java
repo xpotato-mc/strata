@@ -14,10 +14,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-final class RiverNavigation {
+public final class RiverNavigation {
     private static final ModConfigSpec.Builder CONFIG=new ModConfigSpec.Builder();
     private static final ModConfigSpec.BooleanValue ENABLED=CONFIG.comment(
-            "Apply river currents and one-step buoyancy to ridden vanilla boats above Strata riverbeds.")
+            "Apply river currents, one-step assistance and flotation for vanilla boats in rivers.")
             .define("riverNavigation",true);
 
     private static final ModConfigSpec.BooleanValue GENERATE=CONFIG.comment(
@@ -127,6 +127,34 @@ final class RiverNavigation {
             if(!water(state)) break;
         }
         return null;
+    }
+
+    // Buoyancy is independent of paddle input. In vanilla a submerged hull
+    // loses buoyancy even after the pilot dismounts. Never teleport through
+    // ceilings or assist a boat in a bubble column or a waterfall.
+    public static void resurface(Boat boat) {
+        if(!boat.isUnderWater() || !ENABLED.get() || boat.isRemoved()
+                || boat.getType()!=EntityType.BOAT && boat.getType()!=EntityType.CHEST_BOAT) return;
+        Level level=boat.level();
+        BlockPos start=boat.blockPosition(),p=start;
+        if(!level.hasChunkAt(start) || !water(level.getBlockState(start))) return;
+        for(int i=0;i<24 && water(level.getBlockState(p.above()));i++) p=p.above();
+        if(!level.getBlockState(p.above()).isAir() || !level.getBlockState(p.above(2)).isAir()) return;
+        double surface=p.getY()+level.getFluidState(p).getOwnHeight();
+        if(surface-boat.getY()<.54 || !level.noCollision(boat,boat.getBoundingBox().move(0,.23,0))) return;
+        boolean river=false;
+        for(int i=1;i<=24;i++) {
+            var bed=level.getBlockState(p.below(i));
+            if(water(bed)) continue;
+            if(bed.is(Strata.BED.get())) {
+                if(bed.getValue(Riverbed.FLOW)>=3) return;
+                river=bed.getValue(Riverbed.NATURAL);
+            }
+            break;
+        }
+        if(!river && !(level.getBiome(p).is(net.minecraft.tags.BiomeTags.IS_RIVER) && level.canSeeSky(p.above()))) return;
+        var v=boat.getDeltaMovement();
+        boat.setDeltaMovement(v.x,Math.max(v.y,Math.min(.22,(surface-.37-boat.getY())*.55)),v.z);
     }
 
     static void apply(Boat boat,boolean paddling) {

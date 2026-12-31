@@ -19,7 +19,7 @@ def tag(value):
 
 preset=Path(__file__).resolve().parents[2]/'src/main/resources/data/strata/worldgen/world_preset/continents.json'
 world=json.loads(preset.read_text(encoding='utf-8'))
-assert world['dimensions']['minecraft:overworld']['generator']['layout']==44
+assert world['dimensions']['minecraft:overworld']['generator']['layout']==45
 yes,no=(1,bytes([1])),(1,bytes([0]))
 d=dict(DataVersion=integer(3955),version=integer(19133),WasModded=yes,forgeLifecycle=tag('stable'),
        Version=(10,compound(dict(Id=integer(3955),Series=tag('main'),Snapshot=no,Name=tag('1.21.1')))),
@@ -73,7 +73,7 @@ def write_save(z,folder,title,seed,sites):
                        'title @s actionbar '+data({'text':label,'color':'gold'}),'function strata_trial:menu'])
     links.append({'text':' [流域推計]','color':'green','clickEvent':{'action':'run_command','value':'/strata watershed'}})
     links.append({'text':' [原点流域]','color':'green','clickEvent':{'action':'run_command','value':'/execute positioned 0 100 0 run strata watershed'}})
-    if folder=='Strata-Basin-42-064a3/':
+    if folder=='Strata-Basin-42-064a4/':
         links.insert(1,{'text':' [源流から乗船]','color':'yellow','clickEvent':{'action':'run_command','value':'/function strata_trial:boat'}})
         function('boat',['ride @s dismount','gamemode creative @s',
                          'execute in minecraft:overworld run tp @s 5376.5 69 1408.5 -140 10',
@@ -82,26 +82,29 @@ def write_save(z,folder,title,seed,sites):
     function('menu',['tellraw @s '+data(links),'tellraw @s '+data({'text':'T でチャットを開いて選択  /function strata_trial:menu で再表示','color':'gray'})])
 
 with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as z:
-    write_save(z,"Strata-Headwaters-064a3/","Strata | Headwaters (0.64 alpha 3)",3153243115628326228,
+    write_save(z,"Strata-Valleys-064a4/","Strata | Valleys (0.64 alpha 4)",4993134318917478869,
+               [("coast","西の村付近",-311,70,158,0,25),("plain","平原の谷",143,115,-108,180,50),
+                ("boat","ボートの報告地点",-75,74,-164,0,75),("road","東の村道跡",291,105,62,0,85)])
+    write_save(z,"Strata-Headwaters-064a4/","Strata | Headwaters (0.64 alpha 4)",3153243115628326228,
                [("coast","ジャングルの合流点",-384,134,175,0,87),("seep","石清水",-443,73,128,90,15),
                 ("spring","本流の源頭",-506,74,192,90,15),("savanna","サバンナの蛇行",-919,137,328,0,89),
                 ("ice","雪のタイガ",-503,86,2575,-145,30),("snow","峡谷の上空",-497,125,2566,0,90),
                 ("oxbow","三日月湖",-1200,106,204,0,90)])
-    write_save(z,'Strata-Waterline-064a3/','Strata | Waterline (0.64 alpha 3)',-5080052278462367133,
+    write_save(z,'Strata-Waterline-064a4/','Strata | Waterline (0.64 alpha 4)',-5080052278462367133,
                [('coast','報告地点1',-223,69,307,130,16),('first','上空1',-242,128,290,180,90),
                 ('bend','報告地点2',-557,66,191,130,15),('second','上空2',-567,115,183,180,90),
                 ('third','南側の段差跡',-541,105,224,180,90),
                 ('taiga','タイガの合流点',1638,144,1996,0,90),
                 ('ocean','海底露出の報告地点',1278,80,2132,-172,40),('bed','海底の確認',1283,57,2116,180,18)])
-    write_save(z,'Strata-Inlet-064a3/','Strata | Inlet (0.64 alpha 3)',-7401689137358634793,
+    write_save(z,'Strata-Inlet-064a4/','Strata | Inlet (0.64 alpha 4)',-7401689137358634793,
                [('coast','報告地点',4889,64,-132,0,38),('above','上空',4889,98,-132,0,88)])
-    write_save(z,'Strata-Vanilla-42-064a3/','Strata | Vanilla Tour 42 (0.64 alpha 3)',42,vanilla)
-    write_save(z,'Strata-Reef-064a3/','Strata | Reef (0.64 alpha 3)',-3798231996145433414,
+    write_save(z,'Strata-Vanilla-42-064a4/','Strata | Vanilla Tour 42 (0.64 alpha 4)',42,vanilla)
+    write_save(z,'Strata-Reef-064a4/','Strata | Reef (0.64 alpha 4)',-3798231996145433414,
                [('coast','岩礁',-5610,81,-1384,0,48),('chamber','試練の間上空',-3130,74,-327,124,57)])
-    write_save(z,'Strata-Trial-42-064a3/','Strata | Terrain Trial 42 (0.64 alpha 3)',42,sites)
-    write_save(z,'Strata-Field-42-064a3/','Strata | Field 42 (0.64 alpha 3)',1331092576155797310,field)
+    write_save(z,'Strata-Trial-42-064a4/','Strata | Terrain Trial 42 (0.64 alpha 4)',42,sites)
+    write_save(z,'Strata-Field-42-064a4/','Strata | Field 42 (0.64 alpha 4)',1331092576155797310,field)
 
-    write_save(z,'Strata-Basin-42-064a3/','Strata | Basin 42 (0.64 alpha 3)',42,
+    write_save(z,'Strata-Basin-42-064a4/','Strata | Basin 42 (0.64 alpha 4)',42,
                [('coast','源流',5376,100,1408,-140,62),('sea','河口',7296,105,1792,0,78),
                 ('farm','低地の農村',-3160,102,-4536,180,82),('mill','丘の農村',-2216,124,-4584,-90,82),
                 ('watermill','水車の農村',-9077,71,1201,90,22),('wheel','南向き水車',8415,71,-1637,180,22),

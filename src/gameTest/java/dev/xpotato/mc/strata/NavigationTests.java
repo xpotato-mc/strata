@@ -104,6 +104,13 @@ public final class NavigationTests {
             boat.setDeltaMovement(-.03,-.12,.01);
             RiverNavigation.apply(boat,true);
             h.assertTrue(boat.getDeltaMovement().y<0,"lifted a waterfall");
+            // The stranded case has no player tick, no paddles and starts
+            // well below the previous 1.45-block assistance cutoff.
+            level.setBlock(deep.below(5),bed.setValue(Riverbed.NATURAL,true),2);
+            boat.setPos(deep.getX()+.5,origin.getY()-2.7,deep.getZ()+.5);
+            boat.setDeltaMovement(0,-.1,0);
+            for(int i=0;i<55;i++) boat.tick();
+            h.assertTrue(boat.getY()>origin.getY()+2.20 && !boat.isUnderWater(),"submerged hull "+boat.position());
             level.setBlock(deep,bed,2);
             boat.discard();
         }
