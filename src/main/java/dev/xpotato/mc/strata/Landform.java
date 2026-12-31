@@ -5,6 +5,30 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 
 /** A five-by-five lattice is shared by all 256 columns. Coordinates are world aligned. */
 final class Landform {
+    private RiverStage support;
+    private int stageSample(int x,int z,int sea) {
+        int a=originX+x,b=originZ+z;
+        if(Cataract.at(climate,(a&~15)+8,(b&~15)+8)!=null || Fjord.valley(climate,a,b)!=null) return 0;
+        Point raw=Point.sample(climate,a,b);
+        var p=Watershed.route(raw,a,b);
+        if(Math.abs(p.valley())>.04) return 0;
+        // Mirror the existing valley width on a fixed world lattice.
+        if(p.coast()>-.20) {
+            double influence=ramp(-.20,-.06,p.coast())*ramp(.085,.04,Math.abs(p.valley()));
+            double width=1+influence*(.55*Catchment.flow(climate,a,b)-.15);
+            p=new Point(p.coast(),p.erosion(),p.valley()/width);
+        }
+        var s=shape(p,sea,sea,true,true);
+        if(s.kind()!=Kind.RIVER) return 0;
+        if(s.water()<=sea) return sea;
+        return stage(p,grade(climate,p,s,sea,sea,a,b),x,z,sea).water();
+    }
+    private Shape supported(Shape s,int x,int z,int sea) {
+        if(layout<43 || s.kind()!=Kind.RIVER || !s.wet() || s.water()<=sea
+                || s.form()==Erosion.Form.POOL || cataract!=null || valley!=null) return s;
+        if(support==null) support=RiverStage.at(climate,originX,originZ,sea,(a,b)->stageSample(a,b,sea));
+        return support.limit(s,x,z,sea);
+    }
     private final int[] spill={-1,-1,-1,-1};
     private Shape stage(Point p,Shape s,int x,int z,int sea) {
         if(layout<38 || s.kind!=Kind.RIVER && s.kind!=Kind.BANK || p.coast<=.04 || s.water<=sea
@@ -188,14 +212,23 @@ final class Landform {
         if(layout>=32) {
             result=Cove.merge(climate,p,base,result,sea,originX+x,originZ+z);
             if(layout>=34) result=grade(climate,p,result,ground,sea,originX+x,originZ+z);
-            if(layout>=38) result=stage(p,result,x,z,sea);
+            if(layout>=38) result=supported(stage(p,result,x,z,sea),x,z,sea);
             if(layout>=37 && result.kind==Kind.RIVER && result.wet() && p.coast>-.20) {
                 int cut=(int)Math.round(2.5*discharge(x,z)*ramp(0,4,result.water-result.floor)*ramp(-.20,-.06,p.coast));
                 result=new Shape(result.kind,result.floor-cut,result.water,result.form);
             }
             if(layout>=36) result=reef(p,result,ground,sea);
             var span=crossing(x,z);
-            return span==null?result:span.cut(result);
+            if(span==null) return result;
+            if(layout>=43 && span.stage()==sea && result.kind()==Kind.BASE && result.floor()<sea) {
+                // BASE stores ground in both fields. It says nothing about the
+                // vanilla water above it. Never turn the seabed into a dry bank.
+                // Keep untouched columns (including aquifers) unless the lane
+                // actually needs to be deepened.
+                if(span.offset()>=span.radius() || result.floor()<=sea-span.depth()) return result;
+                result=new Shape(Kind.SEA,result.floor(),sea);
+            }
+            return span.cut(result);
         }
         return layout>=31?Cove.shape(climate,p,result,sea,originX+x,originZ+z):result;
     }
@@ -217,7 +250,7 @@ final class Landform {
         if(valley!=null) result=valley.profile(originX+x,originZ+z,result,sea,layout,climate);
         if(cataract!=null) result=cataract.apply(originX+x,originZ+z,result);
         if(layout>=34 && result.channel()) result=grade(climate,p,result,sea,sea,originX+x,originZ+z);
-        return layout>=38?stage(p,result,x,z,sea):result;
+        return layout>=38?supported(stage(p,result,x,z,sea),x,z,sea):result;
     }
     static Shape grade(Climate.Sampler climate,Point p,Shape s,int ground,int sea,int x,int z) {
         // Mushroom fields occupy the far end of continentalness. Fade the extra

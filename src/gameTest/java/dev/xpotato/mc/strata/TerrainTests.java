@@ -23,17 +23,18 @@ public final class TerrainTests {
         var presets=reg.registryOrThrow(Registries.WORLD_PRESET);
         var preset=presets.get(ResourceLocation.parse("strata:continents"));
         var latest=preset.overworld().orElseThrow().generator();
-        h.assertTrue(latest instanceof Continents && ((Continents)latest).layout==42 && ((Continents)latest).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
+        h.assertTrue(latest instanceof Continents && ((Continents)latest).layout==43 && ((Continents)latest).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
         h.assertTrue(!(presets.get(WorldPresets.NORMAL).overworld().orElseThrow().generator() instanceof Continents),"normal isolation");
         var ops=reg.createSerializationContext(JsonOps.INSTANCE);
         JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,latest).getOrThrow();
         h.assertTrue(ChunkGenerator.CODEC.parse(ops,json).getOrThrow() instanceof Continents,"reload");
-        for(int old:new int[]{38,39,40,41}) {
+        for(int old:new int[]{38,39,40,41,42}) {
             json.getAsJsonObject().addProperty("layout",old);
             h.assertTrue(((Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow()).layout==old,"legacy river layout");
         }
         json.getAsJsonObject().addProperty("layout",34);
         var generator=ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
+        RiverStageTests.check(h,(Continents)latest);
         LandscapeSurvey.check(h,(Continents)latest);
         var forest=reg.registryOrThrow(Registries.BIOME).getHolderOrThrow(Region.MONTANE);
         h.assertTrue(forest.is(RegionalTrees.HABITAT),"montane trees");

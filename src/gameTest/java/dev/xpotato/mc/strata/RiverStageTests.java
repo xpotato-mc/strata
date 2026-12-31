@@ -1,0 +1,50 @@
+package dev.xpotato.mc.strata;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.levelgen.RandomState;
+import static dev.xpotato.mc.strata.Landform.*;
+
+final class RiverStageTests {
+    static void check(GameTestHelper h,Continents gen) {
+        var high=new Shape(Kind.RIVER,59,63);
+        var bench=new RiverStage((x,z)->x<8?62:63);
+        var hump=new RiverStage((x,z)->Math.abs(x-8)<6?63:62);
+        var separate=new RiverStage((x,z)->x==4?0:x<4?62:63);
+        h.assertTrue(bench.limit(high,8,8,62).equals(high),"upstream step lost");
+        h.assertTrue(hump.limit(high,8,8,62).equals(new Shape(Kind.RIVER,58,62)),"raised ribbon");
+        h.assertTrue(separate.limit(high,8,8,62).equals(high),"crossed dry divide");
+        var noise=h.getLevel().registryAccess().registryOrThrow(Registries.NOISE).asLookup();
+        long seed=-5080052278462367133L;
+        var sampler=RandomState.create(gen.generatorSettings().value(),noise,seed).sampler();
+        int fixed=0;
+        for(int[] section:new int[][]{{290,-246,-236},{183,-575,-561}}) {
+            int z=section[0];
+            for(int x=section[1];x<=section[2];x++) {
+                var grid=new Landform(sampler,x&~15,z&~15,gen.layout);
+                var s=grid.column(x&15,z&15,75,62);
+                var old=new Landform(sampler,x&~15,z&~15,42).column(x&15,z&15,75,62);
+                h.assertTrue(s.wet() && s.water()==62 && s.water()-s.floor()==old.water()-old.floor(),
+                        "waterline "+x+" "+z);
+                if(old.water()==63) fixed++;
+                if((x&15)==0) {
+                    var left=new Landform(sampler,x-16,z&~15,gen.layout);
+                    h.assertTrue(left.localNeighbour(16,z&15,62).water()==s.water(),"flow seam");
+                }
+            }
+        }
+        h.assertTrue(fixed==11,"incorrect reference river");
+        // An unmodified vanilla sea column is encoded as BASE, not a dry
+        // terrace. Check both the coastal bank and the plan's channel core.
+        var state=RandomState.create(gen.generatorSettings().value(),noise,seed);
+        var bounds=net.minecraft.world.level.LevelHeightAccessor.create(-96,416);
+        for(int z:new int[]{2076,2096,2116}) {
+            var col=gen.getBaseColumn(1283,z,bounds,state);
+            var floor=gen.getBaseHeight(1283,z,net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG,bounds,state)-1;
+            h.assertTrue(floor<=48 && col.getBlock(floor).blocksMotion(),"ocean sill "+z+" "+floor);
+            for(int y=floor+1;y<=62;y++)
+                h.assertTrue(col.getBlock(y).getFluidState().is(net.minecraft.tags.FluidTags.WATER),"missing sea "+z+" "+y);
+        }
+        System.out.println("RIVER_STAGE_OK corrected="+fixed);
+    }
+}
