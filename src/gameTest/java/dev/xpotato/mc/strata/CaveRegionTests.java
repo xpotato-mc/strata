@@ -28,8 +28,10 @@ public final class CaveRegionTests {
         var ops=reg.createSerializationContext(JsonOps.INSTANCE);
         var data=ChunkGenerator.CODEC.encodeStart(ops,gen).getOrThrow().getAsJsonObject();
         var src=(TropicalShelf)ChunkGenerator.CODEC.parse(ops,data).getOrThrow().getBiomeSource();
-        data.addProperty("layout",23);
         data.getAsJsonObject("biome_source").remove("caves");
+        // Compare the same river routing with only the cave overlay removed.
+        var noCaves=(TropicalShelf)ChunkGenerator.CODEC.parse(ops,data).getOrThrow().getBiomeSource();
+        data.addProperty("layout",23);
         var old=(TropicalShelf)ChunkGenerator.CODEC.parse(ops,data).getOrThrow().getBiomeSource();
         var caves=src.caves.orElseThrow();
         var biomes=reg.registryOrThrow(Registries.BIOME);
@@ -48,7 +50,8 @@ public final class CaveRegionTests {
             int x=rng.nextInt(-64000,64000),z=rng.nextInt(-64000,64000);
             for(int y:new int[]{-13,-9,-6,0,4,9,16}) {
                 var b=src.getNoiseBiome(x,y,z,sampler);
-                var before=old.getNoiseBiome(x,y,z,sampler);
+                var before=noCaves.getNoiseBiome(x,y,z,sampler);
+                if(y<=8) h.assertTrue(before.equals(old.getNoiseBiome(x,y,z,sampler)),"legacy cave baseline");
                 if(b.equals(before)) continue;
                 h.assertTrue(y>=-12 && y<=8 && CaveFeatures.member(caves,b) && !before.is(Biomes.DEEP_DARK)
                         && !before.is(Biomes.DRIPSTONE_CAVES) && !before.is(Biomes.LUSH_CAVES)
