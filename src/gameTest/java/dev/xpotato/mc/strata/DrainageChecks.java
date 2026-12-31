@@ -9,12 +9,17 @@ final class DrainageChecks {
     }
 
     static void verify(Result result,int width,int sea) {
+        verify(result,width,sea,null);
+    }
+
+    static void verify(Result result,int width,int sea,DrainageMesh mesh) {
         var cells=result.cells();
-        var stations=ReachProfile.measure(result,64);
+        var stations=mesh==null?ReachProfile.measure(result,64):ReachProfile.measure(result,mesh::length);
         for(int i=0;i<cells.size();i++) if(cells.get(i).river()) {
             int j=cells.get(i).next();
-            check(stations.get(j).upstream()>=stations.get(i).upstream()+64,"lost upstream length");
-            check(stations.get(i).remaining()==stations.get(j).remaining()+64,"downstream length");
+            int length=mesh==null?64:mesh.length(i,j);
+            check(stations.get(j).upstream()>=stations.get(i).upstream()+length,"lost upstream length");
+            check(stations.get(i).remaining()==stations.get(j).remaining()+length,"downstream length");
         }
         var lakes=new HashSet<Integer>();
         for(var l:result.lakes()) {
@@ -39,7 +44,7 @@ final class DrainageChecks {
                 check(d.stage()<=c.stage() && d.end()==c.end(),"uphill or inconsistent");
                 if(!d.ocean()) check(c.basin()==d.basin(),"basin split");
                 if(c.river()) check(d.river() || d.ocean() || d.lake()>=0,"broken stream");
-                if(c.end()!=End.UNKNOWN && (c.lake()<0 || c.lake()==i)) check(Math.abs(i%width-c.next()%width)
+                if(c.end()!=End.UNKNOWN && (c.lake()<0 || c.lake()==i)) check(mesh!=null?Arrays.stream(mesh.neighbours(i)).anyMatch(j->j==c.next()):Math.abs(i%width-c.next()%width)
                         +Math.abs(i/width-c.next()/width)==1,"nonlocal edge");
             } else check(c.end()==End.UNKNOWN || c.ocean() || c.end()==End.CLOSED && lakes.contains(i),"sink");
             int j=i;
@@ -49,7 +54,87 @@ final class DrainageChecks {
         }
     }
 
+    static int checkCurves(DrainageMesh mesh,Result result,ChannelCurve curves,int sea) {
+        var surface=ChannelProfile.solve(mesh,result,sea);
+        int count=0;
+        for(int i=0;i<mesh.size();i++) {
+            var c=result.cells().get(i);
+            if(c.lake()>=0 && c.next()>=0 && surface.get(i).allowed())
+                check(surface.get(c.next()).allowed(),"stranded through lake");
+            if(c.river() && surface.get(i).allowed()) {
+                var p=mesh.at(i).sample();
+                int bank=p.wet()?sea:p.ground();
+                int y=surface.get(i).y();
+                var d=surface.get(c.next());
+                check(y<=bank && y>=bank-4 && d.allowed() && y>=d.y(),"invalid surface");
+            }
+            var a=curves.arc(i);
+            if(a==null) continue;
+            count++;
+            int j=result.cells().get(i).next();
+            var b=curves.arc(j);
+            if(b!=null) check(a.end().equals(b.start()) && a.lower()==b.upper(),"separated knots");
+            var p=mesh.at(i);
+            var q=mesh.at(j);
+            double x=q.x()-p.x(),z=q.z()-p.z();
+            double previous=Double.NEGATIVE_INFINITY;
+            for(int m=0;m<=16;m++) {
+                double t=m/16.;
+                var point=a.at(t);
+                double dx=point.x()-p.x(),dz=point.z()-p.z();
+                double distance=x*dx+z*dz;
+                check(distance>previous && a.stage(t)>=a.lower(),"backtracking curve");
+                check(Math.abs(dx*z-dz*x)<.36*p.step()*p.step(),"outside channel corridor");
+                previous=distance;
+            }
+        }
+        return count;
+    }
+
+    private static void rings() {
+        var a=new Sample[81];
+        Arrays.fill(a,new Sample(20,3,false,false));
+        var mesh=new DrainageMesh(9,64,a);
+        var outer=new Sample[81];
+        Arrays.fill(outer,new Sample(16,3,false,false));
+        outer[44]=new Sample(1,0,true,true);
+        mesh.surround(9,128,outer);
+        check(mesh.size()==137,"duplicated sample");
+        for(int i=0;i<mesh.size();i++) for(int j:mesh.neighbours(i)) {
+            int id=i;
+            check(Arrays.stream(mesh.neighbours(j)).filter(k->k==id).count()==1,"one-way seam");
+        }
+        var r=solve(mesh,5,1,8,6);
+        verify(r,9,5,mesh);
+        check(r.equals(solve(mesh,5,1,8,6)),"mesh determinism");
+        var inland=new Sample[81];
+        Arrays.fill(inland,new Sample(25,1,false,false));
+        for(int j:new int[]{40,39,41,31,49}) inland[j]=new Sample(1,1,true,true);
+        var seaMesh=new DrainageMesh(9,64,inland);
+        check(solve(seaMesh,20,1,8,6).cells().get(40).ocean(),"deep marine core");
+        inland[39]=new Sample(25,1,false,false);
+        check(!solve(new DrainageMesh(9,64,inland),20,1,8,6).cells().get(40).ocean(),"insufficient marine core");
+    }
+
     static void fixtures() {
+        rings();
+        // A through lake cannot hide a downstream channel suspended over a pit.
+        Sample[] valley=new Sample[9];
+        Arrays.fill(valley,new Sample(15,1,false,false));
+        valley[2]=new Sample(2,1,false,false);
+        var mesh=new DrainageMesh(3,64,valley);
+        var test=new ArrayList<Cell>();
+        for(int i=0;i<9;i++) test.add(new Cell(15,15,-1,i,End.UNKNOWN,1,-1,false,false));
+        test.set(0,new Cell(15,15,1,2,End.SEA,1,-1,true,false));
+        test.set(1,new Cell(5,12,2,2,End.SEA,1,1,false,false));
+        test.set(2,new Cell(2,10,5,2,End.SEA,1,-1,true,false));
+        test.set(5,new Cell(3,8,-1,5,End.SEA,1,-1,false,true));
+        var grades=ChannelProfile.solve(mesh,new Result(test,List.of()),8);
+        for(int i=0;i<3;i++) check(!grades.get(i).allowed(),"perched path accepted");
+        test.set(2,new Cell(9,10,5,2,End.SEA,1,-1,true,false));
+        valley[2]=new Sample(9,1,false,false);
+        grades=ChannelProfile.solve(new DrainageMesh(3,64,valley),new Result(test,List.of()),8);
+        check(grades.get(0).allowed() && grades.get(2).y()==9,"repaired path");
         var low=new ReachProfile.Station(1200,600,true);
         var high=new ReachProfile.Station(800,2000,true);
         var bend=new ReachProfile.Bend(12,60,24,100,64,1,4,true,false);
@@ -97,6 +182,10 @@ final class DrainageChecks {
                 a[i]=new Sample(y,rng.nextInt(0,20),y<5,y<4);
             }
             verify(solve(17,19,5,a,10,17),17,5);
+            var mesh=new DrainageMesh(17,64,Arrays.copyOf(a,289));
+            var result=solve(mesh,5,10,17,6);
+            verify(result,17,5,mesh);
+            checkCurves(mesh,result,new ChannelCurve(mesh,result,trial,5),5);
         }
         System.out.println("Drainage fixtures and 500 randomized grids passed");
     }

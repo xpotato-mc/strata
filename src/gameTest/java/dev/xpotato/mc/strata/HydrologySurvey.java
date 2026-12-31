@@ -26,15 +26,25 @@ public final class HydrologySurvey {
             for(long seed:new long[]{4993134318917478869L,3153243115628326228L,-5080052278462367133L,1331092576155797310L,42,-731}) {
                 var state=RandomState.create(base.generatorSettings().value(),reg.registryOrThrow(Registries.NOISE).asLookup(),seed);
                 int sea=base.getSeaLevel()-1;
-                try(var out=Files.newBufferedWriter(dir.resolve(seed+".grid"))) {
-                    out.write("129 129 64 "+sea+"\n");
-                    for(int z=-4096;z<=4096;z+=64) for(int x=-4096;x<=4096;x+=64) {
-                        int bed=base.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,state)-1;
-                        var p=new DensityFunction.SinglePointContext(x,64,z);
-                        var climate=state.sampler();
-                        boolean wet=bed<sea && base.getBaseHeight(x,z,Heightmap.Types.WORLD_SURFACE_WG,level,state)-1==sea;
-                        int rain=(int)Math.clamp(10+12*climate.humidity().compute(p),1,24);
-                        out.write(bed+" "+rain+" "+(wet?(climate.continentalness().compute(p)<-.22?2:1):0)+"\n");
+                for(int step:new int[]{64,256,1024}) {
+                    int inner=step==64?-1:step==256?4096:8192;
+                    int radius=step==64?4096:32*step;
+                    int width=radius*2/step+1;
+                    var file=dir.resolve(seed+(step==64?".grid":"."+step+".ring"));
+                    try(var out=Files.newBufferedWriter(file)) {
+                        out.write(width+" "+width+" "+step+" "+sea+"\n");
+                        for(int z=-radius;z<=radius;z+=step) for(int x=-radius;x<=radius;x+=step) {
+                            if(Math.max(Math.abs(x),Math.abs(z))<=inner) {
+                                out.write("- 0 0\n");
+                                continue;
+                            }
+                            int bed=base.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,level,state)-1;
+                            var p=new DensityFunction.SinglePointContext(x,64,z);
+                            var climate=state.sampler();
+                            boolean wet=bed<sea && base.getBaseHeight(x,z,Heightmap.Types.WORLD_SURFACE_WG,level,state)-1==sea;
+                            int rain=(int)Math.clamp(10+12*climate.humidity().compute(p),1,24);
+                            out.write(bed+" "+rain+" "+(wet?(climate.continentalness().compute(p)<-.22?2:1):0)+"\n");
+                        }
                     }
                 }
             }

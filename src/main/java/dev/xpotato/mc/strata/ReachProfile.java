@@ -14,6 +14,9 @@ final class ReachProfile {
 
     static List<Station> measure(DrainagePlan.Result plan,int step) {
         if(step<=0) throw new IllegalArgumentException("grid spacing");
+        return measure(plan,(i,j)->step);
+    }
+    static List<Station> measure(DrainagePlan.Result plan,java.util.function.IntBinaryOperator distance) {
         var cells=plan.cells();
         int n=cells.size();
         var count=new int[n];
@@ -30,7 +33,7 @@ final class ReachProfile {
             var c=cells.get(i);
             int j=c.next();
             if(j<0) continue;
-            if(c.river() || c.lake()>=0) up[j]=Math.max(up[j],up[i]+(c.river()?step:0));
+            if(c.river() || c.lake()>=0) up[j]=Math.max(up[j],up[i]+(c.river()?distance.applyAsInt(i,c.next()):0));
             if(--count[j]==0) queue.add(j);
         }
         if(size!=n) throw new IllegalStateException("cycle");
@@ -38,7 +41,7 @@ final class ReachProfile {
         for(int k=n-1;k>=0;k--) {
             int i=order[k];
             var c=cells.get(i);
-            if(c.next()>=0) down[i]=down[c.next()]+(c.river()?step:0);
+            if(c.next()>=0) down[i]=down[c.next()]+(c.river()?distance.applyAsInt(i,c.next()):0);
             stations[i]=new Station(up[i],down[i],c.river());
         }
         return List.of(stations);
