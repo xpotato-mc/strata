@@ -27,15 +27,20 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 final class RiverOverworld extends NoiseBasedChunkGenerator {
     static final MapCodec<RiverOverworld> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(RiverOverworld::getBiomeSource),
-            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(RiverOverworld::generatorSettings)
+            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(RiverOverworld::generatorSettings),
+            com.mojang.serialization.Codec.BOOL.optionalFieldOf("watersheds",false).forGetter(g->g.extended)
     ).apply(b,RiverOverworld::new));
-    private RiverOverworld(BiomeSource source,Holder<NoiseGeneratorSettings> settings) {
+    private final boolean extended;
+    private RiverOverworld(BiomeSource source,Holder<NoiseGeneratorSettings> settings,boolean extended) {
         super(source,settings);
+        this.extended=extended;
     }
     @Override protected MapCodec<? extends ChunkGenerator> codec() { return FORMAT; }
 
     static Landform.Shape profile(Mainstem river,int x,int z,int floor) {
-        var span=river.cross(x,z);
+        return profile(river.cross(x,z),floor);
+    }
+    private static Landform.Shape profile(Mainstem.Cross span,int floor) {
         var base=floor<62?new Landform.Shape(Landform.Kind.SEA,floor,62)
                 :new Landform.Shape(Landform.Kind.BASE,floor,floor);
         if(span==null || span.offset()-span.radius()>=32) return null;
@@ -49,33 +54,90 @@ final class RiverOverworld extends NoiseBasedChunkGenerator {
 
     @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {
         int original=super.getBaseHeight(x,z,type,world,state);
-        var river=Mainstem.network(state.sampler(),x,z);
-        if(river.cross(x,z)==null) return original;
+        var span=Mainstem.window(state.sampler(),x,z,extended).cross(x,z);
+        if(span==null) return original;
         boolean water=type.isOpaque().test(Blocks.WATER.defaultBlockState());
         int floor=water && original<=63?super.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,state)-1:original-1;
-        var shape=profile(river,x,z,floor);
+        var shape=profile(span,floor);
         return shape==null?original:1+(water?shape.water():shape.floor());
     }
 
     @Override public NoiseColumn getBaseColumn(int x,int z,LevelHeightAccessor world,RandomState state) {
         var column=super.getBaseColumn(x,z,world,state);
-        var river=Mainstem.network(state.sampler(),x,z);
-        if(river.cross(x,z)==null) return column;
+        var span=Mainstem.window(state.sampler(),x,z,extended).cross(x,z);
+        if(span==null) return column;
         int top=world.getMaxBuildHeight()-1;
         while(top>=world.getMinBuildHeight() && column.getBlock(top).isAir()) top--;
         int floor=top;
         while(floor>=world.getMinBuildHeight() && !column.getBlock(floor).blocksMotion()) floor--;
-        var shape=profile(river,x,z,floor);
+        var shape=profile(span,floor);
         if(shape!=null) Continents.shapeColumn(shape,floor,top,world,column::setBlock);
         return column;
+    }
+
+    // Check actual piece footprints before structure references are shared.
+    static boolean blocksRoute(net.minecraft.world.level.levelgen.structure.StructureStart start,RandomState state) {
+        for(var piece:start.getPieces()) {
+            var q=piece.getBoundingBox();
+            if(q.maxY()<55) continue;
+            for(int a=q.minX()&~15;a<=q.maxX();a+=16) for(int b=q.minZ()&~15;b<=q.maxZ();b+=16) {
+                var window=Mainstem.window(state.sampler(),a,b,true);
+                if(window.rivers().isEmpty()) continue;
+                for(int x=Math.max(a,q.minX());x<=Math.min(a+15,q.maxX());x++)
+                    for(int z=Math.max(b,q.minZ());z<=Math.min(b+15,q.maxZ());z++) {
+                        var c=window.cross(x,z);
+                        if(c!=null && c.offset()<c.radius()+2 && q.maxY()>=c.stage()-c.depth()-5
+                                && q.minY()<=c.stage()+4) return true;
+                    }
+            }
+        }
+        return false;
+    }
+
+    static net.minecraft.world.level.levelgen.structure.StructureStart relocate(
+            net.minecraft.world.level.levelgen.structure.StructureStart original,
+            java.util.function.Function<net.minecraft.world.level.ChunkPos,
+                    net.minecraft.world.level.levelgen.structure.StructureStart> generate,RandomState state) {
+        if(!original.isValid() || !blocksRoute(original,state)) return original;
+        var origin=original.getChunkPos();
+        for(int radius:new int[]{2,3,4}) for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1},{1,1},{1,-1},{-1,1},{-1,-1}}) {
+            var candidate=generate.apply(new net.minecraft.world.level.ChunkPos(
+                    origin.x+radius*d[0],origin.z+radius*d[1]));
+            if(!candidate.isValid()) continue;
+            // Keep every piece inside the vanilla eight-chunk reference search.
+            var q=candidate.getBoundingBox();
+            if((q.minX()>>4)<origin.x-8 || (q.maxX()>>4)>origin.x+8 ||
+                    (q.minZ()>>4)<origin.z-8 || (q.maxZ()>>4)>origin.z+8 || blocksRoute(candidate,state)) continue;
+            return new net.minecraft.world.level.levelgen.structure.StructureStart(original.getStructure(),
+                    origin,original.getReferences(),new net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer(
+                            candidate.getPieces()));
+        }
+        return original;
+    }
+
+    @Override public void createStructures(net.minecraft.core.RegistryAccess registries,
+            net.minecraft.world.level.chunk.ChunkGeneratorStructureState state,StructureManager manager,
+            ChunkAccess chunk,net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates) {
+        super.createStructures(registries,state,manager,chunk,templates);
+        if(!extended) return;
+        var registry=registries.registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        for(var start:java.util.List.copyOf(chunk.getAllStarts().values())) {
+            if(!start.isValid()) continue;
+            var structure=start.getStructure();
+            var key=registry.getKey(structure);
+            if(key==null || !key.getNamespace().equals("minecraft") || !key.getPath().startsWith("village_")) continue;
+            var safe=relocate(start,pos->structure.generate(registries,this,getBiomeSource(),state.randomState(),
+                    templates,state.getLevelSeed(),pos,start.getReferences(),chunk,structure.biomes()::contains),state.randomState());
+            if(safe!=start) chunk.setStartForStructure(structure,safe);
+        }
     }
 
     @Override public void buildSurface(ChunkAccess chunk,WorldGenerationContext context,RandomState state,
             StructureManager structures,BiomeManager biomes,Registry<Biome> registry,Blender blender) {
         var pos=chunk.getPos();
         int x0=pos.getMinBlockX(),z0=pos.getMinBlockZ();
-        var river=Mainstem.network(state.sampler(),x0,z0);
-        if(river.indexed(x0,z0)) {
+        var river=Mainstem.window(state.sampler(),x0,z0,extended);
+        if(!river.rivers().isEmpty()) {
             var boxes=new java.util.ArrayList<BoundingBox>();
             for(var start:structures.startsForStructure(pos,s->true))
                 for(var piece:start.getPieces()) {
@@ -85,7 +147,7 @@ final class RiverOverworld extends NoiseBasedChunkGenerator {
             var cursor=new BlockPos.MutableBlockPos();
             for(int z=z0;z<z0+16;z++) for(int x=x0;x<x0+16;x++) {
                 int floor=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z);
-                var shape=profile(river,x,z,floor);
+                var shape=profile(river.cross(x,z),floor);
                 if(shape==null) continue;
                 for(var box:boxes) shape=Continents.protect(shape,floor,x,z,box);
                 if(shape.kind()==Landform.Kind.BASE) continue;

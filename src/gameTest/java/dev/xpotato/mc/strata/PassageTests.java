@@ -57,7 +57,7 @@ public final class PassageTests {
         }
         var normal=reg.registryOrThrow(Registries.WORLD_PRESET).get(ResourceLocation.parse("minecraft:normal")).overworld().orElseThrow().generator();
         h.assertTrue(normal instanceof RiverOverworld,"normal preset missing");
-        int arms=0;
+        int arms=0,seams=0;
         int rivers=0,checks=0;
         for(long seed:new long[]{42,-7401689137358634793L,-3798231996145433414L}) {
             var state=RandomState.create(((RiverOverworld)normal).generatorSettings().value(),noise,seed);
@@ -65,8 +65,22 @@ public final class PassageTests {
             var world=net.minecraft.world.level.LevelHeightAccessor.create(-64,384);
             var sampler=RandomState.create(gen.generatorSettings().value(),noise,seed).sampler();
             for(int a=-1;a<=0;a++) for(int b=-1;b<=0;b++) {
-                var network=Mainstem.network(vanilla,a*4096,b*4096);
+                var network=Mainstem.basin(vanilla,a*4096,b*4096);
                 arms+=verify(h,network);
+                for(var seg:java.util.stream.Stream.concat(network.line.stream(),network.arms.stream()).toList()) {
+                    if(Math.floor(seg.a().x()/4096)==Math.floor(seg.b().x()/4096)
+                            && Math.floor(seg.a().z()/4096)==Math.floor(seg.b().z()/4096)) continue;
+                    seams++;
+                    int last=-1;
+                    for(int t=0;t<=100;t++) {
+                        var point=seg.a().mix(seg.b(),t*.01);
+                        int u=(int)Math.round(point.x()),v=(int)Math.round(point.z());
+                        var c=Mainstem.window(vanilla,u,v,true).cross(u,v);
+                        h.assertTrue(c!=null && c.offset()<c.radius() && (last<0 || Math.abs(last-c.stage())<=1),
+                                "tile seam "+seed+" "+u+" "+v);
+                        last=c.stage();
+                    }
+                }
                 for(var seg:network.arms) {
                     int x=(int)Math.round(seg.a().x()),z=(int)Math.round(seg.a().z());
                     var col=normal.getBaseColumn(x,z,world,state);
@@ -106,6 +120,8 @@ public final class PassageTests {
                 System.out.println("BOAT_PATH "+seed+" "+a+" "+b+" "+(int)r.length+" "+r.line.getFirst()+" "+r.line.getLast().b());
             }
         }
+        h.assertTrue(seams>0,"no boundary crossing");
+        System.out.println("BASIN_CROSSINGS "+seams);
         h.assertTrue(arms>0,"no tributaries");
         System.out.println("NORMAL_RIVER_OK segments="+arms);
         h.assertTrue(rivers==5,"too few routes");

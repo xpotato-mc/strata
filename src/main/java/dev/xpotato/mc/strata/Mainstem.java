@@ -14,6 +14,35 @@ final class Mainstem {
         return at(sampler,x,z,false);
     }
     private static final Map<Climate.Sampler,Map<Long,Mainstem>> NETWORK=new WeakHashMap<>();
+    private static final Map<Climate.Sampler,Map<Long,Mainstem>> BASINS=new WeakHashMap<>();
+    static final int HALO=1024;
+
+    // One owner per mouth. Adjacent tiles query the same immutable plan within
+    // its survey halo. No recursive lookups, neighbor chunks or generation order.
+    static Mainstem basin(Climate.Sampler sampler,int x,int z) {
+        return lookup(sampler,x,z,true,true,true);
+    }
+    record Window(List<Mainstem> rivers) {
+        Cross cross(int x,int z) {
+            Cross best=null;
+            for(var river:rivers) {
+                Cross c=river.cross(x,z);
+                if(c!=null && (best==null || c.offset-c.radius<best.offset-best.radius)) best=c;
+            }
+            return best;
+        }
+    }
+    static Window window(Climate.Sampler sampler,int x,int z,boolean extended) {
+        if(!extended) return new Window(List.of(network(sampler,x,z)));
+        var local=new ArrayList<Mainstem>(4);
+        x&=~15; z&=~15;
+        for(int a=Math.floorDiv(x-HALO,SIZE);a<=Math.floorDiv(x+15+HALO,SIZE);a++)
+            for(int b=Math.floorDiv(z-HALO,SIZE);b<=Math.floorDiv(z+15+HALO,SIZE);b++) {
+                var r=basin(sampler,a*SIZE,b*SIZE);
+                if(r.indexed(x,z)) local.add(r);
+            }
+        return new Window(List.copyOf(local));
+    }
     static Mainstem at(Climate.Sampler sampler,int x,int z,boolean graded) {
         return lookup(sampler,x,z,graded,false);
     }
@@ -21,14 +50,17 @@ final class Mainstem {
         return lookup(sampler,x,z,true,true);
     }
     private static Mainstem lookup(Climate.Sampler sampler,int x,int z,boolean graded,boolean network) {
-        var cache=network?NETWORK:graded?REACHES:CACHE;
+        return lookup(sampler,x,z,graded,network,false);
+    }
+    private static Mainstem lookup(Climate.Sampler sampler,int x,int z,boolean graded,boolean network,boolean extended) {
+        var cache=extended?BASINS:network?NETWORK:graded?REACHES:CACHE;
         Map<Long,Mainstem> map;
         synchronized(cache) {
             map=cache.computeIfAbsent(sampler,k->new LinkedHashMap<>(16,.75f,true));
         }
         int a=Math.floorDiv(x,SIZE),b=Math.floorDiv(z,SIZE);
         synchronized(map) {
-            var river=map.computeIfAbsent(ChunkPos.asLong(a,b),k->new Mainstem(sampler,a,b,graded,network));
+            var river=map.computeIfAbsent(ChunkPos.asLong(a,b),k->new Mainstem(sampler,a,b,graded,network,extended));
             if(map.size()>32) map.remove(map.keySet().iterator().next());
             return river;
         }
@@ -73,11 +105,11 @@ final class Mainstem {
 
     // Route only to a patch of deep sea, never to a survey edge or isolated coast cell.
     Mainstem(Climate.Sampler sampler,int tx,int tz,boolean graded) {
-        this(sampler,tx,tz,graded,false);
+        this(sampler,tx,tz,graded,false,false);
     }
-    private Mainstem(Climate.Sampler sampler,int tx,int tz,boolean graded,boolean network) {
+    private Mainstem(Climate.Sampler sampler,int tx,int tz,boolean graded,boolean network,boolean extended) {
         this.graded=graded;
-        var c=new Catchment(65,tx*SIZE+SIZE/2,tz*SIZE+SIZE/2);
+        var c=new Catchment(extended?65+2*HALO/64:65,tx*SIZE+SIZE/2,tz*SIZE+SIZE/2);
         int n=c.n;
         for(int r=0;r<n;r++) c.sample(sampler,r);
         c.solve();
@@ -112,6 +144,7 @@ final class Mainstem {
                 j=c.next[j];
                 count++;
             }
+            if(extended && (Math.floorDiv(c.x(j),SIZE)!=tx || Math.floorDiv(c.z(j),SIZE)!=tz)) continue;
             double score=4*count+Math.min(130,c.sourceScore(i))-cost*2;
             if(count>=9 && end[j]!=-2 && score>best) { best=score; start=i; }
         }
