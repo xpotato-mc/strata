@@ -10,6 +10,56 @@ import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 final class CoastTests {
+    static void survey(GameTestHelper h,Continents g,Continents previous) {
+        var noises=h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.NOISE).asLookup();
+        for(long seed:new long[]{42,-731,20261227,20261229}) {
+            var state=RandomState.create(g.generatorSettings().value(),noises,seed);
+            var rng=new java.util.Random(49281);
+            int changed=0,seams=0;
+            for(int n=0;n<1024;n++) {
+                int a=rng.nextInt(-4096,4096)*16,b=rng.nextInt(-4096,4096)*16;
+                var grid=new Landform(state.sampler(),a,b,g.layout);
+                var prior=new Landform(state.sampler(),a,b,previous.layout);
+                for(int i=0;i<256;i++) {
+                    int x=i&15,z=i>>4;
+                    int ground=63+n%6;
+                    var s=grid.column(x,z,ground,62);
+                    var old=prior.column(x,z,ground,62);
+                    if(old.equals(s)) continue;
+                    h.assertTrue(old.kind()==Kind.SHORE && s.kind()==Kind.SHORE
+                            && !old.wet() && !s.wet(),"changed non-shore");
+                    changed++;
+                    if(x==0 || z==0 || x==15 || z==15) {
+                        var p=network(single(state.sampler(),a+x,b+z));
+                        h.assertTrue(s.equals(g.profile(state,a+x,b+z,ground,p)),"graded shore seam");
+                        seams++;
+                    }
+                }
+            }
+            h.assertTrue(changed>0 && seams>0,"shore coverage "+seed);
+            com.mojang.logging.LogUtils.getLogger().info("SHORE_OK seed={} changed={} seams={}",seed,changed,seams);
+        }
+    }
+
+    static void transitions(GameTestHelper h) {
+        int oldMax=0,newMax=0;
+        for(int y=62;y<=68;y++) for(int x=-64;x<64;x++) {
+            var base=new Shape(Kind.BASE,y,y);
+            for(double edge:new double[]{-.20,.28}) {
+                var a=new Point(-.23,edge-1e-7,.5);
+                var b=new Point(-.23,edge+1e-7,.5);
+                oldMax=Math.max(oldMax,Math.abs(Coasts.profile(a,base,62,x,0,true).floor()
+                        -Coasts.profile(b,base,62,x,0,true).floor()));
+                var left=Coasts.profile(a,base,62,x,0,true,true);
+                var right=Coasts.profile(b,base,62,x,0,true,true);
+                newMax=Math.max(newMax,Math.abs(left.floor()-right.floor()));
+                h.assertTrue(!left.wet() && !right.wet(),"submerged beach");
+            }
+        }
+        h.assertTrue(oldMax>=2 && newMax<=1,"shore steps "+oldMax+" -> "+newMax);
+        com.mojang.logging.LogUtils.getLogger().info("STRATA_SHORE_STEPS_OK old={} new={}",oldMax,newMax);
+    }
+
     static void check(GameTestHelper h,Continents gen,Continents inland,RandomState state) {
         var level=h.getLevel();
         var reg=level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);

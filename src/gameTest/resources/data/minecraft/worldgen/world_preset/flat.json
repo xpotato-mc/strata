@@ -26,7 +26,7 @@
       "type": "minecraft:overworld",
       "generator": {
         "type": "strata:continents",
-        "layout": 29,
+        "layout": 30,
         "biome_source": {
           "type": "strata:tropical_shelf",
           "base": {
@@ -56,7 +56,7 @@
       "type": "minecraft:overworld",
       "generator": {
         "type": "strata:continents",
-        "layout": 29,
+        "layout": 30,
         "biome_source": {
           "type": "strata:tropical_shelf",
           "base": {

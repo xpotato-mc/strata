@@ -79,6 +79,8 @@ jobs:
           test "$(grep -c "RELIEF_OK layout=27 seed=" tests.log)" -eq 4
           test "$(grep -c "RELIEF_OK layout=28 seed=" tests.log)" -eq 4
           test "$(grep -c "RELIEF_OK layout=29 seed=" tests.log)" -eq 4
+          test "$(grep -c "RELIEF_OK layout=30 seed=" tests.log)" -eq 4
+          test "$(grep -c "SHORE_OK seed=" tests.log)" -eq 4
           test "$(grep -c "GLACIAL_OK seed=" tests.log)" -eq 4
           test "$(grep -c "CIRQUE_OK seed=" tests.log)" -eq 4
           test "$(grep -c "ALLUVIUM_OK seed=" tests.log)" -eq 4
