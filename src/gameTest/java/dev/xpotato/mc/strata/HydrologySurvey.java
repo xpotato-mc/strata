@@ -16,6 +16,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class HydrologySurvey {
     @GameTest(templateNamespace="strata",template="channel")
     public static void sampleHydrology(GameTestHelper h) throws Exception {
+        if("1".equals(System.getenv("STRATA_STREAM_TEST"))) { StreamSectionTest.torrent(h);return; }
         if ("1".equals(System.getenv("STRATA_HYDROLOGY"))) {
             var level=h.getLevel();
             var reg=level.registryAccess();
@@ -35,6 +36,40 @@ public final class HydrologySurvey {
                         var state=RandomState.create(settings.value(),noises,seed);
                         int sea=base.getSeaLevel()-1;
                         long start=System.nanoTime();
+                        if("1".equals(System.getenv("STRATA_VALLEY_TRACE"))) {
+                            var grid=DrainageAtlas.read(dir.resolve(seed+".grid"));
+                            var input=new DrainagePlan.Sample[129*129];
+                            for(int i=0;i<input.length;i++) input[i]=grid.mesh().at(i).sample();
+                            var plan=new ValleyNetwork(129,sea,input).solve(4);
+                            var terrain=new ContinentalRelief(129,input,plan);
+                            int worst=0,wx=0,wz=0;
+                            for(String row:Files.readAllLines(dir.resolve(seed+".axis12"))) {
+                                var r=row.split(" ");
+                                int x=Integer.parseInt(r[0]),z=Integer.parseInt(r[1]);
+                                int diff=Math.abs(terrain.height(x,z)-Integer.parseInt(r[2]));
+                                if(diff>worst) {worst=diff;wx=x;wz=z;}
+                            }
+                            if(worst==0) return null;
+                            boolean extra="1".equals(System.getenv("STRATA_VALLEY_EXPANDED"));
+                            if(extra && worst<60) return null;
+                            int radius=extra?96:32;
+                            try(var out=Files.newBufferedWriter(dir.resolve(seed+(extra?".expanded13.csv":".trace13.csv")))) {
+                                out.write("seed,x,z,raw,top,relief,ridge,coast,final,mesh,kind,wet,mask\n");
+                                for(int dx=-radius;dx<=radius;dx+=4) for(int dz=-radius;dz<=radius;dz+=4) {
+                                    int x=wx+dx,z=wz+dz;
+                                    if(!terrain.contains(x,z)) continue;
+                                    int bed=base.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,bounds,state)-1;
+                                    int top=base.getBaseHeight(x,z,Heightmap.Types.WORLD_SURFACE_WG,bounds,state)-1;
+                                    var tr=ContinentalSurface.trace(state.sampler(),x,z,bed,sea);
+                                    var col=DrainageStartup.gradeColumn(base,state,bounds,sea,new OutletSurvey.Pos(x,z));
+                                    if(col.floor()!=tr.surface().floor()) throw new AssertionError("height mismatch");
+                                    out.write(seed+","+x+","+z+","+bed+","+top+","+tr.relief()+","+tr.ridge()+","+
+                                            tr.coast()+","+col.floor()+","+terrain.height(x,z)+","+tr.surface().kind()+","+
+                                            DrainageStartup.probe(base,state,bounds,sea,x,z).wet()+","+col.blocks()+"\n");
+                                }
+                            }
+                            return null;
+                        }
                         boolean band="1".equals(System.getenv("STRATA_VALLEY_BANDS"));
                         if(band || "1".equals(System.getenv("STRATA_VALLEY12"))) {
                             var grid=DrainageAtlas.read(dir.resolve(seed+".grid"));

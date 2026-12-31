@@ -24,7 +24,8 @@ public final class DrainageStartup {
         var server=event.getServer();
         var world=server.overworld();
         if(!(world.getChunkSource().getGenerator() instanceof Continents g) || g.layout!=45) return;
-        boolean valley=Boolean.getBoolean("strata.hydrology.valleyPreview");
+        boolean streams=Boolean.getBoolean("strata.hydrology.streamPreview");
+        boolean valley=streams || Boolean.getBoolean("strata.hydrology.valleyPreview");
         boolean wide=Boolean.getBoolean("strata.hydrology.widePreview");
         boolean grade=wide || Boolean.getBoolean("strata.hydrology.gradePreview");
         boolean join=grade || Boolean.getBoolean("strata.hydrology.freeJoin");
@@ -47,7 +48,13 @@ public final class DrainageStartup {
                         if(Thread.currentThread().isInterrupted()) throw new CancellationException();
                         input[i]=probe(base,state,bounds,sea,(i%129-64)*64,(i/129-64)*64);
                     }
-                    var network=new ValleyNetwork(129,sea,input).solve(4);
+                    var network=new ValleyNetwork(129,sea,input).solve(4,streams?512:1024);
+                    if(streams) {
+                        var terrain=new ContinentalRelief(129,input,network);
+                        int count=RiverScale.write(path.resolveSibling("continental-v13-streams.csv"),network,terrain,sea);
+                        LOG.info("Strata stream preview: {} river systems",count);
+                        return;
+                    }
                     ValleyNetwork.write(path.resolveSibling("continental-v12-valleys.csv"),network);
                     var relief=new ContinentalRelief(129,input,network);
                     int trees=ValleyTree.export(path.resolveSibling("continental-v12-water.csv"),network,relief,sea);
