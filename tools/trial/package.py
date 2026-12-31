@@ -19,7 +19,7 @@ def tag(value):
 
 preset=Path(__file__).resolve().parents[2]/'src/main/resources/data/strata/worldgen/world_preset/continents.json'
 world=json.loads(preset.read_text(encoding='utf-8'))
-assert world['dimensions']['minecraft:overworld']['generator']['layout']==37
+assert world['dimensions']['minecraft:overworld']['generator']['layout']==38
 yes,no=(1,bytes([1])),(1,bytes([0]))
 d=dict(DataVersion=integer(3955),version=integer(19133),WasModded=yes,forgeLifecycle=tag('stable'),
        Version=(10,compound(dict(Id=integer(3955),Series=tag('main'),Snapshot=no,Name=tag('1.21.1')))),
@@ -31,8 +31,25 @@ d.update(GameType=integer(3),Difficulty=(1,b'\0'),
          GameRules=(10,compound({k:(8,string(v)) for k,v in dict(doDaylightCycle='false',doWeatherCycle='false',spawnRadius='0',sendCommandFeedback='false').items()})))
 sites=[('coast','村と海岸',-9645,146,-2953,-95,69),('bay','小湾',-24224,161,-3777,-19,60),
        ('river','中州',-26342,137,-2801,180,58),('lake','氷河湖',199033,179,-399056,125,26),('range','丘陵',4185,172,-10864,0,28)]
-sites.append(('mill','風車村',3568,101,657,-90,16))
-sites.extend([('pyramid','砂漠のピラミッド',-2246,119,-2870,0,88),('desert','砂漠の村',-2995,161,-3017,0,88),('mansion','森の洋館',1851,158,1938,0,88),('outpost','前哨基地',1369,135,-743,0,88),('taiga','タイガの村',-12182,149,12860,0,88),('savanna','サバンナの村',1344,150,-933,0,88),('snowy','雪原の村',13848,140,-14615,0,88)])
+sites.append(('mill','風車村',-3153,78,-4562,0,16))
+sites.extend([
+    ('pyramid','砂漠のピラミッド',-4358,119,-2902,0,88),
+    ('desert','砂漠の村',2048,161,-1015,0,88),
+    ('mansion','森の洋館',514,158,5747,0,88),
+    ('outpost','前哨基地',-487,180,553,0,88),
+    ('taiga','タイガの村',-2998,170,3093,0,88),
+    ('savanna','サバンナの村',-1448,170,596,0,88),
+    ('snowy','雪原の村',-3063,140,5454,0,88)])
+vanilla=[
+    ('coast','イグルー',-1178,113,-3483,0,85),
+    ('hut','湿地の小屋',1076,94,-8669,0,85),
+    ('jungle','ジャングルの寺院',182,101,231,0,85),
+    ('trail','旅路の遺跡',769,135,176,0,85),
+    ('ancient','古代都市',143,-30,176,0,55),
+    ('warm','暖かい海の海底遺跡',1379,64,-1442,0,88),
+    ('cold','冷たい海の海底遺跡',2675,64,-2541,0,88),
+    ('wreck','難破船',1452,64,-1457,0,88),
+    ('beached','陸上の難破船',4132,93,-2509,0,88)]
 field=[('coast','川岸',-1711,88,-346,0,77),('village','地域材の村',-1840,125,-468,100,55),
        ('isle','海柱跡',-761,83,-841,0,80),('oldsite','旧神殿地点',-322,20,-949,-18,30),('temple','海底神殿',400,0,674,0,24),
        ('hill','岩山',4450,123,-1900,-160,32),('mushroom','キノコ島',5584,149,-52368,0,78)]
@@ -59,10 +76,13 @@ def write_save(z,folder,title,seed,sites):
     function('menu',['tellraw @s '+data(links),'tellraw @s '+data({'text':'T でチャットを開いて選択  /function strata_trial:menu で再表示','color':'gray'})])
 
 with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as z:
-    write_save(z,'Strata-Reef-a6/','Strata | Reef (alpha 6)',-3798231996145433414,
+    write_save(z,'Strata-Inlet-a7/','Strata | Inlet (alpha 7)',-7401689137358634793,
+               [('coast','報告地点',4889,64,-132,0,38),('above','上空',4889,98,-132,0,88)])
+    write_save(z,'Strata-Vanilla-42-a7/','Strata | Vanilla Tour 42 (alpha 7)',42,vanilla)
+    write_save(z,'Strata-Reef-a7/','Strata | Reef (alpha 7)',-3798231996145433414,
                [('coast','岩礁',-5610,81,-1384,0,48),('chamber','試練の間上空',-3130,74,-327,124,57)])
-    write_save(z,'Strata-Trial-42-a6/','Strata | Terrain Trial 42 (alpha 6)',42,sites)
-    write_save(z,'Strata-Field-37-a6/','Strata | Field 37 (alpha 6)',1331092576155797310,field)
+    write_save(z,'Strata-Trial-42-a7/','Strata | Terrain Trial 42 (alpha 7)',42,sites)
+    write_save(z,'Strata-Field-38-a7/','Strata | Field 38 (alpha 7)',1331092576155797310,field)
 
 # Optionally bundle the same clean save with the standalone release jar.
 if len(sys.argv)==4:

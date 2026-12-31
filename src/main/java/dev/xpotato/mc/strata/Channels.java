@@ -65,6 +65,8 @@ final class Channels {
             }
         }
         int step=Math.max(rise,drop);
+        // Never infer an outlet by reversing an incoming drop at a blind pool.
+        if(grid.layout>=38 && (here.kind()==Landform.Kind.LAKE || step>=3 && out==null)) return null;
         // At a plunge pool the incoming face is known even if no onward path
         // is resolved. Flow 4 disables both propulsion and assisted climbing.
         if(step>=3) return new Route(out!=null?out:in.getOpposite(),4,drop>=3);

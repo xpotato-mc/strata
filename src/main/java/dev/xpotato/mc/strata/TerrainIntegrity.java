@@ -11,6 +11,25 @@ import static dev.xpotato.mc.strata.Landform.*;
 
 /** Layout 32. No neighbouring chunks are loaded or modified. */
 final class TerrainIntegrity {
+    // A sea-level inlet can straddle a dry aquifer. Restore only open, shallow
+    // marine columns before decoration. Do not follow voids into deep caves.
+    static void inlet(ChunkAccess chunk,Landform grid,int sea) {
+        var cp=chunk.getPos();
+        var p=new BlockPos.MutableBlockPos();
+        for(int z=0;z<16;z++) for(int x=0;x<16;x++) {
+            int a=cp.getMinBlockX()+x,b=cp.getMinBlockZ()+z;
+            if(!chunk.getBlockState(p.set(a,sea,b)).isAir()) continue;
+            var point=grid.at(x,z);
+            if(point.coast()>-.085 || point.coast()<-.49) continue;
+            int top=chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,a,b);
+            if(top>=sea || top<sea-32) continue;
+            var expected=grid.column(x,z,sea+10,sea);
+            if(expected.kind()!=Kind.SEA || expected.form()!=Erosion.Form.SHELF) continue;
+            var base=chunk.getBlockState(p.setY(top));
+            if(!rock(base) && !base.is(Blocks.WATER) && !base.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) continue;
+            for(int y=top+1;y<=sea;y++) chunk.setBlockState(p.setY(y),Blocks.WATER.defaultBlockState(),false);
+        }
+    }
     // Carvers and surface rules can change the actual bank after the profile pass.
     // Check the final terrain before placing structures. Ignore deep caves and open water.
     static void anchorShallows(ChunkAccess chunk,int sea) {

@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,37).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,38).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -213,6 +213,8 @@ final class Continents extends NoiseBasedChunkGenerator {
             BiomeManager biomes,StructureManager structures,ChunkAccess chunk,
             net.minecraft.world.level.levelgen.GenerationStep.Carving step) {
         super.applyCarvers(world,seed,state,biomes,structures,chunk,step);
+        if(layout>=38 && step==net.minecraft.world.level.levelgen.GenerationStep.Carving.AIR)
+            TerrainIntegrity.inlet(chunk,queryGrid(state,chunk.getPos().getMinBlockX(),chunk.getPos().getMinBlockZ()),getSeaLevel()-1);
         if(layout>=34 && step==net.minecraft.world.level.levelgen.GenerationStep.Carving.AIR)
             MonumentShelf.build(world,chunk,layout<36);
     }
@@ -331,6 +333,11 @@ final class Continents extends NoiseBasedChunkGenerator {
         if(finish) Channels.finish(chunk,grid,shapes,x0,z0,getSeaLevel()-1);
         if(grid.valley!=null) grid.valley.finish(chunk,shapes,x0,z0,getSeaLevel()-1);
         if(grid.cataract!=null) grid.cataract.green(chunk,shapes,x0,z0);
+        if(layout>=38 && chunk instanceof net.minecraft.world.level.chunk.ProtoChunk coastalChunk) {
+            var mask=coastalChunk.getOrCreateCarvingMask(net.minecraft.world.level.levelgen.GenerationStep.Carving.AIR);
+            for(int i=0;i<256;i++) if(shapes[i].kind()==Landform.Kind.SEA && shapes[i].form()==Erosion.Form.SHELF)
+                for(int y=shapes[i].floor()-2;y<=shapes[i].water();y++) mask.set(i&15,y,i>>4);
+        }
         if(layout>=34 && finish && chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto)
             TerrainIntegrity.seal(proto,shapes,getSeaLevel()-1);
         if(layout>=33) SmallIslands.clean(chunk,this,state);

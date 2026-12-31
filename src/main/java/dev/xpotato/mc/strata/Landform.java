@@ -5,6 +5,34 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 
 /** A five-by-five lattice is shared by all 256 columns. Coordinates are world aligned. */
 final class Landform {
+    private final int[] spill={-1,-1,-1,-1};
+    private Shape stage(Point p,Shape s,int x,int z,int sea) {
+        if(layout<38 || s.kind!=Kind.RIVER && s.kind!=Kind.BANK || p.coast<=.04 || s.water<=sea
+                || Math.abs(p.valley)>.074) return s;
+        int a=originX+x,b=originZ+z;
+        double u=(a&15)/16.0,v=(b&15)/16.0,delta=0;
+        for(int i=0;i<=1;i++) for(int j=0;j<=1;j++) {
+            int nx=(a&~15)+16*i,nz=(b&~15)+16*j;
+            double weight=(i==0?1-u:u)*(j==0?1-v:v);
+            if(weight==0) continue;
+            int k=(nx-originX)/16+2*((nz-originZ)/16);
+            if(nx<originX || nx>originX+16 || nz<originZ || nz>originZ+16)
+                delta+=weight*Spillway.node(climate,nx,nz);
+            else {
+                if(spill[k]<0) spill[k]=Spillway.node(climate,nx,nz);
+                delta+=weight*spill[k];
+            }
+        }
+        if(cataract!=null) delta*=ramp(120,152,Math.max(Math.abs(a-cataract.x()),Math.abs(b-cataract.z())));
+        if(valley!=null) {
+            int along=valley.along(a,b),across=Math.abs(valley.across(a,b));
+            delta*=ramp(0,20,Math.max(across-160,Math.max(48-along,along-416)));
+        }
+        int rise=(int)Math.round(delta*ramp(.04,.12,p.coast)*ramp(.074,.034,Math.abs(p.valley))
+                *ramp(.5,.1,ramp(.30,.61,p.erosion)*ramp(.05,.27,p.coast))*ramp(-.36,-.18,p.erosion));
+        if(rise==0) return s;
+        return new Shape(s.kind,s.kind==Kind.BANK?s.floor+rise:s.floor,s.water+rise,s.form);
+    }
     private final double[] runoff=new double[4];
     private boolean drained;
     private double discharge(int x,int z) {
@@ -119,7 +147,7 @@ final class Landform {
         return route(top.mix(bottom,v),x,z);
     }
     private final boolean eroded,coastal,dunes,inlets,abyss,transitions;
-    private final int layout;
+    final int layout;
     boolean organicSediment() { return layout>=34; }
     Shape column(int x,int z,int ground,int sea) {
         var basePoint=x>=0 && z>=0 && x<=16 && z<=16?raw(x,z):null;
@@ -151,6 +179,7 @@ final class Landform {
         if(layout>=32) {
             result=Cove.merge(climate,p,base,result,sea,originX+x,originZ+z);
             if(layout>=34) result=grade(climate,p,result,ground,sea,originX+x,originZ+z);
+            if(layout>=38) result=stage(p,result,x,z,sea);
             if(layout>=37 && result.kind==Kind.RIVER && result.wet() && p.coast>-.20) {
                 int cut=(int)Math.round(2.5*discharge(x,z)*ramp(0,4,result.water-result.floor)*ramp(-.20,-.06,p.coast));
                 result=new Shape(result.kind,result.floor-cut,result.water,result.form);
@@ -176,7 +205,8 @@ final class Landform {
         var result=eroded && s.channel()?Erosion.pool(p,s,sea,this,climate,x,z,relief):s;
         if(valley!=null) result=valley.profile(originX+x,originZ+z,result,sea,layout,climate);
         if(cataract!=null) result=cataract.apply(originX+x,originZ+z,result);
-        return layout>=34 && result.channel()?grade(climate,p,result,sea,sea,originX+x,originZ+z):result;
+        if(layout>=34 && result.channel()) result=grade(climate,p,result,sea,sea,originX+x,originZ+z);
+        return layout>=38?stage(p,result,x,z,sea):result;
     }
     static Shape grade(Climate.Sampler climate,Point p,Shape s,int ground,int sea,int x,int z) {
         // Mushroom fields occupy the far end of continentalness. Fade the extra

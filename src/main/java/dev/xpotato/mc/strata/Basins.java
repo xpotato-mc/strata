@@ -9,6 +9,10 @@ final class Basins {
         var s=base.value();
         var router=s.noiseRouter().mapAll(new DensityFunction.Visitor() {
             @Override public DensityFunction apply(DensityFunction f) {
+                // Keep the landmass scale. Shorten climate zones independently of relief.
+                if(layout>=38 && f instanceof DensityFunctions.ShiftedNoise n &&
+                        (n.noise().noiseData().is(Noises.TEMPERATURE_LARGE) || n.noise().noiseData().is(Noises.VEGETATION_LARGE)))
+                    return DensityFunctions.shiftedNoise2d(n.shiftX(),n.shiftZ(),n.xzScale()*4,n.noise().noiseData());
                 if(f instanceof DensityFunctions.ShiftedNoise n &&
                         n.noise().noiseData().is(Noises.CONTINENTALNESS_LARGE)) {
                     // A low-frequency backbone with a smaller contribution from local peninsulas.

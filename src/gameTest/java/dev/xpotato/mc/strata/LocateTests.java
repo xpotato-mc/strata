@@ -24,7 +24,7 @@ public final class LocateTests {
         long seed=42;
         var state=RandomState.create(gen.generatorSettings().value(),reg.registryOrThrow(Registries.NOISE).asLookup(),seed);
         var sets=gen.createState(reg.registryOrThrow(Registries.STRUCTURE_SET).asLookup(),state,seed);
-        for(String id:new String[]{"desert_pyramid","village_desert","mansion","pillager_outpost","village_taiga","village_savanna","village_snowy"}) {
+        for(String id:new String[]{"desert_pyramid","village_desert","mansion","pillager_outpost","village_taiga","village_savanna","village_snowy","igloo","swamp_hut","jungle_pyramid","trail_ruins","ancient_city","ocean_ruin_warm","ocean_ruin_cold","shipwreck","shipwreck_beached"}) {
             var key=ResourceLocation.withDefaultNamespace(id);
             var holder=reg.registryOrThrow(Registries.STRUCTURE).getHolder(key).orElseThrow();
             var structure=holder.value();
@@ -38,10 +38,17 @@ public final class LocateTests {
                     if(!spread.isStructureChunk(sets,pos.x,pos.z)) continue;
                     checked++;
                     var source=gen.getBiomeSource();
-                    var biome=source.getNoiseBiome(pos.x*4+2,18,pos.z*4+2,state.sampler());
+                    var biome=source.getNoiseBiome(pos.x*4+2,id.equals("ancient_city")?-12:18,pos.z*4+2,state.sampler());
                     if(!structure.biomes().contains(biome)) continue;
                     var start=structure.generate(reg,gen,source,state,w.getStructureManager(),seed,pos,0,level,structure.biomes()::contains);
                     if(!start.isValid()) continue;
+                    if(MarineSites.kind(key)!=null) {
+                        var chunk=new net.minecraft.world.level.chunk.ProtoChunk(pos,net.minecraft.world.level.chunk.UpgradeData.EMPTY,level,
+                                reg.registryOrThrow(Registries.BIOME),null);
+                        chunk.setStartForStructure(structure,start);
+                        MarineSites.filter(gen,reg,state,chunk);
+                        if(!chunk.getStartForStructure(structure).isValid()) continue;
+                    }
                     System.out.println("STRUCTURE_SITE "+id+" "+pos+" "+start.getBoundingBox().getCenter()+" pieces="+start.getPieces().size()+" candidates="+checked);
                     found=true;
                 }

@@ -23,7 +23,7 @@ public final class TerrainTests {
         var presets=reg.registryOrThrow(Registries.WORLD_PRESET);
         var preset=presets.get(ResourceLocation.parse("strata:continents"));
         var latest=preset.overworld().orElseThrow().generator();
-        h.assertTrue(latest instanceof Continents && ((Continents)latest).layout==37 && ((Continents)latest).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
+        h.assertTrue(latest instanceof Continents && ((Continents)latest).layout==38 && ((Continents)latest).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
         h.assertTrue(!(presets.get(WorldPresets.NORMAL).overworld().orElseThrow().generator() instanceof Continents),"normal isolation");
         var ops=reg.createSerializationContext(JsonOps.INSTANCE);
         JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,latest).getOrThrow();
