@@ -24,7 +24,8 @@ public final class DrainageStartup {
         var server=event.getServer();
         var world=server.overworld();
         if(!(world.getChunkSource().getGenerator() instanceof Continents g) || g.layout!=45) return;
-        boolean grade=Boolean.getBoolean("strata.hydrology.gradePreview");
+        boolean wide=Boolean.getBoolean("strata.hydrology.widePreview");
+        boolean grade=wide || Boolean.getBoolean("strata.hydrology.gradePreview");
         boolean join=grade || Boolean.getBoolean("strata.hydrology.freeJoin");
         var path=server.getWorldPath(LevelResource.ROOT).resolve(join
                 ?"data/strata/continental-v9.bin":"data/strata/continental-v6c.bin");
@@ -48,7 +49,9 @@ public final class DrainageStartup {
                 if(grade) {
                     var base=new NoiseBasedChunkGenerator(source,settings);
                     var state=RandomState.create(settings.value(),noises,seed);
-                    int count=GradePreview.write(path.resolveSibling("continental-v10-grades.csv"),
+                    int count=GradePreview.write(path.resolveSibling(wide?"continental-v11-grades.csv":"continental-v10-grades.csv"),
+                            snapshot,p->gradeColumn(base,state,bounds,sea,p),wide?11:2);
+                    if(wide) GradePreview.pairs(path.resolveSibling("continental-v11-pairs.csv"),
                             snapshot,p->gradeColumn(base,state,bounds,sea,p));
                     LOG.info("Strata local grade profiles: {}",count);
                 }

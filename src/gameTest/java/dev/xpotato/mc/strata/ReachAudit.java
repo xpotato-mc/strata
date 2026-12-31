@@ -9,21 +9,33 @@ public final class ReachAudit {
     // Recreate the whole water mask and check all external faces except the
     // two explicit ports. Do not reuse the solver's volume or fits predicates.
     static void verify(GradeReach channel,GradeReach.Plan plan,Map<Pos,GradePreview.Column> terrain,int start,int end) {
+        verify(channel,plan,terrain,start,end,2,4,4,false,plan.sections().size()-1);
+    }
+    static void verify(GradeReach channel,GradeReach.Plan plan,Map<Pos,GradePreview.Column> terrain,
+                       int start,int end,int radius,int gap,int limit,boolean floating) {
+        verify(channel,plan,terrain,start,end,radius,gap,limit,floating,64);
+    }
+    static void verify(GradeReach channel,GradeReach.Plan plan,Map<Pos,GradePreview.Column> terrain,
+                       int start,int end,int radius,int gap,int limit,boolean floating,int length) {
+        verify(channel,plan,terrain,start,end,radius,gap,limit,floating,length,3);
+    }
+    static void verify(GradeReach channel,GradeReach.Plan plan,Map<Pos,GradePreview.Column> terrain,
+                       int start,int end,int radius,int gap,int limit,boolean floating,int length,int lanes) {
+        require(length==64 || length==128);
         var wet=new HashMap<Pos,Integer>();
         var ports=new HashSet<Pos>();
         int y=start,previous=0,actual=0;
-        int n=plan.sections().size();
-        require(n==65 || n==129);
-        for(int i=0;i<n;i++) {
+        require(plan.sections().size()==length+1);
+        for(int i=0;i<=length;i++) {
             var s=plan.sections().get(i);
-            require(s.right()-s.left()>=2 && s.left()>=-2 && s.right()<=2);
-            if(i==0 || i==n-1) require(s.left()==-1 && s.right()==1);
+            require(s.right()-s.left()>=lanes-1 && s.right()-s.left()<=4 && s.left()>=-radius && s.right()<=radius);
+            if(i==0 || i==length) require(floating?s.right()-s.left()==2:s.left()==-1 && s.right()==1);
             if(i>0) {
                 var a=plan.sections().get(i-1);
-                require(Math.min(a.right(),s.right())-Math.max(a.left(),s.left())>=2);
+                require(Math.min(a.right(),s.right())-Math.max(a.left(),s.left())>=lanes-1);
             }
             if(s.stage()!=y) {
-                require(i-previous>=4 && n-i>=4 && s.stage()==y-1);
+                require(i-previous>=gap && length+1-i>=gap && s.stage()==y-1);
                 previous=i;
             }
             if(i==0) require(s.stage()==start);
@@ -31,10 +43,10 @@ public final class ReachAudit {
             for(int k=s.left();k<=s.right();k++) {
                 Pos p=channel.at(i,k);
                 require(wet.put(p,y)==null);
-                if(i==0 || i==n-1) ports.add(channel.at(i==0?-1:n,k));
+                if(i==0 || i==length) ports.add(channel.at(i==0?-1:length+1,k));
                 var m=terrain.get(p);
-                require(m.at(y-2)=='S' && m.floor()<=y+2);
-                for(int h=y-1;h<=y+3;h++) {
+                require(m.at(y-2)=='S' && m.floor()<=y+limit-2 && m.floor()>=y-2);
+                for(int h=y-1;h<=Math.max(y+3,m.floor());h++) {
                     require(m.at(h)=='S' || m.at(h)=='A');
                     if(m.at(h)=='S') actual++;
                 }

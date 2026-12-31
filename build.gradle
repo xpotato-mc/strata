@@ -177,3 +177,29 @@ if (!spawnSurvey) {
         }
     }
 }
+
+if (!spawnSurvey) {
+    tasks.register('wideAudit', JavaExec) {
+        dependsOn 'checkDrainage'
+        classpath = sourceSets.gameTest.output.classesDirs + sourceSets.main.output.classesDirs
+        mainClass = 'dev.xpotato.mc.strata.WideAudit'
+        doFirst {
+            def grids = fileTree('build/hydro-survey/hydrology').matching { include '*.cache9' }.files
+            if (grids.empty) throw new GradleException('Collect grade survey first')
+            args grids.sort().collect { it.absolutePath }
+        }
+    }
+}
+
+if (!spawnSurvey) {
+    tasks.register('bankLiftAudit', JavaExec) {
+        dependsOn 'checkDrainage'
+        classpath = sourceSets.gameTest.output.classesDirs + sourceSets.main.output.classesDirs
+        mainClass = 'dev.xpotato.mc.strata.BankLiftAudit'
+        doFirst {
+            def grids = fileTree('build/hydro-survey/hydrology').matching { include '*.cache9' }.files
+            if (grids.empty) throw new GradleException('Collect grade survey first')
+            args grids.sort().collect { it.absolutePath }
+        }
+    }
+}

@@ -35,16 +35,18 @@ public final class HydrologySurvey {
                         var state=RandomState.create(settings.value(),noises,seed);
                         int sea=base.getSeaLevel()-1;
                         long start=System.nanoTime();
-                        if("1".equals(System.getenv("STRATA_RAPIDS"))) {
+                        boolean wide="1".equals(System.getenv("STRATA_WIDE"));
+                        if(wide || "1".equals(System.getenv("STRATA_RAPIDS"))) {
+                            int radius=wide?12:3;
                             var plan=DrainageSnapshot.load(dir.resolve(seed+".cache9"),seed,45,sea).orElseThrow();
                             for(int i:GradePreview.eligible(plan)) {
                                 var v=plan.nodes().get(i);
                                 var b=plan.nodes().get(v.next());
                                 int dx=b.x()-v.x(),dz=b.z()-v.z();
                                 var area=new java.util.LinkedHashSet<OutletSurvey.Pos>();
-                                for(int k=-2;k<=66;k++) for(int offset=-3;offset<=3;offset++)
+                                for(int k=-2;k<=66;k++) for(int offset=-radius;offset<=radius;offset++)
                                     area.add(new OutletSurvey.Pos(v.x()+(dx*k+dz*offset)/64,v.z()+(dz*k-dx*offset)/64));
-                                recordColumns(dir.resolve(seed+"_"+i+".reach10"),area,base,state,bounds,sea);
+                                recordColumns(dir.resolve(seed+"_"+i+(wide?".reach11":".reach10")),area,base,state,bounds,sea);
                             }
                             return null;
                         }
