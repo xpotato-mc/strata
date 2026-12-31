@@ -67,9 +67,8 @@ final class Continents extends NoiseBasedChunkGenerator {
         var valley=layout>=22 && fjord!=null?Fjord.valley(state.sampler(),x,z):null;
         if(valley!=null) result=valley.profile(x,z,result,sea,layout,state.sampler());
         var site=layout>=17?Cataract.at(state.sampler(),x,z):null;
-        if(layout>=30 && fjord==null && site==null && valley==null)
-            return Coasts.finish(p,s,baseShape,result,sea,x,z);
-        return site==null?result:site.apply(x,z,result);
+        if(site!=null) result=site.apply(x,z,result);
+        return layout>=30?Coasts.finish(p,s,baseShape,result,sea,x,z):result;
     }
     // Repeated pack/placement checks share only immutable terrain, never block or biome state.
     private record Sample(RandomState state,int x,int z,int floor,Landform.Shape shape) {}

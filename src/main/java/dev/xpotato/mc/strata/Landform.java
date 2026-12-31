@@ -82,9 +82,8 @@ final class Landform {
         if(abyss) result=Abyss.shape(p,result,sea,originX+x,originZ+z);
         if(fjord!=null) result=fjord.apply(originX+x,originZ+z,p,result,sea);
         if(valley!=null) result=valley.profile(originX+x,originZ+z,result,sea,layout,climate);
-        if(layout>=30 && fjord==null && cataract==null && valley==null)
-            return Coasts.finish(p,s,base,result,sea,originX+x,originZ+z);
-        return cataract==null?result:cataract.apply(originX+x,originZ+z,result);
+        if(cataract!=null) result=cataract.apply(originX+x,originZ+z,result);
+        return layout>=30?Coasts.finish(p,s,base,result,sea,originX+x,originZ+z):result;
     }
     Shape localNeighbour(int x,int z,int sea) {
         var p=border(x,z);
