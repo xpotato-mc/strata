@@ -35,6 +35,10 @@ public final class HydrologySurvey {
                         var state=RandomState.create(settings.value(),noises,seed);
                         int sea=base.getSeaLevel()-1;
                         long start=System.nanoTime();
+                        if("1".equals(System.getenv("STRATA_BANKS"))) {
+                            collectBanks(dir,seed,base,state,bounds,sea);
+                            return null;
+                        }
                         if("1".equals(System.getenv("STRATA_GAPS"))) {
                             BasinChecks.gaps(dir.resolve(seed+".grid"),
                                     (x,z)->DrainageStartup.probe(base,state,bounds,sea,x,z));
@@ -113,5 +117,42 @@ public final class HydrologySurvey {
             }
         }
         h.succeed();
+    }
+
+    // Read the continental solid geometry before the old channel pass. Ignore
+    // fluids as occupancy. Post-noise carvers and structures are not in this pass.
+    static void collectBanks(Path dir,long seed,NoiseBasedChunkGenerator base,RandomState state,
+                             net.minecraft.world.level.LevelHeightAccessor bounds,int sea) throws Exception {
+        var sites=new java.util.LinkedHashSet<String>();
+        for(var row:Files.readAllLines(Path.of("../../docs/hydrology-v8/sources.csv"))) {
+            var a=row.split(",");
+            if(a[0].equals(Long.toString(seed)) && a[3].equals("false")) sites.add(a[5]+","+a[6]+","+a[7]);
+        }
+        for(String site:sites) {
+            var a=site.split(",");
+            int cx=Integer.parseInt(a[0]),cz=Integer.parseInt(a[1]),stage=Integer.parseInt(a[2]);
+            int radius=48,low=sea-16;
+            var path=dir.resolve(seed+"_"+cx+"_"+cz+".bank8");
+            var tmp=path.resolveSibling(path.getFileName()+".tmp");
+            try(var out=new java.io.DataOutputStream(new java.io.BufferedOutputStream(Files.newOutputStream(tmp)))) {
+                for(int v:new int[]{cx,cz,stage,radius,low}) out.writeInt(v);
+                for(int z=cz-radius;z<=cz+radius;z++) for(int x=cx-radius;x<=cx+radius;x++) {
+                    var col=base.getBaseColumn(x,z,bounds,state);
+                    int top=bounds.getMaxBuildHeight()-1;
+                    while(top>=bounds.getMinBuildHeight() && col.getBlock(top).isAir()) top--;
+                    int bed=top;
+                    while(bed>=bounds.getMinBuildHeight() && !col.getBlock(bed).blocksMotion()) bed--;
+                    var shape=ContinentalSurface.at(state.sampler(),x,z,bed,sea);
+                    if(shape.channel()) throw new AssertionError("legacy river");
+                    if(shape.kind()!=Landform.Kind.BASE) Continents.shapeColumn(shape,bed,top,bounds,col::setBlock);
+                    long solid=0;
+                    for(int h=0;h<64;h++) if(col.getBlock(low+h).blocksMotion()) solid|=1L<<h;
+                    out.writeInt(shape.floor());
+                    out.writeLong(solid);
+                }
+            }
+            Files.move(tmp,path,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            System.out.println("BANK8 "+path);
+        }
     }
 }
