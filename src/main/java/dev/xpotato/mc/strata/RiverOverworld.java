@@ -94,15 +94,35 @@ final class RiverOverworld extends NoiseBasedChunkGenerator {
         return false;
     }
 
-    static net.minecraft.world.level.levelgen.structure.StructureStart relocate(
+    net.minecraft.world.level.levelgen.structure.StructureStart relocate(
             net.minecraft.world.level.levelgen.structure.StructureStart original,
             java.util.function.Function<net.minecraft.world.level.ChunkPos,
                     net.minecraft.world.level.levelgen.structure.StructureStart> generate,RandomState state) {
         if(!original.isValid() || !blocksRoute(original,state)) return original;
         var origin=original.getChunkPos();
-        for(int radius:new int[]{2,3,4}) for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1},{1,1},{1,-1},{-1,1},{-1,-1}}) {
-            var candidate=generate.apply(new net.minecraft.world.level.ChunkPos(
-                    origin.x+radius*d[0],origin.z+radius*d[1]));
+        // Rank sites with cheap climate and corridor queries. Jigsaw expansion
+        // can require hundreds of noise-column queries, so budget three retries.
+        record Site(net.minecraft.world.level.ChunkPos pos,int penalty) {}
+        var sites=new java.util.ArrayList<Site>();
+        for(int dx=-4;dx<=4;dx++) for(int dz=-4;dz<=4;dz++) {
+            int radius=Math.max(Math.abs(dx),Math.abs(dz));
+            if(radius<2) continue;
+            var pos=new net.minecraft.world.level.ChunkPos(origin.x+dx,origin.z+dz);
+            int x=pos.getMinBlockX(),z=pos.getMinBlockZ();
+            if(!original.getStructure().biomes().contains(getBiomeSource().getNoiseBiome(x>>2,16,z>>2,state.sampler()))) continue;
+            int penalty=radius*6;
+            for(int u=-64;u<=64;u+=16) for(int v=-64;v<=64;v+=16) {
+                var c=Mainstem.window(state.sampler(),x+u,z+v,true).cross(x+u,z+v);
+                if(c==null) continue;
+                int distance=Math.max(Math.abs(u),Math.abs(v));
+                double margin=c.offset()-c.radius();
+                if(margin<12) penalty+=(80-distance)*(margin<=2?3:1);
+            }
+            sites.add(new Site(pos,penalty));
+        }
+        sites.sort(java.util.Comparator.comparingInt(Site::penalty));
+        for(int i=0;i<Math.min(3,sites.size());i++) {
+            var candidate=generate.apply(sites.get(i).pos());
             if(!candidate.isValid()) continue;
             // Keep every piece inside the vanilla eight-chunk reference search.
             var q=candidate.getBoundingBox();

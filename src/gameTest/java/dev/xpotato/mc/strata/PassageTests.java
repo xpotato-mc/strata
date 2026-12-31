@@ -122,6 +122,22 @@ public final class PassageTests {
         }
         h.assertTrue(seams>0,"no boundary crossing");
         System.out.println("BASIN_CROSSINGS "+seams);
+        // Force a vanilla plains village onto a known tributary. Keep the start
+        // indexed at the original chunk even when the new pieces are off-centre.
+        var generator=(RiverOverworld)normal;
+        var fixed=RandomState.create(generator.generatorSettings().value(),noise,0L);
+        var village=reg.registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.parse("minecraft:village_plains"));
+        var templates=h.getLevel().getServer().getStructureManager();
+        var bounds=net.minecraft.world.level.LevelHeightAccessor.create(-64,384);
+        java.util.function.Function<net.minecraft.world.level.ChunkPos,net.minecraft.world.level.levelgen.structure.StructureStart> place=
+                pos->village.generate(reg,generator,generator.getBiomeSource(),fixed,templates,0L,pos,0,bounds,village.biomes()::contains);
+        var origin=new net.minecraft.world.level.ChunkPos(-186,-143);
+        var conflict=place.apply(origin);
+        h.assertTrue(conflict.isValid() && RiverOverworld.blocksRoute(conflict,fixed),"missing village fixture");
+        var safe=generator.relocate(conflict,place,fixed);
+        h.assertTrue(safe.isValid() && safe.getChunkPos().equals(origin) && !RiverOverworld.blocksRoute(safe,fixed),
+                "village still obstructs tributary");
+        System.out.println("RIVER_VILLAGE_OK pieces="+safe.getPieces().size());
         h.assertTrue(arms>0,"no tributaries");
         System.out.println("NORMAL_RIVER_OK segments="+arms);
         h.assertTrue(rivers==5,"too few routes");
