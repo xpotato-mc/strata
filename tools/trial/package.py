@@ -73,11 +73,11 @@ def write_save(z,folder,title,seed,sites):
                        'title @s actionbar '+data({'text':label,'color':'gold'}),'function strata_trial:menu'])
     links.append({'text':' [流域推計]','color':'green','clickEvent':{'action':'run_command','value':'/strata watershed'}})
     links.append({'text':' [原点流域]','color':'green','clickEvent':{'action':'run_command','value':'/execute positioned 0 100 0 run strata watershed'}})
-    if folder=='Strata-River-a13/':
+    if folder=='Strata-Basin-42-a13/':
         links.insert(1,{'text':' [源流から乗船]','color':'yellow','clickEvent':{'action':'run_command','value':'/function strata_trial:boat'}})
         function('boat',['ride @s dismount','gamemode creative @s',
-                         'execute in minecraft:overworld run tp @s 2752.5 75 -1407.5 -135 10',
-                         'execute at @s unless entity @e[type=minecraft:boat,tag=strata_launch,distance=..2] run summon minecraft:boat ~ ~ ~ {Type:"oak",Rotation:[-135f,0f],Tags:["strata_launch"]}',
+                         'execute in minecraft:overworld run tp @s 5376.5 69 1408.5 -140 10',
+                         'execute at @s unless entity @e[type=minecraft:boat,tag=strata_launch,distance=..2] run summon minecraft:boat ~ ~ ~ {Type:"oak",Rotation:[-140f,0f],Tags:["strata_launch"]}',
                          'execute at @s run ride @s mount @e[type=minecraft:boat,tag=strata_launch,distance=..2,sort=nearest,limit=1]'])
     function('menu',['tellraw @s '+data(links),'tellraw @s '+data({'text':'T でチャットを開いて選択  /function strata_trial:menu で再表示','color':'gray'})])
 
@@ -90,11 +90,9 @@ with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as z:
     write_save(z,'Strata-Trial-42-a13/','Strata | Terrain Trial 42 (alpha 13)',42,sites)
     write_save(z,'Strata-Field-41-a13/','Strata | Field 41 (alpha 13)',1331092576155797310,field)
 
-    generator=world['dimensions']['minecraft:overworld']['generator']
-    generator['layout']=40
-    write_save(z,'Strata-River-a13/','Strata | Headwaters (legacy 40)',-7401689137358634793,
-               [('coast','湧水池',2752,79,-1408,-135,20),('sea','沖合',3072,80,-2240,0,75)])
-    generator['layout']=41
+    write_save(z,'Strata-Basin-42-a13/','Strata | Basin 42 (alpha 13)',42,
+               [('coast','源流',5376,100,1408,-140,62),('sea','河口',7296,105,1792,0,78),
+                ('farm','低地の農村',-3160,102,-4536,180,82),('mill','丘の農村',-2216,124,-4584,-90,82)])
 
 # Optionally bundle the same clean save with the standalone release jar.
 if len(sys.argv)==4:

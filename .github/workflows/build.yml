@@ -41,6 +41,7 @@ jobs:
           grep -F BURROW_OK tests.log
           grep -F BARK_OK tests.log
           grep -F MILL_OK tests.log
+          grep -F FIELD_ACCESS_OK tests.log
           grep -F FARM_FRAME_OK tests.log
           grep -F REEF_RESULT tests.log
           grep -F VILLAGE_TIMBER_OK tests.log

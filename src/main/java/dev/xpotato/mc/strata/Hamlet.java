@@ -52,7 +52,7 @@ final class Hamlet extends Structure {
             boolean city=g.layout>=14 && plan==Quay.Plan.MINING && Geology.zone(point)!=null
                     && OreBelt.rich(c.seed(),c.chunkPos().x,c.chunkPos().z) && wingsFit(c,g,center,d,y);
             var origin=center.atY(y);
-            var site=new Quay(origin,d,city?Quay.Plan.MINING_CITY:plan,g.layout>=11);
+            var site=new Quay(origin,d,city?Quay.Plan.MINING_CITY:plan,g.layout>=11,g.layout>=41);
             if(g.layout>=41 && site.obstructs(c.randomState().sampler())) continue;
             return Optional.of(new GenerationStub(origin,b->b.addPiece(site)));
         }

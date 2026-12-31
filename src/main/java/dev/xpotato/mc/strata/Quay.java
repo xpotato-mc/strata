@@ -21,25 +21,28 @@ final class Quay extends StructurePiece {
         int front() { return this==CAPITAL?24:this==CITY?20:14; }
     }
     final Plan plan;
-    final boolean improved;
+    final boolean improved,dividedFields;
     final BlockPos origin;
     final Direction out;
     Quay(BlockPos p,Direction d) { this(p,d,Plan.FISHING); }
     Quay(BlockPos p,Direction d,Plan plan) { this(p,d,plan,false); }
-    Quay(BlockPos p,Direction d,Plan plan,boolean improved) {
+    Quay(BlockPos p,Direction d,Plan plan,boolean improved) { this(p,d,plan,improved,false); }
+    Quay(BlockPos p,Direction d,Plan plan,boolean improved,boolean fields) {
         super(Harbour.PIECE.get(),0,BoundingBox.fromCorners(
                 p.relative(d,plan==Plan.CAPITAL?-55:-22).relative(d.getClockWise(),-plan.width()).below(18),
                 p.relative(d,plan.front()).relative(d.getClockWise(),plan.width()).above(plan.width()>12 || plan==Plan.FARM?15:9)));
-        origin=p; out=d; this.plan=plan; this.improved=improved;
+        origin=p; out=d; this.plan=plan; this.improved=improved; dividedFields=fields && plan==Plan.FARM;
     }
     Quay(StructurePieceSerializationContext ctx,CompoundTag n) {
         super(Harbour.PIECE.get(),n);
+        dividedFields=n.getBoolean("DividedFields");
         improved=n.getBoolean("Improved");
         plan=n.contains("Plan")?Plan.valueOf(n.getString("Plan")):Plan.LEGACY;
         origin=BlockPos.of(n.getLong("QuayOrigin"));
         out=Direction.from2DDataValue(n.getInt("Seaward"));
     }
     @Override protected void addAdditionalSaveData(StructurePieceSerializationContext ctx,CompoundTag n) {
+        n.putBoolean("DividedFields",dividedFields);
         n.putBoolean("Improved",improved);
         n.putString("Plan",plan.name());
         n.putLong("QuayOrigin",origin.asLong());
@@ -223,12 +226,17 @@ final class Quay extends StructurePiece {
             for(int u=-10;u<=10;u++) for(int v=1;v<=12;v++) {
                 footing(u,v,COBBLESTONE);
                 deck(u,v,Math.abs(u)<=1?(improved && !farm?POLISHED_ANDESITE:DIRT_PATH):GRASS_BLOCK);
-                if(u<-2 && u>-10 && v>1 && v<12) {
+                if(dividedFields && v==6 && u>=-9 && u<=-2) {
+                    // A flush crossing links both banks to the street and keeps the canal wet.
+                    put(u,0,v,u==-6?OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE,SlabType.TOP)
+                            .setValue(SlabBlock.WATERLOGGED,true):DIRT_PATH.defaultBlockState());
+                } else if(u<-2 && u>-10 && v>1 && v<12) {
                     if(farm) {
                         if(u==-6) put(u,0,v,WATER);
                         else {
                             put(u,0,v,FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE,7));
-                            put(u,1,v,WHEAT.defaultBlockState().setValue(CropBlock.AGE,3));
+                            Block crop=dividedFields && v<6?(u<-6?CARROTS:POTATOES):WHEAT;
+                            put(u,1,v,crop.defaultBlockState().setValue(CropBlock.AGE,3));
                         }
                     } else if(v%3==0) {
                         put(u,1,v,SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS,out.getClockWise().getAxis()));

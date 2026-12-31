@@ -39,7 +39,7 @@ public final class QuayTests {
             }
         }
         try {
-            for(var dir:Direction.Plane.HORIZONTAL) verify(h,new Quay(center,dir,Quay.Plan.FARM,true));
+            for(var dir:Direction.Plane.HORIZONTAL) verify(h,new Quay(center,dir,Quay.Plan.FARM,true,true));
             for(var plan:java.util.List.of(Quay.Plan.FARM,Quay.Plan.HIGHLAND,Quay.Plan.MINING))
                 verify(h,new Quay(center,Direction.WEST,plan,false));
             for(var plan:Quay.Plan.values()) verify(h,new Quay(plan==Quay.Plan.CAPITAL?center.west(20):center,Direction.WEST,plan,true));
@@ -93,6 +93,17 @@ public final class QuayTests {
                 h.assertTrue(w.getBlockState(q.at(8,3,-3)).is(Fittings.WOODEN_GEAR.block.get()),"wall gear");
             }
             if(q.plan==Quay.Plan.FARM) {
+                if(q.dividedFields) {
+                    for(int u=-9;u<=-2;u++) h.assertTrue(w.isEmptyBlock(q.at(u,1,6))
+                            && w.getBlockState(q.at(u,0,6)).is(u==-6?Blocks.OAK_SLAB:Blocks.DIRT_PATH),"field access");
+                    for(int v=2;v<=11;v++) {
+                        h.assertTrue(!w.getFluidState(q.at(-6,0,v)).isEmpty(),"irrigation");
+                        if(v!=6) for(int u=-9;u<=-3;u++) if(u!=-6)
+                            h.assertTrue(w.getBlockState(q.at(u,1,v)).is(v>6?Blocks.WHEAT:
+                                    u<-6?Blocks.CARROTS:Blocks.POTATOES),"field crop");
+                    }
+                    System.out.println("FIELD_ACCESS_OK "+q.out);
+                } else h.assertTrue(w.getBlockState(q.at(-9,1,6)).is(Blocks.WHEAT),"legacy farm");
                 h.assertTrue(w.getBlockEntity(q.at(7,8,9)) instanceof MillHub,"mill axle");
                 for(int u=2;u<=12;u++) for(int y=3;y<=13;y++)
                     if((u-7)*(u-7)+(y-8)*(y-8)<=30) h.assertTrue(w.isEmptyBlock(q.at(u,y,10)),"sail sweep");
