@@ -17,6 +17,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(TreeFeature.class)
 abstract class TreeFeatureMixin {
+    @Inject(method="doPlace",at=@At("HEAD"),cancellable=true)
+    private void strata$keepRootsOut(WorldGenLevel world,RandomSource random,BlockPos origin,
+            BiConsumer<BlockPos,BlockState> roots,BiConsumer<BlockPos,BlockState> logs,
+            FoliagePlacer.FoliageSetter leaves,TreeConfiguration config,CallbackInfoReturnable<Boolean> result) {
+        if(world instanceof WorldGenRegion region && dev.xpotato.mc.strata.RiverOverworld.inLane(region,origin))
+            result.setReturnValue(false);
+    }
+
     // Before vanilla computes the leaf distances, while the per-tree setters are still available.
     @Inject(method="doPlace",at=@At("RETURN"))
     private void strata$branches(WorldGenLevel world,RandomSource random,BlockPos origin,

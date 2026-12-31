@@ -24,7 +24,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 
 /** Vanilla noise and biomes outside the connected river corridors. */
-final class RiverOverworld extends NoiseBasedChunkGenerator {
+public final class RiverOverworld extends NoiseBasedChunkGenerator {
     static final MapCodec<RiverOverworld> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(RiverOverworld::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(RiverOverworld::generatorSettings),
@@ -36,6 +36,16 @@ final class RiverOverworld extends NoiseBasedChunkGenerator {
         this.extended=extended;
     }
     @Override protected MapCodec<? extends ChunkGenerator> codec() { return FORMAT; }
+
+    public static boolean inLane(net.minecraft.server.level.WorldGenRegion region,BlockPos pos) {
+        if(pos.getY()<57 || pos.getY()>116) return false;
+        var source=region.getLevel().getChunkSource();
+        if(!(source.getGenerator() instanceof RiverOverworld river) || !river.extended) return false;
+        int x=pos.getX(),z=pos.getZ();
+        var c=Mainstem.window(source.randomState().sampler(),x,z,true).cross(x,z);
+        return c!=null && c.offset()<=Math.min(4,c.radius()-1)
+                && pos.getY()>=c.stage()-c.depth()-1 && pos.getY()<=c.stage()+3;
+    }
 
     static Landform.Shape profile(Mainstem river,int x,int z,int floor) {
         return profile(river.cross(x,z),floor);
