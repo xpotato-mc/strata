@@ -151,7 +151,7 @@ final class Landform {
     boolean organicSediment() { return layout>=34; }
     Mainstem.Cross crossing(int x,int z) {
         int a=originX+x,b=originZ+z;
-        return layout>=39?Mainstem.at(climate,a,b).cross(a,b):null;
+        return layout>=39?Mainstem.at(climate,a,b,layout>=40).cross(a,b):null;
     }
     Shape column(int x,int z,int ground,int sea) {
         var basePoint=x>=0 && z>=0 && x<=16 && z<=16?raw(x,z):null;

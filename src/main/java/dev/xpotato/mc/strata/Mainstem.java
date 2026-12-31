@@ -9,14 +9,19 @@ import net.minecraft.world.level.biome.Climate;
 final class Mainstem {
     static final int SIZE=4096;
     private static final Map<Climate.Sampler,Map<Long,Mainstem>> CACHE=new WeakHashMap<>();
+    private static final Map<Climate.Sampler,Map<Long,Mainstem>> REACHES=new WeakHashMap<>();
     static Mainstem at(Climate.Sampler sampler,int x,int z) {
+        return at(sampler,x,z,false);
+    }
+    static Mainstem at(Climate.Sampler sampler,int x,int z,boolean graded) {
+        var cache=graded?REACHES:CACHE;
         Map<Long,Mainstem> map;
-        synchronized(CACHE) {
-            map=CACHE.computeIfAbsent(sampler,k->new LinkedHashMap<>(16,.75f,true));
+        synchronized(cache) {
+            map=cache.computeIfAbsent(sampler,k->new LinkedHashMap<>(16,.75f,true));
         }
         int a=Math.floorDiv(x,SIZE),b=Math.floorDiv(z,SIZE);
         synchronized(map) {
-            var river=map.computeIfAbsent(ChunkPos.asLong(a,b),k->new Mainstem(sampler,a,b));
+            var river=map.computeIfAbsent(ChunkPos.asLong(a,b),k->new Mainstem(sampler,a,b,graded));
             if(map.size()>32) map.remove(map.keySet().iterator().next());
             return river;
         }
@@ -31,8 +36,37 @@ final class Mainstem {
     private final Map<Long,List<Segment>> index=new HashMap<>();
     final double length;
 
+    final boolean graded;
+
+    // Move survey knots once, before subdivision. The existing height lattice
+    // supplies the cross-valley slope without any extra density evaluations.
+    private static ArrayList<Point> fair(ArrayList<Point> path,Catchment c) {
+        var result=new ArrayList<>(path);
+        for(int i=1;i<path.size()-1;i++) {
+            var a=path.get(i-1);
+            var b=path.get(i);
+            var e=path.get(i+1);
+            double len=a.distance(e);
+            if(len<1) continue;
+            double nx=(a.z-e.z)/len,nz=(e.x-a.x)/len;
+            int k=((int)b.x-c.x0)/64+((int)b.z-c.z0)/64*c.n;
+            int side=(int)Math.round(nx)+c.n*(int)Math.round(nz);
+            double slope=c.ground[k-side]-c.ground[k+side];
+            double phase=Math.sin(b.x*.033+b.z*.017+c.ground[k]*.08)
+                    +.6*Math.sin(b.z*.042-b.x*.021);
+            double flat=1/(1+Math.abs(slope)*.05);
+            double turn=a.mix(e,.5).distance(b);
+            double delta=(Math.clamp(slope*.36,-6,6)+6*phase*flat)*Math.max(0,1-turn/30);
+            // Preserve endpoints and stay well inside the surveyed tile.
+            var p=b.mix(a.mix(e,.5),Math.min(.46,turn/100));
+            result.set(i,new Point(p.x+nx*delta,p.z+nz*delta));
+        }
+        return result;
+    }
+
     // Route only to a patch of deep sea, never to a survey edge or isolated coast cell.
-    Mainstem(Climate.Sampler sampler,int tx,int tz) {
+    Mainstem(Climate.Sampler sampler,int tx,int tz,boolean graded) {
+        this.graded=graded;
         var c=new Catchment(65,tx*SIZE+SIZE/2,tz*SIZE+SIZE/2);
         int n=c.n;
         for(int r=0;r<n;r++) c.sample(sampler,r);
@@ -74,6 +108,7 @@ final class Mainstem {
         if(start<0) { length=0; return; }
         var path=new ArrayList<Point>();
         for(int i=start;i>=0;i=c.sea[i]?end[i]:c.next[i]) path.add(new Point(c.x(i),c.z(i)));
+        if(graded) path=fair(path,c);
         for(int pass=0;pass<3;pass++) {
             var smooth=new ArrayList<Point>();
             smooth.add(path.getFirst());
@@ -112,18 +147,23 @@ final class Mainstem {
         }
     }
 
-    record Cross(double offset,double radius,int stage,int depth,Direction heading) {
+    record Cross(double offset,double radius,int stage,int depth,Direction heading,double shelf) {
+        Cross(double offset,double radius,int stage,int depth,Direction heading) {
+            this(offset,radius,stage,depth,heading,1);
+        }
         Landform.Shape cut(Landform.Shape s) {
             double bank=offset-radius;
             if(bank>=32) return s;
             if(stage==62 && s.wet() && s.water()==62 && s.floor()<=stage-depth) return s;
             if(bank<0) {
-                int bed=stage-Math.min(depth,1+(int)(-bank));
+                int bed=stage-Math.min(depth,1+(int)(-bank/shelf));
                 if(s.wet() && s.water()==stage) bed=Math.min(bed,s.floor());
                 return new Landform.Shape(Landform.Kind.RIVER,bed,stage);
             }
             if(s.wet() && s.water()==stage) return s;
+            // Low banks open out downstream. Preserve the full transition extent.
             double t=bank/32;
+            t-=Math.max(0,shelf-1)*.38*t*(1-t);
             int y=(int)Math.round(stage+(s.floor()-stage)*t*t*(3-2*t));
             // Keep a dry divide against higher lakes. Two adjacent sources can
             // otherwise regenerate a sheet of water above the sailing surface.
@@ -155,6 +195,13 @@ final class Mainstem {
         }
         if(dir==null) return null;
         double f=along/length;
+        if(graded) {
+            // A quiet spring pool, a narrow exit, then a broadening lowland
+            // section. Shoals grow towards the margins, never across the lane.
+            double radius=4.3+6.6*f+.48*Math.sin(along/85)*Math.sin(along/171)+5*Math.exp(-along*along/150);
+            return new Cross(Math.sqrt(best),radius,(int)Math.round(height),
+                    f<.29?2:f<.65?3:4,dir,1+1.25*f);
+        }
         double width=4+6*f+1.4*Math.sin(along/37)*Math.sin(along/83)+5*Math.exp(-along*along/150);
         return new Cross(Math.sqrt(best),width,(int)Math.round(height),2+(int)(2.5*f),dir);
     }

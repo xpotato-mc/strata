@@ -10,6 +10,39 @@ import java.util.*;
 @GameTestHolder("strata")
 @PrefixGameTestTemplate(false)
 public final class PassageTests {
+    private static Mainstem.Point at(Mainstem river,double distance) {
+        for(var s:river.line) if(s.from()+s.length()>=distance)
+            return s.a().mix(s.b(),(distance-s.from())/s.length());
+        return river.line.getLast().b();
+    }
+
+    private record Stats(int straight,int windows,double sharp,int clear,int paired) {}
+    private static Stats survey(Mainstem river) {
+        int straight=0,windows=0,clear=0,paired=0;
+        double sharp=0;
+        for(double d=0;d+96<=river.length;d+=16) {
+            var a=at(river,d);
+            var b=at(river,d+96);
+            double drift=0;
+            for(int k=1;k<12;k++) drift=Math.max(drift,at(river,d+k*8).distance(a.mix(b,k/12.0)));
+            if(drift<=1) straight++;
+            windows++;
+            var m=at(river,d+32);
+            var e=at(river,d+64);
+            double u=a.distance(m),v=m.distance(e),w=a.distance(e);
+            sharp=Math.max(sharp,Math.toDegrees(Math.acos(Math.clamp((w*w-u*u-v*v)/(2*u*v),-1,1))));
+            if(d>=32 && d+192<river.length) {
+                var q=at(river,d+192);
+                var upstream=river.cross((int)Math.round(a.x()),(int)Math.round(a.z()));
+                var downstream=river.cross((int)Math.round(q.x()),(int)Math.round(q.z()));
+                if(downstream.depth()>upstream.depth() || downstream.radius()-upstream.radius()>=.5) clear++;
+                paired++;
+            }
+        }
+        System.out.println("BENDS "+river.graded+" "+straight+" "+windows+" "+Math.round(sharp)+" "+clear+" "+paired);
+        return new Stats(straight,windows,sharp,clear,paired);
+    }
+
     @GameTest(templateNamespace="strata",template="channel")
     public static void passage(GameTestHelper h) {
         var reg=h.getLevel().registryAccess();
@@ -26,8 +59,17 @@ public final class PassageTests {
         for(long seed:new long[]{42,-7401689137358634793L,-3798231996145433414L}) {
             var sampler=RandomState.create(gen.generatorSettings().value(),noise,seed).sampler();
             for(int a=-1;a<=0;a++) for(int b=-1;b<=0;b++) {
-                var r=Mainstem.at(sampler,a*4096,b*4096);
+                var baseline=Mainstem.at(sampler,a*4096,b*4096);
+                var r=Mainstem.at(sampler,a*4096,b*4096,true);
+                h.assertTrue(r.line.isEmpty()==baseline.line.isEmpty(),"lost catchment");
                 if(r.line.isEmpty()) continue;
+                var before=survey(baseline);
+                var after=survey(r);
+                h.assertTrue(after.sharp<45 && after.straight*before.windows<before.straight*after.windows,"unnatural bend");
+                if(seed==ReachTests.REPORT && a==0 && b==-1) {
+                    h.assertTrue(after.clear==after.paired,"ambiguous trial");
+                    h.assertTrue(r.cross(2752,-1408).stage()==74,"launch height");
+                }
                 int prev=999;
                 rivers++;
                 for(var s:r.line) for(int i=0;i<=Math.ceil(s.length());i++) {
@@ -38,7 +80,7 @@ public final class PassageTests {
                     h.assertTrue(y<=prev && (prev==999 || prev-y<=1),"river step "+x+" "+z);
                     prev=y;
                     for(int u=x-1;u<=x+1;u++) for(int v=z-1;v<=z+1;v++) {
-                        var shape=Mainstem.at(sampler,u,v).cross(u,v).cut(new Landform.Shape(Landform.Kind.BASE,120,120));
+                        var shape=Mainstem.at(sampler,u,v,true).cross(u,v).cut(new Landform.Shape(Landform.Kind.BASE,120,120));
                         h.assertTrue(shape.water()-shape.floor()>=2 && Math.abs(y-shape.water())<=1,"shoal "+u+" "+v);
                         checks++;
                     }
@@ -47,7 +89,7 @@ public final class PassageTests {
                 System.out.println("BOAT_PATH "+seed+" "+a+" "+b+" "+(int)r.length+" "+r.line.getFirst()+" "+r.line.getLast().b());
             }
         }
-        h.assertTrue(rivers>=3,"too few routes");
+        h.assertTrue(rivers==5,"too few routes");
         System.out.println("BOAT_CHECK "+rivers+" "+checks);
         h.succeed();
     }
