@@ -69,6 +69,10 @@ final class OutletSurvey {
         }
         return List.of();
     }
+    List<Pos> checkPass(int from,int to) {
+        stop=limit;
+        return refine(new Pair(from,to,pos(from).distance(pos(to))),false);
+    }
     private List<Pos> refine(Pair pair,boolean water) {
         Pos a=pos(pair.from),b=pos(pair.to);
         Set<Pos> corridor=null;

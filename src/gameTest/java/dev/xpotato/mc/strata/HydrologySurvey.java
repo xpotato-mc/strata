@@ -24,8 +24,9 @@ public final class HydrologySurvey {
             var settings=g.generatorSettings();
             var noises=reg.registryOrThrow(Registries.NOISE).asLookup();
             var bounds=net.minecraft.world.level.LevelHeightAccessor.create(g.getMinY(),g.getGenDepth());
+            boolean trace="1".equals(System.getenv("STRATA_RELIEF"));
             var jobs=new java.util.ArrayList<Future<Void>>();
-            try(var workers=Executors.newFixedThreadPool(4)) {
+            try(var workers=Executors.newFixedThreadPool(trace?6:4)) {
                 var dir=Files.createDirectories(Path.of("hydrology"));
                 for(long seed:new long[]{4993134318917478869L,3153243115628326228L,-5080052278462367133L,1331092576155797310L,42,-731,20270101L,
                         0L,Long.MIN_VALUE,7816374533892785021L,-3846172975890130645L}) {
@@ -34,6 +35,36 @@ public final class HydrologySurvey {
                         var state=RandomState.create(settings.value(),noises,seed);
                         int sea=base.getSeaLevel()-1;
                         long start=System.nanoTime();
+                        if("1".equals(System.getenv("STRATA_PASSES"))) {
+                            var audit=new ReliefAudit(dir.resolve(seed+".grid"));
+                            audit.checkPasses((x,z)->{
+                                var sample=DrainageStartup.probe(base,state,bounds,sea,x,z);
+                                int raw=base.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,bounds,state)-1;
+                                boolean ridge=Landform.single(state.sampler(),x,z).coast()>-.10 &&
+                                        ContinentalSurface.at(state.sampler(),x,z,raw,sea).kind()==Landform.Kind.RIDGE;
+                                return new ReliefAudit.Probe(sample,raw,ridge);
+                            });
+                            return null;
+                        }
+                        if(trace) {
+                            var grid=DrainageAtlas.read(dir.resolve(seed+".grid"));
+                            var mesh=grid.mesh();
+                            var climate=state.sampler();
+                            try(var out=Files.newBufferedWriter(dir.resolve(seed+".relief"))) {
+                                for(int i=0;i<mesh.size();i++) {
+                                    var v=mesh.at(i);
+                                    int x=v.x(),z=v.z();
+                                    int raw=base.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,bounds,state)-1;
+                                    var r=ContinentalSurface.trace(climate,x,z,raw,sea);
+                                    if(r.surface().floor()!=v.sample().ground()) throw new AssertionError("grid mismatch "+seed+" @ "+i);
+                                    var p=Landform.single(climate,x,z);
+                                    out.write(x+" "+z+" "+raw+" "+r.relief()+" "+r.ridge()+" "+r.coast()+" "+r.surface().floor()
+                                            +" "+p.coast()+" "+p.erosion()+" "+p.valley()+" "+r.surface().kind()+"\n");
+                                }
+                            }
+                            System.out.println("RELIEF "+seed+" points="+mesh.size()+" ms="+(System.nanoTime()-start)/1000000);
+                            return null;
+                        }
                         if(!"1".equals(System.getenv("STRATA_REUSE_GRID"))) for(int step:new int[]{64,256,1024}) {
                             int inner=step==64?-1:step==256?4096:8192;
                             int radius=step==64?4096:32*step;

@@ -7,6 +7,10 @@ import static dev.xpotato.mc.strata.Landform.*;
  * river stages, bank painting or long-river overlays are consulted. */
 final class ContinentalSurface {
     static Shape at(Climate.Sampler climate,int x,int z,int floor,int sea) {
+        return trace(climate,x,z,floor,sea).surface();
+    }
+    record Trace(int relief,int ridge,int coast,Shape surface) {}
+    static Trace trace(Climate.Sampler climate,int x,int z,int floor,int sea) {
         var p=single(climate,x,z);
         int ground=Watershed.relief(p,x,z,floor,sea,climate);
         // Landform.shape also contains legacy river routing. Only enter
@@ -24,6 +28,6 @@ final class ContinentalSurface {
         if(fjord!=null) result=fjord.apply(x,z,p,result,sea);
         result=Coasts.finish(p,s,coast,result,sea,x,z);
         result=Cove.merge(climate,p,coast,result,sea,x,z);
-        return reef(p,result,ground,sea);
+        return new Trace(ground,s.floor(),coast.floor(),reef(p,result,ground,sea));
     }
 }

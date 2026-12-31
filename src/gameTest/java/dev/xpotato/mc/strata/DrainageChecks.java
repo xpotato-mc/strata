@@ -271,6 +271,14 @@ final class DrainageChecks {
         }
     }
     public static void main(String[] args) throws java.io.IOException {
+        for(int raw=30;raw<=130;raw++) for(int added=-5;added<=50;added++) {
+            int ground=raw+added;
+            int y=ValleyRelief.adjust(raw,ground,62,.3,0);
+            if(raw<=63 || raw>=86 || added<=0) check(y==ground,"protected relief");
+            else check(y>=raw && y<=ground,"excessive relief removal");
+            check(ValleyRelief.adjust(raw,ground,62,-.2,0)==ground,"coastal edit");
+            check(ValleyRelief.adjust(raw,ground,62,.3,.6)==ground,"ridge edit");
+        }
         outlets();
         cacheCheck();
         fixtures();
