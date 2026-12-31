@@ -92,6 +92,13 @@ final class IslandSurvey {
         for(int y=122;y<=124;y++) h.assertTrue(chunk.getBlockState(new BlockPos(6,y,6)).isAir(),"high stone sliver");
         h.assertTrue(chunk.getBlockState(new BlockPos(10,104,7)).is(Blocks.STONE),"mass limit");
         h.assertTrue(chunk.getBlockState(new BlockPos(9,68,9)).is(Blocks.STONE),"preserve log contact");
+        var cap=new BlockPos(11,63,3);
+        chunk.setBlockState(cap.below(3),Blocks.STONE.defaultBlockState(),false);
+        chunk.setBlockState(cap.below(2),Blocks.WATER.defaultBlockState(),false);
+        chunk.setBlockState(cap.below(),Blocks.WATER.defaultBlockState(),false);
+        chunk.setBlockState(cap,Blocks.GRASS_BLOCK.defaultBlockState(),false);
+        TerrainIntegrity.anchorShallows(chunk,62);
+        h.assertTrue(chunk.getBlockState(cap.below()).is(Blocks.STONE) && chunk.getBlockState(cap.below(2)).is(Blocks.STONE),"water beneath bank");
         System.out.println("HIGH_ROCK_OK");
     }
 }

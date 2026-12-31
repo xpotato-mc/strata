@@ -11,6 +11,31 @@ import static dev.xpotato.mc.strata.Landform.*;
 
 /** Layout 32. No neighbouring chunks are loaded or modified. */
 final class TerrainIntegrity {
+    // Carvers and surface rules can change the actual bank after the profile pass.
+    // Check the final terrain before placing structures. Ignore deep caves and open water.
+    static void anchorShallows(ChunkAccess chunk,int sea) {
+        var p=new BlockPos.MutableBlockPos();
+        var origin=chunk.getPos();
+        for(int x=origin.getMinBlockX();x<=origin.getMaxBlockX();x++)
+            for(int z=origin.getMinBlockZ();z<=origin.getMaxBlockZ();z++) {
+                int top=chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG,x,z);
+                if(top<sea || top>sea+6 || !rock(chunk.getBlockState(p.set(x,top,z)))) continue;
+                int y=top-1;
+                while(y>=sea-3 && chunk.getBlockState(p.setY(y)).blocksMotion()) y--;
+                if(y<sea-3) continue;
+                int gap=y;
+                boolean wet=false;
+                while(y>=sea-9) {
+                    var b=chunk.getBlockState(p.setY(y));
+                    if(b.is(Blocks.WATER)) wet=true;
+                    else if(!b.isAir()) break;
+                    y--;
+                }
+                if(y<sea-9 || !chunk.getBlockState(p.setY(y)).blocksMotion()) continue;
+                if(!wet && (gap<sea-1 || gap-y>3)) continue;
+                for(int k=y+1;k<=gap;k++) chunk.setBlockState(p.setY(k),Blocks.STONE.defaultBlockState(),false);
+            }
+    }
     // Wet banks already follow this taper. Do not build a dam across a deeper seabed.
     static Shape mouth(Point p,Shape s,int ground,int sea) {
         if(s.kind()!=Kind.RIVER || s.water()!=sea || ground>=s.floor() || p.coast()>=-.10) return s;

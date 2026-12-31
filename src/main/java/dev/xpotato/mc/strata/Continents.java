@@ -213,6 +213,7 @@ final class Continents extends NoiseBasedChunkGenerator {
 
     @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel w,ChunkAccess chunk,StructureManager structures) {
         if(layout>=35) LooseRock.clean(w,chunk);
+        if(layout>=36) TerrainIntegrity.anchorShallows(chunk,getSeaLevel()-1);
         // Excavate after carvers but before local ore decoration. Never skip vanilla features.
         // The first participating chunk handles the complete 2x2 footprint.
         boolean enabled=layout>=20 && RiverNavigation.caverns() && RiverNavigation.groundwater();

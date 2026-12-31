@@ -22,7 +22,9 @@ public final class Seabed {
         java.util.Arrays.sort(bed);
         int y=Math.min(sea-23,bed[bed.length/2]+1);
         // Leave at most six blocks of exposed footing and four of excavation.
-        return y<bottom+12 || y-1-bed[0]>6 || bed[bed.length-1]-y+1>4 ? Integer.MIN_VALUE:y;
+        if(y<bottom+12 || y-1-bed[0]>6 || bed[bed.length-1]-y+1>4) return Integer.MIN_VALUE;
+        // Seat the slab near the lower decile, without cutting deeply into the high side.
+        return Math.max(Math.max(bottom+12,bed[bed.length-1]-3),Math.min(y,bed[bed.length/10]+1));
     }
     static int survey(Continents g,RandomState state,net.minecraft.world.level.LevelHeightAccessor world,BoundingBox q) {
         int[] bed=new int[121];

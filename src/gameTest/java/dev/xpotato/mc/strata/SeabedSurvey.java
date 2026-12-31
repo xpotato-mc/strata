@@ -35,7 +35,7 @@ final class SeabedSurvey {
             if(++count==3) break outer;
         }
         h.assertTrue(count>0,"no eligible monument");
-        h.assertTrue(Seabed.level(new int[]{-13,-12,-11,-10,-9},62,-64)==-10,"marine gradient");
+        h.assertTrue(Seabed.level(new int[]{-13,-12,-11,-10,-9},62,-64)==-12,"marine gradient");
         h.assertTrue(Seabed.level(new int[]{-30,12,12,12,13},62,-64)==Integer.MIN_VALUE,"trench");
         h.assertTrue(Seabed.level(new int[]{51,52,53},62,-64)==Integer.MIN_VALUE,"exposed roof");
         var building=new OceanMonumentPieces.MonumentBuilding(RandomSource.create(74),-317,-893,Direction.NORTH);

@@ -16,6 +16,6 @@ abstract class MonumentLoadMixin {
         if(saved.isEmpty() || result.getReturnValue().isEmpty()) return;
         var top=result.getReturnValue().pieces().getFirst();
         int y=saved.pieces().getFirst().getBoundingBox().minY();
-        if(y<39 && top instanceof Seabed.Rooms) Seabed.align(top,y);
+        if(y>=-52 && y<39 && top.getBoundingBox().minY()==39 && top instanceof Seabed.Rooms) Seabed.align(top,y);
     }
 }
