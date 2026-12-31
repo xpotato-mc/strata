@@ -59,12 +59,15 @@ final class DrainageChecks {
         int count=0;
         for(int i=0;i<mesh.size();i++) {
             var c=result.cells().get(i);
+            if(c.lake()>=0 && mesh.at(i).sample().wet() && surface.get(i).allowed())
+                check(surface.get(i).y()==sea,"raised existing lake");
             if(c.lake()>=0 && c.next()>=0 && surface.get(i).allowed())
                 check(surface.get(c.next()).allowed(),"stranded through lake");
             if(c.river() && surface.get(i).allowed()) {
                 var p=mesh.at(i).sample();
                 int bank=p.wet()?sea:p.ground();
                 int y=surface.get(i).y();
+                check(!p.marine() && (!p.wet() || y==sea),"altered sea or existing water");
                 var d=surface.get(c.next());
                 check(y<=bank && y>=bank-4 && d.allowed() && y>=d.y(),"invalid surface");
             }
@@ -118,6 +121,29 @@ final class DrainageChecks {
 
     static void fixtures() {
         rings();
+        var estuary=new Sample[81];
+        Arrays.fill(estuary,new Sample(30,0,false,false));
+        int mouth=44;
+        estuary[mouth]=new Sample(1,0,true,true);
+        for(int i=1;i<=4;i++) estuary[mouth-i]=new Sample(5,300,true,false);
+        var inlet=new DrainageMesh(9,64,estuary);
+        var delta=continents(inlet,10);
+        verify(delta,9,10,inlet);
+        check(delta.cells().get(mouth).ocean(),"marine outlet lost");
+        for(int i=1;i<=4;i++) {
+            var c=delta.cells().get(mouth-i);
+            check(!c.ocean() && c.river() && c.stage()==10 && c.next()==mouth-i+1,"sea swallowed river");
+        }
+        // A short low divide can be incised without lifting the upstream water.
+        estuary[mouth-1]=new Sample(13,0,false,false);
+        inlet=new DrainageMesh(9,64,estuary);
+        var pass=continents(inlet,10);
+        verify(pass,9,10,inlet);
+        check(pass.cells().get(mouth-1).stage()==10 && pass.cells().get(mouth-2).stage()==10,"low pass");
+        estuary[mouth-1]=new Sample(18,0,false,false);
+        inlet=new DrainageMesh(9,64,estuary);
+        var dam=continents(inlet,10);
+        check(!ChannelProfile.solve(inlet,dam,10).get(mouth-2).allowed(),"flooded closed lake");
         // A through lake cannot hide a downstream channel suspended over a pit.
         Sample[] valley=new Sample[9];
         Arrays.fill(valley,new Sample(15,1,false,false));
@@ -186,6 +212,9 @@ final class DrainageChecks {
             var result=solve(mesh,5,10,17,6);
             verify(result,17,5,mesh);
             checkCurves(mesh,result,new ChannelCurve(mesh,result,trial,5),5);
+            var dedicated=continents(mesh,5);
+            verify(dedicated,17,5,mesh);
+            checkCurves(mesh,dedicated,new ChannelCurve(mesh,dedicated,trial,5),5);
         }
         System.out.println("Drainage fixtures and 500 randomized grids passed");
     }

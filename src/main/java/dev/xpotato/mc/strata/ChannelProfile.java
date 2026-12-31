@@ -10,6 +10,11 @@ final class ChannelProfile {
     static List<Surface> solve(DrainageMesh mesh,DrainagePlan.Result plan,int sea) {
         var cells=plan.cells();
         var result=new Surface[cells.size()];
+        // An observed surface is not an empty basin. Reject the whole
+        // candidate, including its tributaries, if its sill would raise it.
+        for(var lake:plan.lakes()) if(lake.stage()!=sea &&
+                lake.cells().stream().anyMatch(i->mesh.at(i).sample().wet()))
+            for(int i:lake.cells()) result[i]=new Surface(lake.stage(),false);
         var stack=new ArrayDeque<Integer>();
         for(int i=0;i<cells.size();i++) {
             int j=i;
@@ -31,8 +36,8 @@ final class ChannelProfile {
                 var sample=mesh.at(k).sample();
                 int bank=sample.wet()?sea:sample.ground();
                 // Reserve a maximum of four blocks of cutting. No artificial fill.
-                int y=Math.max(bank-4,downstream.y);
-                boolean ok=downstream.allowed && y<=bank && y<=cells.get(k).stage();
+                int y=Math.max(sample.wet()?sea:bank-4,downstream.y);
+                boolean ok=!sample.marine() && downstream.allowed && y<=bank && y<=cells.get(k).stage();
                 result[k]=new Surface(y,ok);
             }
         }

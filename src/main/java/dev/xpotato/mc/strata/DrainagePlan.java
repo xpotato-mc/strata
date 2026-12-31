@@ -15,12 +15,24 @@ final class DrainagePlan {
     private record Entry(int i,int level,int distance) {}
     private final int w,sea,n,minPool;
     private final DrainageMesh mesh;
+    private final boolean continental;
     private final int[][] links;
     static Result solve(DrainageMesh mesh,int sea,int threshold,int loss,int minPool) {
         if(threshold<1 || loss<1 || minPool<2) throw new IllegalArgumentException("invalid budget");
         Sample[] samples=new Sample[mesh.size()];
         for(int i=0;i<samples.length;i++) samples[i]=mesh.at(i).sample();
-        return new DrainagePlan(0,sea,samples,mesh,minPool).run(threshold,loss);
+        return new DrainagePlan(0,sea,samples,mesh,minPool,false).run(threshold,loss,false);
+    }
+    static Result continents(DrainageMesh mesh,int sea) {
+        return continents(mesh,sea,true);
+    }
+    static Result continents(DrainageMesh mesh,int sea,boolean repair) {
+        Sample[] samples=new Sample[mesh.size()];
+        for(int i=0;i<samples.length;i++) samples[i]=mesh.at(i).sample();
+        return new DrainagePlan(0,sea,samples,mesh,6,true).run(240,18,repair);
+    }
+    private int bank(int i) {
+        return continental && terrain[i].wet ? sea : terrain[i].ground;
     }
     private int area(int i) { return mesh==null?1:mesh.area(i); }
     private final Sample[] terrain;
@@ -32,9 +44,10 @@ final class DrainagePlan {
     static Result solve(int width,int height,int sea,Sample[] input,int threshold,int loss) {
         if(width<3 || height<3 || Math.multiplyExact(width,height)!=input.length || threshold<=0 || loss<=0)
             throw new IllegalArgumentException("grid or water budget");
-        return new DrainagePlan(width,sea,input,null,2).run(threshold,loss);
+        return new DrainagePlan(width,sea,input,null,2,false).run(threshold,loss,false);
     }
-    private DrainagePlan(int w,int sea,Sample[] terrain,DrainageMesh mesh,int minPool) {
+    private DrainagePlan(int w,int sea,Sample[] terrain,DrainageMesh mesh,int minPool,boolean continental) {
+        this.continental=continental;
         this.w=w; this.mesh=mesh; this.minPool=minPool; this.sea=sea; this.terrain=terrain;
         n=terrain.length;
         links=new int[n][];
@@ -56,7 +69,7 @@ final class DrainagePlan {
         // A coarse outer ring can miss a strait. Accept an interior sea only
         // with a deep, contiguous marine core in the fine samples.
         var seen=new boolean[n];
-        for(int i=0;i<n;i++) if(terrain[i].wet && !seen[i]) {
+        for(int i=0;i<n;i++) if(terrain[i].wet && (!continental || terrain[i].marine) && !seen[i]) {
             var group=new ArrayList<Integer>();
             group.add(i); seen[i]=true;
             boolean marine=false,boundary=false,deep=false;
@@ -70,30 +83,74 @@ final class DrainagePlan {
                             && terrain[v].ground<=sea-8) count++;
                     deep |= count==4;
                 }
-                for(int v:neighbours(u)) if(v>=0 && !seen[v] && terrain[v].wet) {
+                for(int v:neighbours(u)) if(v>=0 && !seen[v] && terrain[v].wet && (!continental || terrain[v].marine)) {
                     group.add(v); seen[v]=true;
                 }
             }
             if(marine && (boundary || deep)) for(int u:group) ocean[u]=true;
         }
     }
+    // A shallow saddle between existing sea-level waters may be cut, but
+    // never raise the water behind it. Only retain paths serving real water.
+    private boolean[] lowPasses() {
+        var keep=new boolean[n];
+        if(!continental) return keep;
+        var cost=new int[n];
+        Arrays.fill(cost,Integer.MAX_VALUE);
+        var parent=new int[n];
+        var q=new PriorityQueue<>(Comparator.comparingInt(Entry::distance).thenComparingInt(Entry::i));
+        for(int i=0;i<n;i++) if(ocean[i]) {
+            cost[i]=0;
+            keep[i]=true;
+            q.add(new Entry(i,sea,0));
+        }
+        while(!q.isEmpty()) {
+            var e=q.remove();
+            int i=e.i;
+            if(cost[i]!=e.distance) continue;
+            for(int v:links[i]) {
+                if(edge(v) || area(v)!=1 || area(i)!=1 || bank(v)<sea || bank(v)>sea+4) continue;
+                int c=cost[i]+1+8*(bank(v)-sea);
+                if(c>=cost[v]) continue;
+                cost[v]=c; parent[v]=i;
+                q.add(new Entry(v,sea,c));
+            }
+        }
+        // Cut only short barriers. A high plateau must not become a canal.
+        for(int i=0;i<n;i++) if(terrain[i].wet && cost[i]<Integer.MAX_VALUE) {
+            int dry=0,j=i;
+            while(!keep[j]) {
+                dry=terrain[j].wet?0:dry+1;
+                if(dry>2) break;
+                j=parent[j];
+            }
+            if(!keep[j]) continue;
+            for(j=i;!keep[j];j=parent[j]) {
+                keep[j]=true;
+                next[j]=parent[j];
+            }
+        }
+        return keep;
+    }
+
     private void flood() {
         var queue=new PriorityQueue<>(Comparator.comparingInt(Entry::level)
                 .thenComparingInt(Entry::distance).thenComparingInt(Entry::i));
         var seen=new boolean[n];
-        for(int i=0;i<n;i++) if(ocean[i] || edge(i)) {
-            level[i]=ocean[i]?sea:terrain[i].ground;
+        var passes=lowPasses();
+        for(int i=0;i<n;i++) if(ocean[i] || edge(i) || passes[i]) {
+            level[i]=ocean[i] || passes[i]?sea:bank(i);
             queue.add(new Entry(i,level[i],0)); seen[i]=true;
         }
         var order=new ArrayList<Integer>();
         while(!queue.isEmpty()) {
             var e=queue.remove();
             int u=e.i;
-            if(!ocean[u] && terrain[u].ground<level[u]) order.add(u);
+            if(!ocean[u] && bank(u)<level[u]) order.add(u);
             for(int v:neighbours(u)) if(v>=0 && !seen[v]) {
                 seen[v]=true;
                 next[v]=u;
-                level[v]=Math.max(level[u],terrain[v].ground);
+                level[v]=Math.max(level[u],bank(v));
                 queue.add(new Entry(v,level[v],level[v]==level[u]?e.distance+(mesh==null?1:mesh.length(u,v)):0));
             }
         }
@@ -105,22 +162,69 @@ final class DrainagePlan {
             cells.add(u); pools.put(u,cells); grouped[u]=true;
             for(int k=0;k<cells.size();k++) {
                 for(int v:neighbours(cells.get(k))) if(v>=0 && !ocean[v] && !grouped[v]
-                        && level[v]==level[u] && terrain[v].ground<level[u]) {
+                        && level[v]==level[u] && bank(v)<level[u]) {
                     root[v]=u; cells.add(v); grouped[v]=true;
                 }
             }
             // Single samples and one-block hollows carry routing information
             // only. Their unmodified elevations remain available for refinement.
-            if(cells.size()<2 || cells.stream().noneMatch(j->terrain[j].ground<=level[u]-2)) {
+            if(cells.size()<2 || cells.stream().noneMatch(j->bank(j)<=level[u]-2)) {
                 pools.remove(u);
                 for(int j:cells) root[j]=j;
             }
         }
     }
 
-    private Result run(int threshold,int loss) {
+    // The flood uses spill heights, which can bridge a dry depression. Repair
+    // only infeasible paths, before runoff is counted. A receiver is fixed
+    // before accepting any upstream link, and every lake retains its outlet.
+    private void bypass() {
+        int[] outlet=new int[n],low=new int[n];
+        Arrays.fill(outlet,-1);
+        Arrays.fill(low,Integer.MAX_VALUE);
+        var stack=new ArrayDeque<Integer>();
+        var queue=new PriorityQueue<>(Comparator.comparingInt(Entry::level)
+                .thenComparingInt(Entry::distance).thenComparingInt(Entry::i));
+        for(int i=0;i<n;i++) if(next[i]<0 || pools.containsKey(root[i])) {
+            outlet[i]=root[i];
+            if(ocean[i] || pools.containsKey(root[i])) low[i]=level[i];
+        }
+        for(int i=0;i<n;i++) {
+            int j=i;
+            while(outlet[j]<0) {
+                stack.push(j);
+                j=next[j];
+            }
+            while(!stack.isEmpty()) {
+                int k=stack.pop();
+                outlet[k]=outlet[j];
+                if(low[j]<=bank(k)) low[k]=Math.max(low[j],bank(k)-4);
+                j=k;
+            }
+        }
+        for(int i=0;i<n;i++) if(low[i]!=Integer.MAX_VALUE) {
+            for(int v:links[i]) if(low[v]==Integer.MAX_VALUE && outlet[v]==outlet[i]) {
+                queue.add(new Entry(i,low[i],0));
+                break;
+            }
+        }
+        while(!queue.isEmpty()) {
+            var e=queue.remove();
+            int u=e.i;
+            for(int v:links[u]) {
+                if(low[v]!=Integer.MAX_VALUE || outlet[v]!=outlet[u] || level[v]<level[u]
+                        || bank(v)<low[u]) continue;
+                next[v]=u;
+                low[v]=Math.max(low[u],bank(v)-4);
+                queue.add(new Entry(v,low[v],e.distance+mesh.length(u,v)));
+            }
+        }
+    }
+
+    private Result run(int threshold,int loss,boolean repair) {
         findSea();
         flood();
+        if(repair) bypass();
         var pending=new int[n];
         var ready=new ArrayDeque<Integer>();
         int nodes=0;
@@ -159,7 +263,7 @@ final class DrainagePlan {
                     // Conservative first pass: no new shoreline can be inferred
                     // if lowering the lake would split it or expose its rim cells.
                     boolean holds=flux[u]>0 && flux[u]*2L>=demand;
-                    for(int j:pool) holds &= terrain[j].ground<sill-1;
+                    for(int j:pool) holds &= bank(j)<sill-1;
                     if(holds) {
                         level[u]--;
                         end[u]=End.CLOSED;

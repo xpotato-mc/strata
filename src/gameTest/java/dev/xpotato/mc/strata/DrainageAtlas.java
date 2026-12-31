@@ -38,20 +38,31 @@ public final class DrainageAtlas {
             }
             mesh.surround(rh[0],spacing,outer);
         }
-        var r=solve(mesh,sea,240,18,6);
+        var r=continents(mesh,sea);
         DrainageChecks.verify(r,w,sea,mesh);
         var cells=r.cells();
         var curves=new ChannelCurve(mesh,r,Long.parseLong(seed),sea);
         var surface=ChannelProfile.solve(mesh,r,sea);
         int bends=DrainageChecks.checkCurves(mesh,r,curves,sea);
-        int baseline=(int)solve(w,h,sea,input,240,18).cells().stream().filter(c->c.end()==End.UNKNOWN).count();
-        int original=(int)solve(mesh,sea,240,18,2).lakes().stream()
-                .filter(l->l.cells().stream().anyMatch(i->i<w*h)).count();
-        System.out.printf("seed=%s baselineUnknown=%d unfilteredLakes=%d curves=%d%n",seed,baseline,original,bends);
+        var old=solve(mesh,sea,240,18,6);
+        var untreated=continents(mesh,sea,false);
+        int changes=0;
+        for(int i=0;i<w*h;i++) if(untreated.cells().get(i).next()!=cells.get(i).next()) changes++;
+        System.out.printf("seed=%s generic=%s dedicated=%s rerouted=%d curves=%d%n",
+                seed,metrics(mesh,old,w*h,sea),metrics(mesh,untreated,w*h,sea),changes,bends);
         int open=0,unknown=0,rivers=0,closed=0,seaCells=0;
         var types=new EnumMap<Type,Integer>(Type.class);
         for(var l:r.lakes()) if(l.cells().stream().anyMatch(i->i<w*h)) types.merge(l.type(),1,Integer::sum);
         var parents=new int[cells.size()];
+        int held=0,existing=0,marineRiver=0;
+        for(int i=0;i<w*h;i++) {
+            if(cells.get(i).lake()>=0 && !surface.get(i).allowed()) held++;
+            if(cells.get(i).river() && surface.get(i).allowed() && input[i].wet()) {
+                existing++;
+                if(input[i].marine()) marineRiver++;
+            }
+        }
+        System.out.printf("heldLakeCells=%d wetChannels=%d marineChannels=%d%n",held,existing,marineRiver);
         int rejected=0;
         for(int i=0;i<cells.size();i++) if(cells.get(i).river()) {
             if(surface.get(i).allowed()) parents[cells.get(i).next()]++;
@@ -79,16 +90,18 @@ public final class DrainageAtlas {
         var g=image.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
         g.setColor(new Color(0x101f2b)); g.fillRect(0,0,1440,1030);
-        label(g,"STRATA    /    DRAINAGE STUDY",44,50,27);
+        label(g,"STRATA    /    CONTINENTS & DEEP OCEAN",44,50,27);
         label(g,seed+"    |    "+step+" m grid    |    "+(w-1)*step+" m across",810,48,18);
-        label(g,"01   Base elevation & planned drainage",44,99,21);
+        label(g,"01   Strata terrain & planned drainage",44,99,21);
         label(g,"02   Catchments by outlet",750,99,21);
         int scale=5;
         for(int i=0;i<w*h;i++) {
             var c=cells.get(i);
             int x=i%w*scale,y=i/w*scale+119;
             float t=(float)Math.clamp((c.ground()-sea)/100.,0.,1.);
-            g.setColor(c.ocean()?new Color(0x153e58):new Color(.25f+.65f*t,.39f+.44f*t,.31f+.42f*t));
+            float depth=(float)Math.clamp((sea-c.ground())/100.,0.,1.);
+            g.setColor(c.ocean()?new Color(.06f,.35f-.22f*depth,.50f-.24f*depth):
+                    new Color(.25f+.65f*t,.39f+.44f*t,.31f+.42f*t));
             g.fillRect(44+x,y,scale,scale);
             g.setColor(c.ocean()?new Color(0x153e58):c.end()==End.UNKNOWN?new Color(0x32414b):
                     Color.getHSBColor((float)((c.basin()*.618034)%1),.46f,c.end()==End.SEA?.74f:.51f));
@@ -97,6 +110,14 @@ public final class DrainageAtlas {
         for(int i=0;i<w*h;i++) {
             var c=cells.get(i);
             int x=44+i%w*scale,y=119+i/w*scale;
+            if(input[i].wet() && !c.ocean()) {
+                g.setColor(new Color(0x32678b));
+                g.fillRect(x,y,scale,scale);
+            }
+            if(c.lake()>=0 && !surface.get(i).allowed()) {
+                g.setColor(new Color(0x725675));
+                g.fillRect(750+i%w*scale,y,scale,scale);
+            }
             if(c.lake()>=0 && surface.get(i).allowed()) {
                 g.setColor(new Color(c.end()==End.CLOSED?0xffb864:0x53beff));
                 g.fillRect(x,y,scale,scale);
@@ -122,8 +143,8 @@ public final class DrainageAtlas {
         }
         g.setColor(new Color(0xffffff));
         for(int i:longest) if(i<w*h && curves.arc(i)!=null) g.fillOval(44+i%w*scale,119+i/w*scale,4,4);
-        label(g,"White: profile    Cyan: river    Blue: lake    Amber: closed lake",44,797,16);
-        label(g,"Slate: unresolved    Navy: ocean candidate    Coral: grade rejected",750,797,16);
+        label(g,"White: profile    Cyan: river    Blue: lake    Amber: closed    Steel: existing",44,797,16);
+        label(g,"Slate: unknown    Navy: sea    Purple: lake on hold    Coral: river on hold",750,797,16);
         label(g,"03   Longest local path   /   sampled water Y by downstream node",44,849,20);
         if(longest.isEmpty()) label(g,"No confirmed channel in this window",44,924,18);
         else {
@@ -140,6 +161,19 @@ public final class DrainageAtlas {
         }
         g.dispose();
         ImageIO.write(image,"png",file.resolveSibling(seed+".png").toFile());
+    }
+    private static String metrics(DrainageMesh mesh,Result result,int count,int sea) {
+        int river=0,blocked=0,unresolved=0;
+        var surface=ChannelProfile.solve(mesh,result,sea);
+        for(int i=0;i<count;i++) {
+            var c=result.cells().get(i);
+            if(c.end()==End.UNKNOWN) unresolved++;
+            if(c.river()) {
+                river++;
+                if(!surface.get(i).allowed()) blocked++;
+            }
+        }
+        return river+"/"+blocked+"/"+unresolved;
     }
     private static void label(Graphics2D g,String text,int x,int y,int size) {
         g.setColor(new Color(0xe0ecec)); g.setFont(new Font("SansSerif",Font.PLAIN,size));g.drawString(text,x,y);
