@@ -73,16 +73,28 @@ def write_save(z,folder,title,seed,sites):
                        'title @s actionbar '+data({'text':label,'color':'gold'}),'function strata_trial:menu'])
     links.append({'text':' [流域推計]','color':'green','clickEvent':{'action':'run_command','value':'/strata watershed'}})
     links.append({'text':' [原点流域]','color':'green','clickEvent':{'action':'run_command','value':'/execute positioned 0 100 0 run strata watershed'}})
+    if folder=='Strata-River-a8/':
+        links.insert(1,{'text':' [源流から乗船]','color':'yellow','clickEvent':{'action':'run_command','value':'/function strata_trial:boat'}})
+        function('boat',['ride @s dismount','gamemode creative @s',
+                         'execute in minecraft:overworld run tp @s 2752.5 76 -1407.5 -135 10',
+                         'execute at @s unless entity @e[type=minecraft:boat,tag=strata_launch,distance=..2] run summon minecraft:boat ~ ~ ~ {Type:"oak",Rotation:[-135f,0f],Tags:["strata_launch"]}',
+                         'execute at @s run ride @s mount @e[type=minecraft:boat,tag=strata_launch,distance=..2,sort=nearest,limit=1]'])
     function('menu',['tellraw @s '+data(links),'tellraw @s '+data({'text':'T でチャットを開いて選択  /function strata_trial:menu で再表示','color':'gray'})])
 
 with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as z:
-    write_save(z,'Strata-Inlet-a7/','Strata | Inlet (alpha 7)',-7401689137358634793,
+    write_save(z,'Strata-Inlet-a8/','Strata | Inlet (alpha 8)',-7401689137358634793,
                [('coast','報告地点',4889,64,-132,0,38),('above','上空',4889,98,-132,0,88)])
-    write_save(z,'Strata-Vanilla-42-a7/','Strata | Vanilla Tour 42 (alpha 7)',42,vanilla)
-    write_save(z,'Strata-Reef-a7/','Strata | Reef (alpha 7)',-3798231996145433414,
+    write_save(z,'Strata-Vanilla-42-a8/','Strata | Vanilla Tour 42 (alpha 8)',42,vanilla)
+    write_save(z,'Strata-Reef-a8/','Strata | Reef (alpha 8)',-3798231996145433414,
                [('coast','岩礁',-5610,81,-1384,0,48),('chamber','試練の間上空',-3130,74,-327,124,57)])
-    write_save(z,'Strata-Trial-42-a7/','Strata | Terrain Trial 42 (alpha 7)',42,sites)
-    write_save(z,'Strata-Field-38-a7/','Strata | Field 38 (alpha 7)',1331092576155797310,field)
+    write_save(z,'Strata-Trial-42-a8/','Strata | Terrain Trial 42 (alpha 8)',42,sites)
+    write_save(z,'Strata-Field-38-a8/','Strata | Field 38 (alpha 8)',1331092576155797310,field)
+
+    generator=world['dimensions']['minecraft:overworld']['generator']
+    generator['layout']=39
+    write_save(z,'Strata-River-a8/','Strata | Headwaters (alpha 8)',-7401689137358634793,
+               [('coast','湧水池',2752,79,-1408,-135,20),('sea','沖合',3072,80,-2240,0,75)])
+    generator['layout']=38
 
 # Optionally bundle the same clean save with the standalone release jar.
 if len(sys.argv)==4:

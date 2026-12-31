@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,38).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,39).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -104,7 +104,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         var raw=Landform.single(state.sampler(),x,z);
         var point=layout>=35?queryGrid(state,x,z).at(x&15,z&15):layout>=2?Landform.network(raw):raw;
         boolean waterCounts=type.isOpaque().test(Blocks.WATER.defaultBlockState());
-        if(waterCounts && original==getSeaLevel() &&
+        if(layout<39 && waterCounts && original==getSeaLevel() &&
                 (point.coast()<=(layout>=2?-.22:-.10) || Math.abs(point.valley())>=.20)) {
             var valley=layout>=22?Fjord.valley(state.sampler(),x,z):null;
             if((valley==null || !valley.contains(x,z,layout))

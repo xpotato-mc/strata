@@ -37,6 +37,9 @@ final class Channels {
     // strict decrease in continentalness, preventing two-way pushes and cycles.
     static Route route(Landform grid,Landform.Shape[] shapes,int x,int z,int sea) {
         var here=shapes[x+16*z];
+        var span=grid.crossing(x,z);
+        if(span!=null && span.offset()<span.radius() && here.water()==span.stage())
+            return new Route(span.heading(),1,false);
         Direction tangent=direction(grid,x,z),out=null,in=null;
         Direction.Axis axis=grid.inlandFlow && tangent==null && here.water()>sea
                 && here.kind()!=Landform.Kind.LAKE?valleyAxis(grid,x,z):null;

@@ -149,6 +149,10 @@ final class Landform {
     private final boolean eroded,coastal,dunes,inlets,abyss,transitions;
     final int layout;
     boolean organicSediment() { return layout>=34; }
+    Mainstem.Cross crossing(int x,int z) {
+        int a=originX+x,b=originZ+z;
+        return layout>=39?Mainstem.at(climate,a,b).cross(a,b):null;
+    }
     Shape column(int x,int z,int ground,int sea) {
         var basePoint=x>=0 && z>=0 && x<=16 && z<=16?raw(x,z):null;
         var p=basePoint==null?border(x,z):route(basePoint,x,z);
@@ -184,7 +188,9 @@ final class Landform {
                 int cut=(int)Math.round(2.5*discharge(x,z)*ramp(0,4,result.water-result.floor)*ramp(-.20,-.06,p.coast));
                 result=new Shape(result.kind,result.floor-cut,result.water,result.form);
             }
-            return layout>=36?reef(p,result,ground,sea):result;
+            if(layout>=36) result=reef(p,result,ground,sea);
+            var span=crossing(x,z);
+            return span==null?result:span.cut(result);
         }
         return layout>=31?Cove.shape(climate,p,result,sea,originX+x,originZ+z):result;
     }
