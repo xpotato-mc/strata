@@ -86,7 +86,9 @@ jobs:
           grep -F FIELD_REGRESSION_OK tests.log
           grep -F MUSHROOM_OK tests.log
           grep -F HIGH_ROCK_OK tests.log
+          grep -F MOUNTAIN_OK tests.log
           test "$(grep -c "RELIEF_OK layout=34 seed=" tests.log)" -eq 4
+          test "$(grep -c "LANDSCAPE_OK layout=35 seed=" tests.log)" -eq 4
           test "$(grep -c "SHORE_OK seed=" tests.log)" -eq 4
           test "$(grep -c "COVE_OK seed=" tests.log)" -eq 4
           grep -F STRATA_INTEGRITY_OK tests.log

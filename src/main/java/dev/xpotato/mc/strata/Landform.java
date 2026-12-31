@@ -45,7 +45,42 @@ final class Landform {
     private final Fjord fjord;
     private final boolean modern;
     final boolean inlandFlow,relief;
-    private Point route(Point p) { return modern?network(p):p; }
+    private static final net.minecraft.world.level.levelgen.synth.SimplexNoise RELIEF=
+            new net.minecraft.world.level.levelgen.synth.SimplexNoise(net.minecraft.util.RandomSource.create(35107L));
+
+    // A side channel has a finite reach. Its signed separation goes to zero
+    // at both ends instead of mirroring the main channel on both banks.
+    static Point distributary(Point p,int x,int z) {
+        if(p.coast<=-.22 || Math.abs(p.valley)>.30) return p;
+        double delta=ramp(.04,-.12,p.coast);
+        double inland=ramp(.14,.36,p.coast)*ramp(-.18,.15,p.erosion);
+        if(delta+inland==0) return p;
+        double n=RELIEF.getValue(x*.0037+p.erosion,z*.0037+p.coast)
+                +.23*RELIEF.getValue(z*.0091,x*.0091);
+        if(n*p.valley<=0) return p;
+        double gap=(.105*delta+.135*inland)*ramp(.23,.89,Math.abs(n));
+        double branch=(p.valley-Math.copySign(gap,n))*1.48;
+        return Math.abs(branch)<Math.abs(p.valley)?new Point(p.coast,p.erosion,branch):p;
+    }
+    private Point route(Point p,int x,int z) {
+        if(layout<35) return modern?network(p):p;
+        var next=distributary(p,originX+x,originZ+z);
+        if(cataract==null) return next;
+        double distance=Math.max(Math.abs(originX+x-cataract.x()),Math.abs(originZ+z-cataract.z()));
+        return network(p).mix(next,ramp(120,152,distance));
+    }
+
+    static Shape hills(Point p,Shape s,int ground,int sea,int x,int z) {
+        if(s.kind!=Kind.BASE && s.kind!=Kind.RIDGE || ground<=sea+1 || p.coast<=-.12) return s;
+        double weight=ramp(-.12,.06,p.coast)*ramp(.12,.26,Math.abs(p.valley))
+                *ramp(1,10,ground-sea)*ramp(104,35,ground-sea);
+        double large=RELIEF.getValue(x*.0039+17+p.coast,z*.0039+11+p.erosion);
+        double small=RELIEF.getValue(z*.011+7,x*.011-19);
+        int rise=(int)Math.round(weight*(13*ramp(-.42,.83,large)+4*ramp(-.2,.86,small)));
+        int y=ground+rise+(int)Math.round((s.floor-ground)*.43);
+        return y==ground?new Shape(Kind.BASE,ground,ground):new Shape(Kind.RIDGE,y,y);
+    }
+
     private final int originX,originZ;
     // A one-node halo. No neighbouring chunk reads. The corners are only
     // needed when checking the far side of a waterfall across a seam.
@@ -63,23 +98,24 @@ final class Landform {
         double u=(x&3)*.25,v=(z&3)*.25;
         Point top=node(a,b);
         if(u!=0) top=top.mix(node(a+1,b),u);
-        if(v==0) return route(top);
+        if(v==0) return route(top,x,z);
         Point bottom=node(a,b+1);
         if(u!=0) bottom=bottom.mix(node(a+1,b+1),u);
-        return route(top.mix(bottom,v));
+        return route(top.mix(bottom,v),x,z);
     }
     private final boolean eroded,coastal,dunes,inlets,abyss,transitions;
     private final int layout;
     boolean organicSediment() { return layout>=34; }
     Shape column(int x,int z,int ground,int sea) {
         var basePoint=x>=0 && z>=0 && x<=16 && z<=16?raw(x,z):null;
-        var p=basePoint==null?border(x,z):route(basePoint);
+        var p=basePoint==null?border(x,z):route(basePoint,x,z);
         var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z,relief):shape(p,ground,sea,modern);
         if(layout>=32) s=TerrainIntegrity.mouth(p,s,ground,sea);
         if(layout>=29 && s.kind()==Kind.BANK) s=Alluvium.bank(p,s,sea,originX+x,originZ+z,
                 basePoint!=null?basePoint:single(climate,originX+x,originZ+z));
         var base=coastal?Coasts.profile(p,s,sea,originX+x,originZ+z,dunes):s;
         if(transitions) base=transition(p,base,ground,sea);
+        if(layout>=35) base=hills(p,base,ground,sea,originX+x,originZ+z);
         var result=inlets?Region.inlet(p,base,sea):base;
         if(abyss) result=Abyss.shape(p,result,sea,originX+x,originZ+z);
         if(fjord!=null) result=fjord.apply(originX+x,originZ+z,p,result,sea);
@@ -170,7 +206,8 @@ final class Landform {
         originX=x; originZ=z;
         for(int b=0;b<5;b++) for(int a=0;a<5;a++) nodes[a+5*b]=Point.sample(sampler,x+4*a,z+4*b);
     }
-    Point at(int x,int z) { return route(raw(x,z)); }
+    boolean matches(Climate.Sampler sampler,int x,int z) { return climate==sampler && originX==x && originZ==z; }
+    Point at(int x,int z) { return route(raw(x,z),x,z); }
     private Point raw(int x,int z) {
         int a=Math.min(3,x/4),b=Math.min(3,z/4),i=a+5*b;
         double u=(x-4*a)*.25,v=(z-4*b)*.25;

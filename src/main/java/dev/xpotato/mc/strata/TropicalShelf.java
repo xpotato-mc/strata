@@ -42,13 +42,14 @@ final class TropicalShelf extends BiomeSource {
     final Optional<CaveRegions> caves;
     final Optional<Inland> inland;
     private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions,Optional<CaveRegions> caves) {
-        this(base,lagoon,reef,inland,regions,caves,false,false);
+        this(base,lagoon,reef,inland,regions,caves,false,false,false);
     }
-    private final boolean relief,cataracts;
+    private final boolean relief,cataracts,branches;
     TropicalShelf forLayout(int layout) {
-        return new TropicalShelf(base,lagoon,reef,inland,regions,layout>=24?caves:Optional.empty(),layout>=16,layout>=17);
+        return new TropicalShelf(base,lagoon,reef,inland,regions,layout>=24?caves:Optional.empty(),layout>=16,layout>=17,layout>=35);
     }
-    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions,Optional<CaveRegions> caves,boolean relief,boolean falls) {
+    private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions,Optional<CaveRegions> caves,boolean relief,boolean falls,boolean branches) {
+        this.branches=branches;
         this.caves=caves;
         this.cataracts=falls;
         this.relief=relief;
@@ -87,8 +88,9 @@ final class TropicalShelf extends BiomeSource {
             var ctx=new DensityFunction.SinglePointContext(x*4,64,z*4);
             double valley=sampler.weirdness().compute(ctx);
             if(Math.abs(valley)>.30) return original;
-            var pt=Landform.network(new Landform.Point(sampler.continentalness().compute(ctx),
-                    sampler.erosion().compute(ctx),valley));
+            var raw=new Landform.Point(sampler.continentalness().compute(ctx),
+                    sampler.erosion().compute(ctx),valley);
+            var pt=branches?Landform.distributary(raw,x*4,z*4):Landform.network(raw);
             var shape=Landform.shape(pt,62,62,true,relief);
             if(!shape.channel() || y*4<shape.floor()-4 || y*4>shape.water()+4) return original;
             var i=inland.get();

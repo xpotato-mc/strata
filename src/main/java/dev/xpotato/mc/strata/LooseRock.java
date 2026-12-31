@@ -22,7 +22,7 @@ final class LooseRock {
         int x0=pos.getMinBlockX(),z0=pos.getMinBlockZ();
         var p=new BlockPos.MutableBlockPos();
         int[] queue=new int[LIMIT];
-        for(int y0=64;y0<chunk.getMaxBuildHeight();y0+=16) {
+        for(int y0=48;y0<chunk.getMaxBuildHeight();y0+=16) {
             var section=chunk.getSection(chunk.getSectionIndex(y0));
             if(section.hasOnlyAir() || !section.maybeHas(s->!s.blocksMotion())) continue;
             for(int z=0;z<16;z++) for(int x=0;x<16;x++) {
@@ -49,7 +49,7 @@ final class LooseRock {
             boolean own=local(x,z);
             var s=own?chunk.getBlockState(p):world.getBlockState(p);
             if(!s.blocksMotion()) continue;
-            if(y<64 || (own && cell<q[0]) || !natural(s)) return false;
+            if(y<48 || (own && cell<q[0]) || !natural(s)) return false;
             int j=0;
             while(j<size && q[j]!=cell) j++;
             if(j<size) continue;

@@ -22,12 +22,15 @@ public final class TerrainTests {
         var reg=h.getLevel().registryAccess();
         var presets=reg.registryOrThrow(Registries.WORLD_PRESET);
         var preset=presets.get(ResourceLocation.parse("strata:continents"));
-        var generator=preset.overworld().orElseThrow().generator();
-        h.assertTrue(generator instanceof Continents && ((Continents)generator).layout==34 && ((Continents)generator).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
+        var latest=preset.overworld().orElseThrow().generator();
+        h.assertTrue(latest instanceof Continents && ((Continents)latest).layout==35 && ((Continents)latest).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
         h.assertTrue(!(presets.get(WorldPresets.NORMAL).overworld().orElseThrow().generator() instanceof Continents),"normal isolation");
         var ops=reg.createSerializationContext(JsonOps.INSTANCE);
-        JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,generator).getOrThrow();
+        JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,latest).getOrThrow();
         h.assertTrue(ChunkGenerator.CODEC.parse(ops,json).getOrThrow() instanceof Continents,"reload");
+        json.getAsJsonObject().addProperty("layout",34);
+        var generator=ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
+        LandscapeSurvey.check(h,(Continents)latest);
         var forest=reg.registryOrThrow(Registries.BIOME).getHolderOrThrow(Region.MONTANE);
         h.assertTrue(forest.is(RegionalTrees.HABITAT),"montane trees");
         for(String name:java.util.List.of("village_taiga","mineshaft","trail_ruins")) {
@@ -46,8 +49,8 @@ public final class TerrainTests {
         json.getAsJsonObject().addProperty("layout",30);
         var beaches=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();
         h.assertTrue(beaches.layout==30,"preserve graded beaches");
-        MushroomSurvey.check(h,trial,(Continents)generator);
-        ShoreIntegrity.check(h,(Continents)generator);
+        MushroomSurvey.check(h,trial,(Continents)latest);
+        ShoreIntegrity.check(h,(Continents)latest);
         if(!"0".equals(System.getenv("STRATA_DRAINAGE"))) CoveSurvey.check(h,coves,beaches);
         json.getAsJsonObject().addProperty("layout",29);
         var rivers=(Continents)ChunkGenerator.CODEC.parse(ops,json).getOrThrow();

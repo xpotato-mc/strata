@@ -78,7 +78,14 @@ final class IslandSurvey {
         chunk.setBlockState(supported,Blocks.STONE.defaultBlockState(),false);
         chunk.setBlockState(loose,Blocks.DIRT.defaultBlockState(),false);
         east.setBlockState(loose.east(),Blocks.STONE.defaultBlockState(),false);
+        var submerged=new BlockPos(15,59,2);
+        chunk.setBlockState(submerged,Blocks.STONE.defaultBlockState(),false);
+        chunk.setBlockState(submerged.above(),Blocks.WATER.defaultBlockState(),false);
+        var grass=new BlockPos(2,63,2);
+        chunk.setBlockState(grass.below(),Blocks.WATER.defaultBlockState(),false);
+        chunk.setBlockState(grass,Blocks.GRASS_BLOCK.defaultBlockState(),false);
         LooseRock.clean(east,chunk);
+        h.assertTrue(chunk.getBlockState(submerged).is(Blocks.WATER) && chunk.getBlockState(grass).isAir(),"waterline fragments");
         h.assertTrue(chunk.getBlockState(loose).isAir() && east.getBlockState(loose.east()).is(Blocks.STONE),"edge ownership");
         LooseRock.clean(chunk,east);
         h.assertTrue(east.getBlockState(loose.east()).isAir() && chunk.getBlockState(supported).is(Blocks.STONE),"edge support");

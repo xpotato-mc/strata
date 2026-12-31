@@ -31,7 +31,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
-            com.mojang.serialization.Codec.intRange(1,34).optionalFieldOf("layout",1).forGetter(g->g.layout)
+            com.mojang.serialization.Codec.intRange(1,35).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
@@ -46,6 +46,17 @@ final class Continents extends NoiseBasedChunkGenerator {
         this.layout=layout;
     }
     @Override protected MapCodec<? extends ChunkGenerator> codec() { return FORMAT; }
+    private final ThreadLocal<java.lang.ref.WeakReference<Landform>> grids=new ThreadLocal<>();
+    private Landform queryGrid(RandomState state,int x,int z) {
+        var ref=grids.get();
+        var grid=ref==null?null:ref.get();
+        if(grid==null || !grid.matches(state.sampler(),x&~15,z&~15)) {
+            grid=new Landform(state.sampler(),x&~15,z&~15,layout);
+            grids.set(new java.lang.ref.WeakReference<>(grid));
+        }
+        return grid;
+    }
+
     private Landform.Shape sampleProfile(RandomState state,int x,int z,int ground) {
         var raw=Landform.single(state.sampler(),x,z);
         return profile(state,x,z,ground,layout>=2?Landform.network(raw):raw,raw);
@@ -55,6 +66,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     }
     private Landform.Shape profile(RandomState state,int x,int z,int ground,Landform.Point p,Landform.Point raw) {
         int sea=getSeaLevel()-1;
+        if(layout>=35) return queryGrid(state,x,z).column(x&15,z&15,ground,sea);
         var s=layout>=4?Erosion.shape(p,ground,sea,null,state.sampler(),x,z,layout>=16)
                 :Landform.shape(p,ground,sea,layout>=2);
         if(layout>=32) s=TerrainIntegrity.mouth(p,s,ground,sea);
@@ -90,7 +102,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {
         int original=super.getBaseHeight(x,z,type,world,state);
         var raw=Landform.single(state.sampler(),x,z);
-        var point=layout>=2?Landform.network(raw):raw;
+        var point=layout>=35?queryGrid(state,x,z).at(x&15,z&15):layout>=2?Landform.network(raw):raw;
         boolean waterCounts=type.isOpaque().test(Blocks.WATER.defaultBlockState());
         if(waterCounts && original==getSeaLevel() &&
                 (point.coast()<=(layout>=2?-.22:-.10) || Math.abs(point.valley())>=.20)) {
@@ -198,7 +210,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     }
 
     @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel w,ChunkAccess chunk,StructureManager structures) {
-        if(layout>=34) LooseRock.clean(w,chunk);
+        if(layout>=35) LooseRock.clean(w,chunk);
         // Excavate after carvers but before local ore decoration. Never skip vanilla features.
         // The first participating chunk handles the complete 2x2 footprint.
         boolean enabled=layout>=20 && RiverNavigation.caverns() && RiverNavigation.groundwater();

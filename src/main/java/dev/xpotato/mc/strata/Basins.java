@@ -33,6 +33,20 @@ final class Basins {
                 return f;
             }
         });
+        if(layout>=35) {
+            // Above the cave belt, favour a single height crossing. Keep small
+            // variations in the original rock face without lifting a detached roof.
+            var inland=DensityFunctions.add(router.continents(),DensityFunctions.constant(.16));
+            var strength=DensityFunctions.mul(DensityFunctions.yClampedGradient(49,84,0,1),
+                    DensityFunctions.mul(inland,DensityFunctions.constant(6.25)).clamp(0,1));
+            var ground=DensityFunctions.add(router.depth(),DensityFunctions.mul(
+                    router.finalDensity().clamp(-.32,.32),DensityFunctions.constant(.11)));
+            var density=DensityFunctions.lerp(strength,router.finalDensity(),ground);
+            router=new NoiseRouter(router.barrierNoise(),router.fluidLevelFloodednessNoise(),
+                    router.fluidLevelSpreadNoise(),router.lavaNoise(),router.temperature(),router.vegetation(),
+                    router.continents(),router.erosion(),router.depth(),router.ridges(),
+                    router.initialDensityWithoutJaggedness(),density,router.veinToggle(),router.veinRidged(),router.veinGap());
+        }
         return Holder.direct(new NoiseGeneratorSettings(s.noiseSettings(),s.defaultBlock(),s.defaultFluid(),
                 router,s.surfaceRule(),s.spawnTarget(),s.seaLevel(),s.disableMobGeneration(),
                 s.aquifersEnabled(),s.oreVeinsEnabled(),s.useLegacyRandomSource()));
