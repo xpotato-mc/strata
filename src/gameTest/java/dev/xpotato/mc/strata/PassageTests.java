@@ -138,6 +138,13 @@ public final class PassageTests {
         h.assertTrue(safe.isValid() && safe.getChunkPos().equals(origin) && !RiverOverworld.blocksRoute(safe,fixed),
                 "village still obstructs tributary");
         System.out.println("RIVER_VILLAGE_OK pieces="+safe.getPieces().size());
+        // Seed 20261231: the apron of an elevated taiga road blocked a lower stream.
+        var road=new net.minecraft.world.level.levelgen.structure.BoundingBox(3610,68,-455,3625,83,-440);
+        var stream=new Landform.Shape(Landform.Kind.RIVER,60,62);
+        h.assertTrue(RiverOverworld.guard(stream,72,3607,-438,road,true)==stream,"road blocks adjacent water");
+        h.assertTrue(!RiverOverworld.guard(stream,72,3609,-439,road,true).wet(),"missing shoulder");
+        h.assertTrue(!RiverOverworld.guard(stream,72,3607,-438,road,false).wet(),"rigid foundation exposed");
+        h.assertTrue(RiverOverworld.compactVillage(reg,village)!=null,"compact village codec");
         h.assertTrue(arms>0,"no tributaries");
         System.out.println("NORMAL_RIVER_OK segments="+arms);
         h.assertTrue(rivers==5,"too few routes");

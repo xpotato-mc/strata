@@ -135,6 +135,22 @@ final class RiverOverworld extends NoiseBasedChunkGenerator {
         return original;
     }
 
+    // If a candidate avoids the channel but would exceed vanilla's reference
+    // window, retry the ranked sites with a smaller footprint. Never truncate pieces.
+    static net.minecraft.world.level.levelgen.structure.Structure compactVillage(
+            net.minecraft.core.RegistryAccess registries,net.minecraft.world.level.levelgen.structure.Structure village) {
+        var codec=net.minecraft.world.level.levelgen.structure.Structure.DIRECT_CODEC;
+        var ops=registries.createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+        return codec.encodeStart(ops,village).result().filter(com.google.gson.JsonElement::isJsonObject)
+                .flatMap(data->{
+                    var json=data.getAsJsonObject();
+                    if(!json.has("max_distance_from_center") || json.get("max_distance_from_center").getAsInt()<=44)
+                        return java.util.Optional.<net.minecraft.world.level.levelgen.structure.Structure>empty();
+                    json.addProperty("max_distance_from_center",44);
+                    return codec.parse(ops,json).result();
+                }).orElse(null);
+    }
+
     @Override public void createStructures(net.minecraft.core.RegistryAccess registries,
             net.minecraft.world.level.chunk.ChunkGeneratorStructureState state,StructureManager manager,
             ChunkAccess chunk,net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates) {
@@ -148,7 +164,77 @@ final class RiverOverworld extends NoiseBasedChunkGenerator {
             if(key==null || !key.getNamespace().equals("minecraft") || !key.getPath().startsWith("village_")) continue;
             var safe=relocate(start,pos->structure.generate(registries,this,getBiomeSource(),state.randomState(),
                     templates,state.getLevelSeed(),pos,start.getReferences(),chunk,structure.biomes()::contains),state.randomState());
+            if(safe==start && blocksRoute(start,state.randomState())) {
+                var compact=compactVillage(registries,structure);
+                if(compact!=null) safe=relocate(start,pos->compact.generate(registries,this,getBiomeSource(),
+                        state.randomState(),templates,state.getLevelSeed(),pos,start.getReferences(),chunk,
+                        structure.biomes()::contains),state.randomState());
+            }
             if(safe!=start) chunk.setStartForStructure(structure,safe);
+        }
+    }
+
+    // Terrain-matching village roads follow the terrain. Retain the road
+    // footprint and a one-block shoulder. The generic three-block apron can
+    // otherwise dam a lower stream even when the road is well above it.
+    static Landform.Shape guard(Landform.Shape shape,int floor,int x,int z,BoundingBox box,boolean road) {
+        if(road && shape.kind()==Landform.Kind.RIVER && box.minY()>shape.water()+4
+                && !box.intersects(x-1,z-1,x+1,z+1)) return shape;
+        return Continents.protect(shape,floor,x,z,box);
+    }
+
+    @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel world,ChunkAccess chunk,
+            StructureManager structures) {
+        super.applyBiomeDecoration(world,chunk,structures);
+        if(!extended) return;
+        var origin=chunk.getPos();
+        int x0=origin.getMinBlockX(),z0=origin.getMinBlockZ();
+        var window=Mainstem.window(world.getLevel().getChunkSource().randomState().sampler(),x0,z0,true);
+        if(window.rivers().isEmpty()) return;
+        var boxes=new java.util.ArrayList<BoundingBox>();
+        for(var start:structures.startsForStructure(origin,s->true))
+            for(var piece:start.getPieces()) boxes.add(piece.getBoundingBox());
+        var pos=new BlockPos.MutableBlockPos();
+        for(int x=x0;x<x0+16;x++) for(int z=z0;z<z0+16;z++) {
+            var c=window.cross(x,z);
+            if(c==null || c.offset()>Math.min(4,c.radius()-1)) continue;
+            int y=c.stage();
+            var surface=chunk.getBlockState(pos.set(x,y,z));
+            boolean leaves=surface.is(net.minecraft.tags.BlockTags.LEAVES) || surface.is(Blocks.WATER) && (chunk.getBlockState(pos.set(x,y+1,z)).is(net.minecraft.tags.BlockTags.LEAVES)
+                    || chunk.getBlockState(pos.set(x,y+2,z)).is(net.minecraft.tags.BlockTags.LEAVES));
+            if(!leaves && !surface.is(Blocks.POINTED_DRIPSTONE) && !surface.isAir()
+                    && !chunk.getBlockState(pos.set(x,y+1,z)).is(Blocks.POINTED_DRIPSTONE)) continue;
+            boolean protectedColumn=false;
+            for(var box:boxes) if(box.intersects(x-1,z-1,x+1,z+1) && box.maxY()>=y-c.depth()-4 && box.minY()<=y+4) {
+                protectedColumn=true;
+                break;
+            }
+            if(protectedColumn) continue;
+            // Require adjacent water inside the current chunk, never read a neighbor during decoration.
+            int water=0;
+            for(var direction:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                int a=x+direction.getStepX(),b=z+direction.getStepZ();
+                if(a>=x0 && a<x0+16 && b>=z0 && b<z0+16
+                        && chunk.getFluidState(pos.set(a,y,b)).is(net.minecraft.tags.FluidTags.WATER)) water++;
+            }
+            if(water<(surface.isAir()?2:1)) continue;
+            if(leaves) {
+                if(surface.is(net.minecraft.tags.BlockTags.LEAVES))
+                    chunk.setBlockState(pos.set(x,y,z),Blocks.WATER.defaultBlockState(),false);
+                for(int k=y+1;k<=y+2;k++) if(chunk.getBlockState(pos.set(x,k,z)).is(net.minecraft.tags.BlockTags.LEAVES))
+                    chunk.setBlockState(pos,Blocks.AIR.defaultBlockState(),false);
+                continue;
+            }
+            int top=y+1;
+            while(top<y+12 && chunk.getBlockState(pos.set(x,top,z)).is(Blocks.POINTED_DRIPSTONE)) top++;
+            if(top==y+12) continue;
+            for(int k=top-1;k>y;k--) chunk.setBlockState(pos.set(x,k,z),Blocks.AIR.defaultBlockState(),false);
+            for(int k=y;k>y-c.depth();k--) {
+                var block=chunk.getBlockState(pos.set(x,k,z));
+                if(block.is(Blocks.POINTED_DRIPSTONE) || block.isAir())
+                    chunk.setBlockState(pos,Blocks.WATER.defaultBlockState(),false);
+                else if(!block.is(Blocks.WATER)) break;
+            }
         }
     }
 
@@ -158,18 +244,26 @@ final class RiverOverworld extends NoiseBasedChunkGenerator {
         int x0=pos.getMinBlockX(),z0=pos.getMinBlockZ();
         var river=Mainstem.window(state.sampler(),x0,z0,extended);
         if(!river.rivers().isEmpty()) {
-            var boxes=new java.util.ArrayList<BoundingBox>();
+            record Guard(BoundingBox box,boolean road) {}
+            var boxes=new java.util.ArrayList<Guard>();
             for(var start:structures.startsForStructure(pos,s->true))
                 for(var piece:start.getPieces()) {
                     var box=piece.getBoundingBox();
-                    if(box.intersects(x0-3,z0-3,x0+18,z0+18)) boxes.add(box);
+                    if(box.intersects(x0-3,z0-3,x0+18,z0+18)) {
+                        boolean road=extended && piece instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pool
+                                && pool.getElement().getProjection()==net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection.TERRAIN_MATCHING
+                                && structures.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                                        .getResourceKey(start.getStructure()).map(key->key.location().getNamespace().equals("minecraft")
+                                                && key.location().getPath().startsWith("village_")).orElse(false);
+                        boxes.add(new Guard(box,road));
+                    }
                 }
             var cursor=new BlockPos.MutableBlockPos();
             for(int z=z0;z<z0+16;z++) for(int x=x0;x<x0+16;x++) {
                 int floor=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z);
                 var shape=profile(river.cross(x,z),floor);
                 if(shape==null) continue;
-                for(var box:boxes) shape=Continents.protect(shape,floor,x,z,box);
+                for(var guard:boxes) shape=guard(shape,floor,x,z,guard.box(),guard.road());
                 if(shape.kind()==Landform.Kind.BASE) continue;
                 int a=x,b=z;
                 Continents.shapeColumn(shape,floor,chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x,z),chunk,
