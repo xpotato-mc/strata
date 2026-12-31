@@ -4,7 +4,7 @@ Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を�
 
 **[地形試遊版 0.63.0-alpha.4 をダウンロード](https://github.com/xpotato-mc/strata/releases/download/v0.63.0-alpha.4/Strata-Terrain-Trial-1.21.1-0.63.0-alpha.4.zip)**
 
-新しい NeoForge 環境のゲームディレクトリに ZIP 内の mods と saves を展開し、「Strata | Field 36 (alpha 4)」を開く。T で川岸・杉の村・海柱跡・旧神殿地点・海底神殿・岩山・キノコ島を選択できる。従来の 4 地点は「Strata | Terrain Trial 42 (alpha 4)」に収録。[導入と操作方法](tools/trial/README.md)
+新しい NeoForge 環境のゲームディレクトリに ZIP 内の mods と saves を展開し、「Strata | Field 36 (alpha 4)」を開く。T で川岸・杉の村・海柱跡・旧神殿地点・海底神殿・岩山・キノコ島を選択できる。丘陵を含む 5 地点は「Strata | Terrain Trial 42 (alpha 4)」に収録。[導入と操作方法](tools/trial/README.md)
 
 [世界生成の開発計画と完成条件](tools/world-foundations.md)
 [森林と水辺の生き物8種と自然出現の設定](tools/regions-030.md)

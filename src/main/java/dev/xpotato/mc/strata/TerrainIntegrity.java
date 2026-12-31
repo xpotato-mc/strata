@@ -31,8 +31,20 @@ final class TerrainIntegrity {
                     else if(!b.isAir()) break;
                     y--;
                 }
-                if(y<sea-9 || !chunk.getBlockState(p.setY(y)).blocksMotion()) continue;
-                if(!wet && (gap<sea-1 || gap-y>3)) continue;
+                if(y<sea-9) {
+                    // A very thin lip above deep water would require a tall pier.
+                    // Erode just the lip; never drain a dry cave or remove a thick bank.
+                    if(wet && top<=sea+2 && top-gap<=2 && chunk.getBlockState(p.setY(sea-1)).is(Blocks.WATER)) {
+                        boolean natural=true;
+                        for(int k=gap+1;k<=top;k++) natural&=rock(chunk.getBlockState(p.setY(k)));
+                        if(natural) for(int k=gap+1;k<=top;k++)
+                            chunk.setBlockState(p.setY(k),(k<=sea?Blocks.WATER:Blocks.AIR).defaultBlockState(),false);
+                    }
+                    continue;
+                }
+                if(!chunk.getBlockState(p.setY(y)).blocksMotion()) continue;
+                boolean falling=chunk.getBlockState(p.setY(gap+1)).getBlock() instanceof net.minecraft.world.level.block.FallingBlock;
+                if(!wet && (gap<sea-1 || gap-y>(falling?6:3))) continue;
                 for(int k=y+1;k<=gap;k++) chunk.setBlockState(p.setY(k),Blocks.STONE.defaultBlockState(),false);
             }
     }

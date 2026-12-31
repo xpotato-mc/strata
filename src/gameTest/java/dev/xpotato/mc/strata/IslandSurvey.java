@@ -97,7 +97,15 @@ final class IslandSurvey {
         chunk.setBlockState(cap.below(2),Blocks.WATER.defaultBlockState(),false);
         chunk.setBlockState(cap.below(),Blocks.WATER.defaultBlockState(),false);
         chunk.setBlockState(cap,Blocks.GRASS_BLOCK.defaultBlockState(),false);
+        var lip=new BlockPos(13,64,4);
+        chunk.setBlockState(lip,Blocks.GRASS_BLOCK.defaultBlockState(),false);
+        for(int k=2;k<=12;k++) chunk.setBlockState(lip.below(k),Blocks.WATER.defaultBlockState(),false);
+        var sandLip=new BlockPos(12,67,12);
+        chunk.setBlockState(sandLip,Blocks.SAND.defaultBlockState(),false);
+        chunk.setBlockState(sandLip.below(5),Blocks.SANDSTONE.defaultBlockState(),false);
         TerrainIntegrity.anchorShallows(chunk,62);
+        h.assertTrue(chunk.getBlockState(sandLip.below()).is(Blocks.STONE),"sand over dry gap");
+        h.assertTrue(chunk.getBlockState(lip).isAir() && chunk.getBlockState(lip.below(2)).is(Blocks.WATER),"deep lip");
         h.assertTrue(chunk.getBlockState(cap.below()).is(Blocks.STONE) && chunk.getBlockState(cap.below(2)).is(Blocks.STONE),"water beneath bank");
         System.out.println("HIGH_ROCK_OK");
     }

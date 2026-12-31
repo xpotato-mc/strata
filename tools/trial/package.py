@@ -30,7 +30,7 @@ d.update(GameType=integer(3),Difficulty=(1,b'\0'),
          DayTime=long(4100),Time=long(0),
          GameRules=(10,compound({k:(8,string(v)) for k,v in dict(doDaylightCycle='false',doWeatherCycle='false',spawnRadius='0',sendCommandFeedback='false').items()})))
 sites=[('coast','村と海岸',-9645,146,-2953,-95,69),('bay','小湾',-24224,161,-3777,-19,60),
-       ('river','中州',-26342,137,-2801,180,58),('lake','氷河湖',199033,179,-399056,125,26)]
+       ('river','中州',-26342,137,-2801,180,58),('lake','氷河湖',199033,179,-399056,125,26),('range','丘陵',4185,172,-10864,0,28)]
 field=[('coast','川岸',-1711,88,-346,0,77),('village','杉の村',-1840,125,-468,100,55),
        ('isle','海柱跡',-761,83,-841,0,80),('oldsite','旧神殿地点',-322,20,-949,-18,30),('temple','海底神殿',400,0,674,0,24),
        ('hill','岩山',4450,123,-1900,-160,32),('mushroom','キノコ島',5584,149,-52368,0,78)]
