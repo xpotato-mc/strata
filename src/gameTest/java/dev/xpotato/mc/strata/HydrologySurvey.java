@@ -35,6 +35,47 @@ public final class HydrologySurvey {
                         var state=RandomState.create(settings.value(),noises,seed);
                         int sea=base.getSeaLevel()-1;
                         long start=System.nanoTime();
+                        boolean band="1".equals(System.getenv("STRATA_VALLEY_BANDS"));
+                        if(band || "1".equals(System.getenv("STRATA_VALLEY12"))) {
+                            var grid=DrainageAtlas.read(dir.resolve(seed+".grid"));
+                            var input=new DrainagePlan.Sample[129*129];
+                            for(int i=0;i<input.length;i++) input[i]=grid.mesh().at(i).sample();
+                            var plan=new ValleyNetwork(129,sea,input).solve(4);
+                            if(band) {
+                                var heights=new java.util.HashMap<OutletSurvey.Pos,Integer>();
+                                for(String row:Files.readAllLines(dir.resolve(seed+".axis12"))) {
+                                    var r=row.split(" ");
+                                    heights.put(new OutletSurvey.Pos(Integer.parseInt(r[0]),Integer.parseInt(r[1])),Integer.parseInt(r[2]));
+                                }
+                                for(int source:plan.springs()) {
+                                    boolean submerged=false,dry=true;
+                                    var strip=new java.util.LinkedHashSet<OutletSurvey.Pos>();
+                                    for(int j=source;plan.points().get(j).next()>=0;j=plan.points().get(j).next()) {
+                                        var a=plan.points().get(j);
+                                        var b=plan.points().get(a.next());
+                                        for(int k=0;k<=64;k++) {
+                                            var pos=ValleyGrade.at(a,b,k);
+                                            if(k%4==0) {
+                                                if(heights.get(pos)<sea) submerged=true;
+                                                else if(submerged) dry=false;
+                                            }
+                                            for(int x=-4;x<=4;x++) for(int z=-4;z<=4;z++)
+                                                strip.add(new OutletSurvey.Pos(pos.x()+x,pos.z()+z));
+                                        }
+                                    }
+                                    if(dry) recordColumns(dir.resolve(seed+"_"+source+".band12"),strip,base,state,bounds,sea);
+                                }
+                                return null;
+                            }
+                            var area=new java.util.LinkedHashSet<OutletSurvey.Pos>();
+                            for(var a:plan.points().values()) if(a.next()>=0) {
+                                var b=plan.points().get(a.next());
+                                for(int k=0;k<=64;k+=4) area.add(new OutletSurvey.Pos(
+                                        a.x()+(b.x()-a.x())*k/64,a.z()+(b.z()-a.z())*k/64));
+                            }
+                            recordColumns(dir.resolve(seed+".axis12"),area,base,state,bounds,sea);
+                            return null;
+                        }
                         boolean wide="1".equals(System.getenv("STRATA_WIDE"));
                         if(wide || "1".equals(System.getenv("STRATA_RAPIDS"))) {
                             int radius=wide?12:3;

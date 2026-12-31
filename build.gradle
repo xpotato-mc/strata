@@ -203,3 +203,16 @@ if (!spawnSurvey) {
         }
     }
 }
+
+if (!spawnSurvey) {
+    tasks.register('valleyNetworkAudit', JavaExec) {
+        dependsOn 'checkDrainage'
+        classpath = sourceSets.gameTest.output.classesDirs + sourceSets.main.output.classesDirs
+        mainClass = 'dev.xpotato.mc.strata.ValleyNetworkAudit'
+        doFirst {
+            def grids = fileTree('build/hydro-survey/hydrology').matching { include '*.grid' }.files
+            if (grids.empty) throw new GradleException('Collect grade survey first')
+            args grids.sort().collect { it.absolutePath }
+        }
+    }
+}
