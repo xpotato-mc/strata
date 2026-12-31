@@ -125,7 +125,15 @@ final class Mainstem {
             if(s.wet() && s.water()==stage) return s;
             double t=bank/32;
             int y=(int)Math.round(stage+(s.floor()-stage)*t*t*(3-2*t));
-            if(s.wet() && s.water()>y && bank>2) return new Landform.Shape(s.kind(),y,s.water(),s.form());
+            // Keep a dry divide against higher lakes. Two adjacent sources can
+            // otherwise regenerate a sheet of water above the sailing surface.
+            if(s.wet() && s.water()>stage) {
+                if(bank>=16) return s;
+                double u=Math.min(1,bank/10);
+                y=stage+1+(int)Math.round((s.water()-stage)*u*u*(3-2*u));
+            } else if(s.wet() && s.water()>y && bank>2) {
+                return new Landform.Shape(s.kind(),y,s.water(),s.form());
+            }
             return new Landform.Shape(Landform.Kind.BANK,y,y);
         }
     }

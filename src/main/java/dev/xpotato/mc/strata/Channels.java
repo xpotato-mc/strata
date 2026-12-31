@@ -86,7 +86,7 @@ final class Channels {
             var s=shapes[x+16*z];
             if(edges && (s.kind()==Landform.Kind.BANK || s.kind()==Landform.Kind.LAKE))
                 WaterEdges.decorate(chunk,grid,shapes,x,z,x0,z0,sea);
-            if(s.kind()==Landform.Kind.BANK && s.floor()>sea+2)
+            if(s.kind()==Landform.Kind.BANK && s.floor()>sea+2 && grid.crossing(x,z)==null)
                 spring(chunk,grid,shapes,x,z,x0,z0,s.floor(),sea);
             if(!s.channel()) continue;
             int a=x0+x,b=z0+z;

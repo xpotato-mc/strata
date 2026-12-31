@@ -15,6 +15,13 @@ public final class PassageTests {
         var reg=h.getLevel().registryAccess();
         var gen=(Continents)reg.registryOrThrow(Registries.WORLD_PRESET).get(ResourceLocation.parse("strata:continents")).overworld().orElseThrow().generator();
         var noise=reg.registryOrThrow(Registries.NOISE).asLookup();
+        // High lateral water must not meet the boat lane at a vertical water face.
+        var lake=new Landform.Shape(Landform.Kind.LAKE,60,65);
+        for(int i=0;i<16;i++) {
+            var bank=new Mainstem.Cross(5+i,5,62,3,net.minecraft.core.Direction.NORTH).cut(lake);
+            h.assertTrue(!bank.wet() && bank.floor()>62,"unsealed bank "+i);
+            if(i>=10) h.assertTrue(bank.floor()>lake.water(),"no divide");
+        }
         int rivers=0,checks=0;
         for(long seed:new long[]{42,-7401689137358634793L,-3798231996145433414L}) {
             var sampler=RandomState.create(gen.generatorSettings().value(),noise,seed).sampler();
