@@ -80,8 +80,22 @@ public final class HeightTests {
         var box=new net.minecraft.world.level.levelgen.structure.BoundingBox(5,101,5,11,108,11);
         var road=new VillageGround.Foot(box,Integer.MIN_VALUE);
         var house=new VillageGround.Foot(box,100);
+        site.setPersistedStatus(ChunkStatus.NOISE);
+        // A 25-block-thick floating plate. A fixed 14-deep probe would pass.
+        for(int y=VillageGround.ROOT;y<=90;y++)
+            if(y<=40 || y>=66)site.setBlockState(new BlockPos(8,y,8),Blocks.STONE.defaultBlockState(),false);
+        // Next column has lateral support and a real cave. No fill here.
+        for(int y=VillageGround.ROOT;y<=90;y++){
+            site.setBlockState(new BlockPos(5,y,5),Blocks.STONE.defaultBlockState(),false);
+            if(y>=66)site.setBlockState(new BlockPos(6,y,5),Blocks.STONE.defaultBlockState(),false);
+        }
         VillageGround.grade(site,List.of(road,house),shapes);
-        for(int y=87;y<=100;y++)h.assertTrue(site.getBlockState(new BlockPos(8,y,8)).blocksMotion(),"foundation "+y);
+        // Simulate carving that separates the two roof sections after grading.
+        for(int z=0;z<16;z++)for(int y=90;y<=100;y++)
+            site.setBlockState(new BlockPos(7,y,z),Blocks.AIR.defaultBlockState(),false);
+        VillageGround.ground(site,List.of(house,road));
+        h.assertTrue(site.getBlockState(new BlockPos(6,60,5)).isAir(),"connected cave filled");
+        for(int y=VillageGround.ROOT;y<=100;y++)h.assertTrue(site.getBlockState(new BlockPos(8,y,8)).blocksMotion(),"foundation "+y);
         h.assertTrue(shapes[7+16*8].channel() && site.getBlockState(new BlockPos(7,89,8)).isAir(),"river exclusion");
         h.assertTrue(shapes[0].floor()==90 && shapes[8*16+3].floor()>90 && shapes[8*16+3].floor()<100,"slope");
         System.out.println("VILLAGE27_OK");

@@ -307,6 +307,8 @@ final class Continents extends HeightBands {
         // The first participating chunk handles the complete 2x2 footprint.
         boolean enabled=layout>=20 && RiverNavigation.caverns() && RiverNavigation.groundwater();
         boolean gallery=enabled && KarstGallery.generate(w,chunk);
+        if(tall && !chunk.getAllReferences().isEmpty())
+            VillageGround.ground(chunk,VillageGround.sites(chunk.getPos(),structures));
         super.applyBiomeDecoration(w,chunk,structures);
         if(layout==46) {
             var origin=chunk.getPos();
@@ -347,6 +349,7 @@ final class Continents extends HeightBands {
             }
         }
         if(layout>=10) VillageWood.decorate(w,chunk,structures,layout>=11,layout>=36);
+        if(tall && !VillageGround.sites(chunk.getPos(),structures).isEmpty())VillageGround.paths(chunk);
     }
 
     @Override public void buildSurface(ChunkAccess chunk,WorldGenerationContext context,RandomState state,
