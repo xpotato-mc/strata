@@ -9,6 +9,17 @@ public final class RegionalAudit {
     private static final boolean GORGES=CURVES || Boolean.getBoolean("strata.gorges");
     private static int compare(RegionalAtlas.Window a,RegionalAtlas.Window b,RegionalAtlas.Box core) {
         int shared=0;
+        if(CURVES) {
+            var left=a.terrain().fans.links.stream().filter(l->l.path().stream().anyMatch(core::contains)).toList();
+            var right=b.terrain().fans.links.stream().filter(l->l.path().stream().anyMatch(core::contains)).toList();
+            if(!new java.util.HashSet<>(left).equals(new java.util.HashSet<>(right)))
+                throw new AssertionError("fan connectivity changed across windows "+core);
+            for(var l:left)for(var p:l.path())if(core.contains(p)) {
+                match(a,b,p.x(),p.z());
+                if(!java.util.Objects.equals(a.terrain().fans.material(p),b.terrain().fans.material(p)))
+                    throw new AssertionError("fan deposit seam "+p);
+            }
+        }
         for(var p:a.terrain().positions()) if(core.contains(p)) {
             if(!a.terrain().cell(p).equals(b.terrain().cell(p)) || a.terrain().fallingTop(p.x(),p.z())!=b.terrain().fallingTop(p.x(),p.z())) throw new AssertionError("water "+p);
             shared++;
@@ -107,7 +118,86 @@ public final class RegionalAudit {
         }
         javax.imageio.ImageIO.write(image,"png",path.toFile());
     }
+    private static void fans(String seed,RegionalAtlas.Window wide) {
+        var t=wide.terrain();
+        var used=new java.util.HashSet<Pos>();
+        for(var link:t.fans.links) {
+            var path=link.path();
+            if(path.size()<3 || link.diverted()<=0 || link.diverted()>link.flow())
+                throw new AssertionError("invalid fan budget "+link);
+            boolean full=link.flow()==link.diverted();
+            if(full && link.kind()!=RiverScale.Kind.STREAM)
+                throw new AssertionError("navigable channel lost "+link);
+            var intake=path.getFirst();
+            var end=path.getLast();
+            int stage=Integer.MAX_VALUE;
+            for(int i=0;i<path.size();i++) {
+                var p=path.get(i);
+                if(!used.add(p))throw new AssertionError("duplicate groundwater path "+p);
+                if(i>0) {
+                    var prev=path.get(i-1);
+                    if(Math.max(Math.abs(prev.x()-p.x()),Math.abs(prev.z()-p.z()))!=1)
+                        throw new AssertionError("groundwater gap "+p);
+                }
+                var layer=t.fans.material(p);
+                if(layer==null || !layer.aquifer() || layer.depth()<2 ||
+                        (p.equals(end) && !layer.outlet()))
+                    throw new AssertionError("missing aquifer or outlet "+p);
+                boolean dry=full && i>0 && i<path.size()-1;
+                var c=t.column(p.x(),p.z());
+                if(dry) {
+                    if(!layer.dryBed() || c.river() || t.cell(p)!=null || c.bed()!=c.top())
+                        throw new AssertionError("submerged dry bed "+p);
+                } else {
+                    if(!c.river() || c.bed()>=c.top() || t.cell(p)==null || c.top()!=t.cell(p).y() || c.top()>stage)
+                        throw new AssertionError("missing or uphill surface water "+p);
+                    stage=c.top();
+                }
+            }
+            // Cross-check the physical channel independently of the groundwater edge.
+            int dx=Integer.signum(end.x()-intake.x()),dz=Integer.signum(end.z()-intake.z());
+            int prior=Integer.MAX_VALUE;
+            for(int i=0;i<path.size();i++) {
+                var p=path.get(i);
+                var col=t.column(p.x(),p.z());
+                if(col.top()>prior)throw new AssertionError("reverse fan grade "+p);
+                prior=col.top();
+                for(int k=-12;k<=12;k++) {
+                    var q=new Pos(intake.x()+dx*i-dz*k,intake.z()+dz*i+dx*k);
+                    var c=t.column(q.x(),q.z());
+                    if(!c.river())continue;
+                    if(full && i>0 && i<path.size()-1)throw new AssertionError("wet bypass "+q);
+                    for(int j=0;j<4;j++) {
+                        var n=AtlasTerrain.side(q,j);
+                        var bank=t.column(n.x(),n.z());
+                        if(!bank.river() && bank.bed()<c.top())throw new AssertionError("low margin "+q);
+                    }
+                }
+                if(!full && i>0) {
+                    var prev=path.get(i-1);
+                    var bridge=new Pos(prev.x()+dx,prev.z()+dz);
+                    if(!t.column(bridge.x(),bridge.z()).river())throw new AssertionError("diagonal gap "+p);
+                }
+            }
+            int pool=0;
+            for(int x=end.x()-18;x<=end.x()+18;x++)for(int z=end.z()-18;z<=end.z()+18;z++) {
+                var p=new Pos(x,z);var layer=t.fans.material(p);
+                if(layer==null || !layer.outlet())continue;
+                pool++;
+                var mouth=t.column(x,z);
+                if(!mouth.river() || mouth.top()!=stage)throw new AssertionError("outlet level");
+                for(int k=0;k<4;k++) {
+                    var q=AtlasTerrain.side(p,k);var bank=t.column(q.x(),q.z());
+                    if(!bank.river() && bank.bed()<stage)throw new AssertionError("spring spill");
+                }
+            }
+            if(wide.box().contains(intake))System.out.printf("TOE,%s,%d,%d,%d%n",seed,end.x(),end.z(),pool);
+            if(wide.box().contains(intake))System.out.printf("FAN,%s,%d,%d,%d,%d,%s,%d,%d,%d%n",
+                    seed,intake.x(),intake.z(),end.x(),end.z(),link.kind(),link.flow(),link.diverted(),path.size()-1);
+        }
+    }
     private static void measure(String seed,RegionalAtlas.Window wide,Highlands field) {
+        if(CURVES)fans(seed,wide);
         var terrain=wide.terrain();
         for(var s:terrain.springs) {
             var cells=new java.util.HashSet<>(s.path());
@@ -201,6 +291,16 @@ public final class RegionalAudit {
     }
     private static int owner(int i) {return Math.floorDiv(i+4096,8192);}
     public static void main(String[] args) throws Exception {
+        if(CURVES) {
+            for(int flow=1;flow<=4096;flow++)for(var kind:RiverScale.Kind.values()) {
+                int through=FanPlan.transfer(kind,flow,60);
+                if(through<0 || through>Math.min(flow,60) ||
+                   kind==RiverScale.Kind.GREAT && through>flow/8 ||
+                   kind==RiverScale.Kind.RIVER && through>flow/3 ||
+                   kind==RiverScale.Kind.STREAM && through!=Math.min(flow,60))
+                    throw new AssertionError("surface flow reserve");
+            }
+        }
         if(GORGES) {
             if(GorgeProfile.classify((u,v)->0)!=GorgeProfile.Kind.OPEN ||
                GorgeProfile.classify((u,v)->Math.max(0,v))!=GorgeProfile.Kind.OPEN ||

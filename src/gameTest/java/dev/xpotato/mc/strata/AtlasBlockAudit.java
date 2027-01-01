@@ -19,6 +19,13 @@ final class AtlasBlockAudit {
             var c=terrain.column(x,z);
             int high=Math.max(c.top(),terrain.fallingTop(x,z));
             var column=writer.column(x,z,bounds);
+            var layer=terrain.fans.material(new OutletSurvey.Pos(x,z));
+            if(layer!=null && layer.aquifer()) {
+                int bed=c.bed()-bounds.getMinBuildHeight();
+                if(!column[bed-layer.depth()+1].is(net.minecraft.world.level.block.Blocks.PACKED_MUD)
+                    || layer.outlet() && !column[bed].is(net.minecraft.world.level.block.Blocks.CLAY))
+                    throw new AssertionError("fan sediment "+x+","+z);
+            }
             if(chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z)+1!=writer.height(x,z,Heightmap.Types.OCEAN_FLOOR_WG) ||
                chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x,z)+1!=writer.height(x,z,Heightmap.Types.WORLD_SURFACE_WG)) throw new AssertionError("height "+at);
             for(int y=bounds.getMinBuildHeight();y<=Math.max(high+1,writer.height(x,z,Heightmap.Types.WORLD_SURFACE_WG));y++) {
@@ -100,6 +107,13 @@ final class AtlasBlockAudit {
             hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
         }
         if(curves) {
+            var fans=new LinkedHashSet<ChunkPos>();
+            for(var l:reference.terrain().fans.links)for(var p:l.path()) {
+                if(reference.box().distance(p.x(),p.z())>reference.box().radius()-16)continue;
+                fans.add(new ChunkPos(p.x()>>4,p.z()>>4));
+            }
+            for(var q:fans)hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
+            System.out.printf("FANCHUNKS,%d,%d%n",seed,fans.size());
             var banks=writer.banks;
             FallTest.sideSample(seed,reference.terrain());
             if(seed==3153243115628326228L || seed==-3846172975890130645L) {

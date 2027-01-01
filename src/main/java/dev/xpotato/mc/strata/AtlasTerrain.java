@@ -19,6 +19,7 @@ final class AtlasTerrain {
     final Stats stats;
     private final Highlands mountains;
     private final Map<Pos,Integer> falling=new HashMap<>(),pools=new HashMap<>();
+    final FanPlan fans=new FanPlan();
     final List<Highlands.Ridge> gorges=new ArrayList<>();
     final List<SideSpring> springs=new ArrayList<>();
     private final Map<Pos,Integer> sideFalls=new HashMap<>();
@@ -212,6 +213,7 @@ final class AtlasTerrain {
             addSpring(r,true);
             addSpring(r,false);
         }
+        for(var r:gorges)fans.build(this,r,water);
         stats=new Stats(chosen,admitted,boundary,rejected,trees,water.size(),failures);
     }
     void write(java.nio.file.Path file) throws java.io.IOException {
@@ -246,6 +248,8 @@ final class AtlasTerrain {
             }
             return new Column(cell.y()-pools.getOrDefault(pos,depth),cell.y(),true);
         }
+        var terrace=fans.level(pos);
+        if(terrace!=null)return new Column(terrace,terrace,false);
         int h=plan.surface().height(x,z);
         if(h<plan.sea()) return new Column(h,plan.sea(),false);
         if(mountains!=null) {

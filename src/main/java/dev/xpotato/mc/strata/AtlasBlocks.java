@@ -13,10 +13,12 @@ import java.util.EnumSet;
 final class AtlasBlocks {
     private final AtlasTerrain terrain;
     final GorgeBanks banks;
+    private final FanBlocks sediment;
     private final SimplexNoise cavity,table;
     AtlasBlocks(AtlasTerrain terrain,long seed) {
         this.terrain=terrain;
         banks=new GorgeBanks(terrain,seed);
+        sediment=new FanBlocks(seed);
         cavity=new SimplexNoise(RandomSource.create(seed^0x61b16e54L));
         table=new SimplexNoise(RandomSource.create(seed^0x728139a5L));
     }
@@ -54,6 +56,7 @@ final class AtlasBlocks {
         if(c.bed()<low+5 || high>=chunk.getMaxBuildHeight()) throw new IllegalArgumentException("world height");
         var p=new OutletSurvey.Pos(x,z);
         var face=banks.faces.get(p);
+        var deposit=terrain.fans.material(p);
         boolean rock=!terrain.rocks.isEmpty() && terrain.rocks.containsKey(new OutletSurvey.Pos(x,z));
         int aquifer=-18+(int)Math.round(12*table.getValue(x/180.0,z/180.0));
         for(int y=low;y<=high;y++) {
@@ -61,6 +64,8 @@ final class AtlasBlocks {
             if(y==low) b=Blocks.BEDROCK.defaultBlockState();
             else if(y>c.top()) b=curtain(y==high);
             else if(y>c.bed()) b=Blocks.WATER.defaultBlockState();
+            else if(deposit!=null && c.bed()-y<deposit.depth())
+                b=sediment.layer(p,deposit,c.bed()-y,c.top()>c.bed());
             else if(y<=c.bed()-12 && y<32 && y>low+5 && cavity.getValue(x/42.0,y/23.0,z/42.0)>.56) {
                 if(y>aquifer) continue;
                 b=Blocks.WATER.defaultBlockState();
