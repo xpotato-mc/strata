@@ -17,7 +17,7 @@ sourceSets {
     atlas {}
     gameTest {
         if (spawnSurvey) java.include '**/SpawnSurvey.java'
-        else if (hydroSurvey) java.include '**/StreamSectionTest.java', '**/HydrologySurvey.java', '**/DrainageChecks.java', '**/DrainageAtlas.java', '**/ReliefAudit.java', '**/ValleyRelief.java', '**/BasinChecks.java', '**/BasinPreparation.java', '**/LandscapeEvolution.java', '**/EvolutionAudit.java', '**/BankAudit.java', '**/DryBasin.java', '**/StageTree.java', '**/JoinAudit.java', '**/ValleySearch.java', '**/SlopeSurvey.java'
+        else if (hydroSurvey) java.include '**/AtlasReplay.java', '**/AtlasBlockAudit.java', '**/StreamSectionTest.java', '**/HydrologySurvey.java', '**/DrainageChecks.java', '**/DrainageAtlas.java', '**/ReliefAudit.java', '**/ValleyRelief.java', '**/BasinChecks.java', '**/BasinPreparation.java', '**/LandscapeEvolution.java', '**/EvolutionAudit.java', '**/BankAudit.java', '**/DryBasin.java', '**/StageTree.java', '**/JoinAudit.java', '**/ValleySearch.java', '**/SlopeSurvey.java'
         else java.exclude '**/SpawnSurvey.java', '**/HydrologySurvey.java'
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
@@ -225,6 +225,20 @@ if (!spawnSurvey) {
         doFirst {
             def grids = fileTree('build/hydro-survey/hydrology').matching { include '*.grid' }.files
             if (grids.empty) throw new GradleException('Collect grade survey first')
+            args grids.sort().collect { it.absolutePath }
+        }
+    }
+}
+
+if (!spawnSurvey) {
+    tasks.register('atlasReplay', JavaExec) {
+        maxHeapSize = '2g'
+        dependsOn 'checkDrainage'
+        classpath = sourceSets.gameTest.output.classesDirs + sourceSets.main.output.classesDirs
+        mainClass = 'dev.xpotato.mc.strata.AtlasReplay'
+        doFirst {
+            def grids = fileTree('build/hydro-survey/hydrology').matching { include '*.climate14' }.files
+            if (grids.empty) throw new GradleException('Collect atlas climate first')
             args grids.sort().collect { it.absolutePath }
         }
     }

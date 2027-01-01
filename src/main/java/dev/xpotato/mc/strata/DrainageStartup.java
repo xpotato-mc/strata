@@ -40,6 +40,14 @@ public final class DrainageStartup {
         worker=Thread.ofPlatform().daemon().name("Strata drainage preview").start(()->{
             long start=System.nanoTime();
             try {
+                if(Boolean.getBoolean("strata.hydrology.atlasPreview")) {
+                    var state=RandomState.create(settings.value(),noises,seed);
+                    var plan=WaterAtlas.create(257,sea,AtlasClimate.sample(state.sampler(),257));
+                    var terrain=new AtlasTerrain(plan);
+                    terrain.write(path.resolveSibling("continental-v14-atlas.csv"));
+                    LOG.info("Strata atlas preview: {} lakes, {}",plan.lakes(),terrain.stats);
+                    return;
+                }
                 if(valley) {
                     var base=new NoiseBasedChunkGenerator(source,settings);
                     var state=RandomState.create(settings.value(),noises,seed);
