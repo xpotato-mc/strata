@@ -41,8 +41,12 @@ final class IntegratedAtlas {
     // per-thread shortcut must not extend the lifetime of an evicted tile.
     private record Hit(long key,java.lang.ref.WeakReference<Tile> ref) {}
     private final ThreadLocal<Hit> recent=new ThreadLocal<>();
+    // One key convention for repeated queries, prefetch checks and the LRU.
+    private static long tileKey(int x,int z) {
+        return ChunkPos.asLong(Math.floorDiv(x+512,1024),Math.floorDiv(z+512,1024));
+    }
     Tile tile(int x,int z) {
-        long key=ChunkPos.asLong(Math.floorDiv(x+512,1024),Math.floorDiv(z+512,1024));
+        long key=tileKey(x,z);
         var hit=recent.get();
         if(hit!=null && hit.key==key){
             var t=hit.ref.get();
@@ -58,6 +62,9 @@ final class IntegratedAtlas {
     private final java.util.concurrent.atomic.AtomicBoolean warming=new java.util.concurrent.atomic.AtomicBoolean();
     private static final boolean LOOKAHEAD=!Boolean.getBoolean("strata.noLookahead")
             && Runtime.getRuntime().availableProcessors()>=4;
+    boolean cached(int x,int z){
+        synchronized(cache){return cache.containsKey(tileKey(x,z));}
+    }
     void approach(int x,int z){
         if(!LOOKAHEAD || warming.get())return;
         int dx=Math.floorMod(x+512,1024)/16,dz=Math.floorMod(z+512,1024)/16;
@@ -67,8 +74,7 @@ final class IntegratedAtlas {
         else if(dz>=50 && dz<=53)z+=1024;
         else return;
         int a=x,b=z;
-        long key=ChunkPos.asLong(Math.floorDiv(a+512,1024),Math.floorDiv(b+512,1024));
-        synchronized(cache){if(cache.containsKey(key))return;}
+        if(cached(a,b))return;
         if(!warming.compareAndSet(false,true))return;
         Thread.ofPlatform().name("Strata approaching watershed").daemon().priority(Thread.MIN_PRIORITY).start(()->{
             try {load(a,b);}
@@ -82,7 +88,7 @@ final class IntegratedAtlas {
     }
     private Tile load(int x,int z) {
         int cx=Math.floorDiv(x+512,1024)*1024,cz=Math.floorDiv(z+512,1024)*1024;
-        long key=ChunkPos.asLong(cx,cz);
+        long key=tileKey(x,z);
         // Permit active tiles to be used during a cold survey. Publish a
         // fully constructed tile once, with the original eight-entry bound.
         synchronized(cache){var hit=cache.get(key);if(hit!=null)return hit;}

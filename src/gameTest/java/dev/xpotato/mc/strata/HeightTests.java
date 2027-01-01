@@ -54,6 +54,13 @@ public final class HeightTests {
         var biomes=new BiomeManager((a,b,c)->g.getBiomeSource().getNoiseBiome(a,b,c,state.sampler()),seed);
         for(int[] point:new int[][]{{-1870,329},{532,1563},{281,-635}}) {
             int x=point[0],z=point[1];
+            // A completed survey must satisfy prefetch anywhere inside its tile.
+            var surveyed=g.atlas(state);
+            surveyed.tile(x,z);
+            int west=Math.floorDiv(x+512,1024)*1024-512;
+            int north=Math.floorDiv(z+512,1024)*1024-512;
+            h.assertTrue(surveyed.cached(west,north) && surveyed.cached(west+1023,north+1023),
+                    "watershed prefetch missed a resident tile");
             var chunk=new ProtoChunk(new ChunkPos(x>>4,z>>4),UpgradeData.EMPTY,bounds,registry,null);
             if(HeightBands.SHARE)HeightBands.prepare(registry,chunk.getSections());
             g.createBiomes(state,blender,structures,chunk).join();
