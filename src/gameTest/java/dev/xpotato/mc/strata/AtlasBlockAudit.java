@@ -114,6 +114,14 @@ final class AtlasBlockAudit {
             }
             for(var q:fans)hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
             System.out.printf("FANCHUNKS,%d,%d%n",seed,fans.size());
+            int tested=0;
+            for(var p:reference.terrain().floodplain.lakes) {
+                if(reference.box().distance(p.x(),p.z())>reference.box().radius()-24)continue;
+                var q=new ChunkPos(p.x()>>4,p.z()>>4);
+                hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
+                if(++tested==3)break;
+            }
+            System.out.printf("OXBOWCHUNKS,%d,%d%n",seed,tested);
             var banks=writer.banks;
             FallTest.sideSample(seed,reference.terrain());
             if(seed==3153243115628326228L || seed==-3846172975890130645L) {

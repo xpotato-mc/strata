@@ -53,7 +53,7 @@ final class ReachCurve {
         }
         // Smooth through internal graph nodes, sharing exactly one rounded
         // endpoint between the incoming and outgoing sections at every pass.
-        for(int pass=0;pass<4;pass++) {
+        for(int pass=0;pass<5;pass++) {
             var next=new TreeMap<Integer,D[]>();
             for(int i:edges) {
                 var q=sections.get(i);var r=q.clone();
@@ -133,16 +133,20 @@ final class ReachCurve {
         double dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
         if(len==0)return List.of(new Option(raw,0));
         double nx=-dz/len,nz=dx/len;
-        double wave=9*Math.sin(raw.x*.0207+raw.z*.0171+y*.013)
-                +6*Math.cos(raw.z*.031-raw.x*.023)+3*Math.sin(raw.x*.047-raw.z*.052);
+        // Let the bend wavelength vary along the valley.
+        double warp=RiverNoise.sample(raw.x,raw.z,111,51);
+        double x0=raw.x+26*warp,z0=raw.z+24*RiverNoise.sample(raw.x,raw.z,139,52);
+        double wave=13*Math.sin(x0*.026+z0*.022+y*.013)
+                +9*Math.cos(z0*.034-x0*.027)+8*RiverNoise.sample(x0,z0,44,53);
+        wave=Math.clamp(wave,-19,19);
         var choices=new ArrayList<Option>();
-        for(int i=-16;i<=16;i+=2) {
+        for(int i=-20;i<=20;i+=2) {
             D p=mix(raw,new D(target.x+i*nx,target.z+i*nz),strength);
             int x=(int)Math.round(p.x),z=(int)Math.round(p.z);
-            if(!relief.contains(x-4,z-4)||!relief.contains(x+4,z+4)||Math.hypot(x-raw.x,z-raw.z)>19)continue;
+            if(!relief.contains(x-4,z-4)||!relief.contains(x+4,z+4)||Math.hypot(x-raw.x,z-raw.z)>21)continue;
             int h=relief.height(x,z),low=h;
             for(int side:new int[]{-3,3})low=Math.min(low,relief.height((int)Math.round(x+nx*side),(int)Math.round(z+nz*side)));
-            double cost=(i-wave)*(i-wave)*.04+4*Math.pow(Math.max(0,y-low),2)+3*Math.pow(Math.max(0,h-y-2),2);
+            double cost=(i-wave)*(i-wave)*.065+4*Math.pow(Math.max(0,y-low),2)+3*Math.pow(Math.max(0,h-y-2),2);
             choices.add(new Option(p,cost));
         }
         return choices.isEmpty()?List.of(new Option(raw,0)):choices;

@@ -20,6 +20,7 @@ final class AtlasTerrain {
     private final Highlands mountains;
     private final Map<Pos,Integer> falling=new HashMap<>(),pools=new HashMap<>();
     final FanPlan fans=new FanPlan();
+    final Floodplain floodplain;
     final List<Highlands.Ridge> gorges=new ArrayList<>();
     final List<SideSpring> springs=new ArrayList<>();
     private final Map<Pos,Integer> sideFalls=new HashMap<>();
@@ -174,7 +175,7 @@ final class AtlasTerrain {
             if(!in) continue;
             chosen+=group.size();
             RiverScale.Shape shape=null;
-            for(double strength:curves?new double[]{1,.42,0}:new double[]{0}) {
+            for(double strength:curves?new double[]{1,.70,.42,.22,0}:new double[]{0}) {
                 var curve=strength==0?null:new ReachCurve(graph,group,p.surface(),mountains,strength);
                 if(curve!=null && !curve.simple())continue;
                 var tree=new ValleyTree(graph,group,p.surface(),p.sea(),curve);
@@ -214,6 +215,7 @@ final class AtlasTerrain {
             addSpring(r,false);
         }
         for(var r:gorges)fans.build(this,r,water);
+        floodplain=new Floodplain(this);
         stats=new Stats(chosen,admitted,boundary,rejected,trees,water.size(),failures);
     }
     void write(java.nio.file.Path file) throws java.io.IOException {
@@ -236,15 +238,26 @@ final class AtlasTerrain {
     Set<Pos> positions() {return Collections.unmodifiableSet(water.keySet());}
     Column column(int x,int z) {
         var pos=new Pos(x,z);
+        if(floodplain!=null) {
+            var terrace=floodplain.columns.get(pos);
+            if(terrace!=null)return terrace;
+        }
         var cell=water.get(pos);
         if(cell!=null) {
             int depth=2;
             if(curves && cell.kind()!=RiverScale.Kind.STREAM) {
-                double pool=Math.sin(.047*x+.035*z)+Math.cos(.069*z-.028*x);
-                depth=cell.form()==RiverScale.Form.WIDE?(pool>0?2:1):
-                        (cell.kind()==RiverScale.Kind.GREAT?5:3)+(int)Math.round(pool*.5);
-                if(cell.form()==RiverScale.Form.OUTER)depth++;
-                if(cell.form()==RiverScale.Form.INNER)depth=Math.max(2,depth-1);
+                // Riffle/pool sequences vary independently of the small bed relief.
+                // Only the added shallows may drop below two blocks of water.
+                double pool=RiverNoise.sample(x,z,29,1151);
+                double bed=RiverNoise.sample(x,z,7,1237);
+                if(cell.form()==RiverScale.Form.WIDE) {
+                    depth=pool+.8*bed>0?2:1;
+                } else {
+                    int scour=cell.form()==RiverScale.Form.OUTER?1:
+                            cell.form()==RiverScale.Form.INNER?-1:0;
+                    int base=cell.kind()==RiverScale.Kind.GREAT?5:3;
+                    depth=Math.max(2,base+scour+(int)Math.round(1.45*pool+.76*bed));
+                }
             }
             return new Column(cell.y()-pools.getOrDefault(pos,depth),cell.y(),true);
         }

@@ -124,8 +124,8 @@ final class RiverScale {
             s.water.put(p,new Cell(c.y,c.kind,form));
         }
         if(curve!=null) {
-            s.shelves();
             for(int edge:edges)s.bend(curve.line(edge));
+            s.shelves();
         }
         return new Shape(Collections.unmodifiableMap(s.water),Set.copyOf(s.locked),Set.copyOf(s.lips));
     }
@@ -193,42 +193,51 @@ final class RiverScale {
             }
         }
     }
-    // Signed curvature identifies the inside of the turn. Only alter depth,
-    // retaining two blocks over the shallowest point of the navigation lane.
+    // A longer baseline suppresses turns introduced by rounding the centreline.
+    // Classify the existing lane first so its side can guide shelf growth.
     private void bend(List<Pos> line) {
-        for(int i=8;i+8<line.size();i++) {
-            var a=line.get(i-8);var p=line.get(i);var b=line.get(i+8);
+        for(int i=9;i+9<line.size();i++) {
+            var a=line.get(i-9);var p=line.get(i);var b=line.get(i+9);
             int dx=b.x()-a.x(),dz=b.z()-a.z();
             int turn=dx*(b.z()+a.z()-2*p.z())-dz*(b.x()+a.x()-2*p.x());
-            if(Math.abs(turn)<24)continue;
+            if(Math.abs(turn)<27)continue;
             for(int k=0;k<4;k++) {
                 var q=side(p,k);var c=water.get(q);
                 if(c==null || c.kind==Kind.STREAM || c.form!=Form.CHANNEL)continue;
                 int cross=dx*(q.z()-p.z())-dz*(q.x()-p.x());
-                if(Math.abs(cross)>=10)water.put(q,new Cell(c.y,c.kind,cross*turn>0?Form.INNER:Form.OUTER));
+                if(Math.abs(cross)>=11)water.put(q,new Cell(c.y,c.kind,cross*turn>0?Form.INNER:Form.OUTER));
             }
         }
     }
+    private record Edge(Pos p,Form bank) {}
     private void shelves() {
-        var frontier=new ArrayList<>(water.keySet());
+        var frontier=new ArrayList<Edge>();
+        for(var e:water.entrySet()) { var p=e.getKey();var c=e.getValue();
+            if(c.kind!=Kind.STREAM && c.form!=Form.SPRING && c.form!=Form.ROCK_SPRING)
+                frontier.add(new Edge(p,c.form));
+        }
         for(int pass=0;pass<3;pass++) {
-            var next=new ArrayList<Pos>();
-            for(var p:frontier) {
+            var next=new ArrayList<Edge>();
+            for(var edge:frontier) {
+                var p=edge.p;
                 var c=water.get(p);
-                if(c.kind==Kind.STREAM || c.form==Form.SPRING)continue;
                 for(int k=0;k<4;k++) {
                     var q=side(p,k);
                     if(water.containsKey(q) || !surface.contains(q.x()-1,q.z()-1)
                             || !surface.contains(q.x()+1,q.z()+1) || h(q)<c.y || h(q)>c.y+2)continue;
-                    double budget=(c.kind==Kind.GREAT?2.15:.88)+.7*Math.sin(q.x()*.071+q.z()*.051)
-                            +.45*Math.cos(q.z()*.099-q.x()*.057);
+                    // Broad, shallow point bars on the inside, steep outer banks.
+                    // The finer field breaks long parallel shorelines.
+                    double bar=edge.bank==Form.INNER?.95:edge.bank==Form.OUTER?-.62:0;
+                    double budget=(c.kind==Kind.GREAT?2.1:1.04)+bar
+                            +1.25*RiverNoise.sample(q.x(),q.z(),21,913)
+                            +.68*RiverNoise.sample(q.x(),q.z(),5,977);
                     if(budget<=pass+.35)continue;
                     boolean safe=true;
                     for(int d=0;d<4;d++) {
                         var n=side(q,d);var other=water.get(n);
-                        if(other==null?h(n)<c.y:other.y!=c.y) safe=false;
+                        if(other==null?h(n)<c.y:other.y!=c.y || other.kind==Kind.STREAM) safe=false;
                     }
-                    if(safe) {water.put(q,new Cell(c.y,c.kind,Form.WIDE));next.add(q);}
+                    if(safe) {water.put(q,new Cell(c.y,c.kind,Form.WIDE));next.add(new Edge(q,edge.bank));}
                 }
             }
             frontier=next;

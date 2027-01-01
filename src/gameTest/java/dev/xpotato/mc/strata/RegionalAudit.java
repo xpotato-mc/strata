@@ -196,8 +196,42 @@ public final class RegionalAudit {
                     seed,intake.x(),intake.z(),end.x(),end.z(),link.kind(),link.flow(),link.diverted(),path.size()-1);
         }
     }
+    private static void plains(String seed,RegionalAtlas.Window w) {
+        var t=w.terrain();
+        int lakes=0,wet=0,marsh=0;
+        for(var p:t.floodplain.lakes)if(w.box().contains(p)) {
+            if(lakes++==0)System.out.println("REMNANT,"+seed+","+p.x()+","+p.z());
+        }
+        for(var e:t.floodplain.columns.entrySet()) {
+            var p=e.getKey();var c=e.getValue();
+            if(t.cell(p)!=null || t.fans.material(p)!=null || c.river())throw new AssertionError("floodplain overlap "+p);
+            if(!w.box().contains(p))continue;
+            if(c.bed()==c.top()){marsh++;continue;}
+            wet++;
+            for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++) {
+                var n=t.column(p.x()+x,p.z()+z);
+                if(n.river() || n.top()<c.top() || n.bed()!=n.top() && n.top()!=c.top())
+                    throw new AssertionError("unsealed oxbow "+p);
+            }
+        }
+        long inner=0,outer=0,di=0,do1=0,channel=0,shallow=0;
+        for(var p:t.positions()) {
+            var b=t.cell(p);
+            if(b.kind()==RiverScale.Kind.STREAM || !w.box().contains(p))continue;
+            var c=t.column(p.x(),p.z());
+            int depth=c.top()-c.bed();
+            if(b.form()==RiverScale.Form.WIDE){shallow++;continue;}
+            if(depth<2)throw new AssertionError("shoal on navigation lane "+p);
+            channel++;
+            if(b.form()==RiverScale.Form.INNER){inner++;di+=depth;}
+            if(b.form()==RiverScale.Form.OUTER){outer++;do1+=depth;}
+        }
+        if(inner>0 && outer>0 && di*outer>=do1*inner)throw new AssertionError("reversed scour");
+        System.out.printf("PLAIN,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d%n",seed,lakes,wet,marsh,channel,shallow,inner,di,outer,do1);
+    }
     private static void measure(String seed,RegionalAtlas.Window wide,Highlands field) {
         if(CURVES)fans(seed,wide);
+        if(CURVES)plains(seed,wide);
         var terrain=wide.terrain();
         for(var s:terrain.springs) {
             var cells=new java.util.HashSet<>(s.path());
