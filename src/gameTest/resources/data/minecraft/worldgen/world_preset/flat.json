@@ -1,5 +1,6 @@
 {
   "dimensions": {
+    "strata:river_lab_probe": {"type": "strata:deep_overworld", "generator": {"type": "strata:river_lab_v17", "settings": "minecraft:large_biomes", "biome_source": {"type": "minecraft:multi_noise", "preset": "minecraft:overworld"}}},
     "minecraft:overworld": {
       "type": "minecraft:overworld",
       "generator": {

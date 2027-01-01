@@ -25,25 +25,43 @@ final class AtlasBlocks {
         for(var section:chunk.getSections()) if(!section.hasOnlyAir())
             throw new IllegalArgumentException("First writer requires a fresh chunk");
         var p=new BlockPos.MutableBlockPos();
-        int low=chunk.getMinBuildHeight();
         for(int i=0;i<256;i++) {
             int x=chunk.getPos().getMinBlockX()+(i&15),z=chunk.getPos().getMinBlockZ()+(i>>4);
-            var c=terrain.column(x,z);
-            int high=Math.max(c.top(),terrain.fallingTop(x,z));
-            if(c.bed()<low+5 || high>=chunk.getMaxBuildHeight()) throw new IllegalArgumentException("world height");
-            int aquifer=-18+(int)Math.round(12*table.getValue(x/180.0,z/180.0));
-            for(int y=low;y<=high;y++) {
-                BlockState b;
-                if(y==low) b=Blocks.BEDROCK.defaultBlockState();
-                else if(y>c.top()) b=curtain(y==high);
-                else if(y>c.bed()) b=Blocks.WATER.defaultBlockState();
-                else if(y<=c.bed()-12 && y<32 && y>low+5 && cavity.getValue(x/42.0,y/23.0,z/42.0)>.56) {
-                    if(y>aquifer) continue;
-                    b=Blocks.WATER.defaultBlockState();
-                } else b=(y<0?Blocks.DEEPSLATE:Blocks.STONE).defaultBlockState();
-                chunk.setBlockState(p.set(x,y,z),b,false);
-            }
+            var blocks=column(x,z,chunk);
+            for(int j=0;j<blocks.length;j++) if(!blocks[j].isAir())
+                chunk.setBlockState(p.set(x,j+chunk.getMinBuildHeight(),z),blocks[j],false);
         }
         Heightmap.primeHeightmaps(chunk,EnumSet.of(Heightmap.Types.WORLD_SURFACE_WG,Heightmap.Types.OCEAN_FLOOR_WG));
+    }
+
+    int height(int x,int z,Heightmap.Types type) {
+        var c=terrain.column(x,z);
+        return 1+(type.isOpaque().test(Blocks.WATER.defaultBlockState())?Math.max(c.top(),terrain.fallingTop(x,z)):c.bed());
+    }
+    BlockState[] column(int x,int z,net.minecraft.world.level.LevelHeightAccessor chunk) {
+        int low=chunk.getMinBuildHeight();
+        var blocks=new BlockState[chunk.getHeight()];
+        java.util.Arrays.fill(blocks,Blocks.AIR.defaultBlockState());
+        var c=terrain.column(x,z);
+        int high=Math.max(c.top(),terrain.fallingTop(x,z));
+        if(c.bed()<low+5 || high>=chunk.getMaxBuildHeight()) throw new IllegalArgumentException("world height");
+        int aquifer=-18+(int)Math.round(12*table.getValue(x/180.0,z/180.0));
+        for(int y=low;y<=high;y++) {
+            BlockState b;
+            if(y==low) b=Blocks.BEDROCK.defaultBlockState();
+            else if(y>c.top()) b=curtain(y==high);
+            else if(y>c.bed()) b=Blocks.WATER.defaultBlockState();
+            else if(y<=c.bed()-12 && y<32 && y>low+5 && cavity.getValue(x/42.0,y/23.0,z/42.0)>.56) {
+                if(y>aquifer) continue;
+                b=Blocks.WATER.defaultBlockState();
+            } else if(terrain.curved() && y==c.bed()) {
+                boolean sand=c.river() && terrain.cell(new OutletSurvey.Pos(x,z)).form()==RiverScale.Form.INNER;
+                b=(sand?Blocks.SAND:c.river()?Blocks.GRAVEL:c.bed()<c.top()?Blocks.SAND:
+                        c.bed()>115?Blocks.STONE:Blocks.GRASS_BLOCK).defaultBlockState();
+            } else if(terrain.curved() && y>c.bed()-4 && c.bed()<=115) b=Blocks.DIRT.defaultBlockState();
+            else b=(y<0?Blocks.DEEPSLATE:Blocks.STONE).defaultBlockState();
+            blocks[y-low]=b;
+        }
+        return blocks;
     }
 }

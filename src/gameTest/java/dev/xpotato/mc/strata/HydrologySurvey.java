@@ -16,6 +16,28 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class HydrologySurvey {
     @GameTest(templateNamespace="strata",template="channel",timeoutTicks=320)
     public static void sampleHydrology(GameTestHelper h) throws Exception {
+        if("1".equals(System.getenv("STRATA_LAB"))) {
+            var w=h.getLevel().getServer().getLevel(net.minecraft.resources.ResourceKey.create(
+                    Registries.DIMENSION,ResourceLocation.parse("strata:river_lab_probe")));
+            if(w==null)throw new AssertionError("missing probe dimension");
+            var g=(RiverLab)w.getChunkSource().getGenerator();
+            var state=w.getChunkSource().randomState();
+            for(int cx:new int[]{-33,-32,-1,0,31,32}) {
+                var chunk=w.getChunk(cx,-1);
+                for(int i=0;i<256;i++) {
+                    int x=cx*16+(i&15),z=-16+(i>>4);
+                    var col=g.getBaseColumn(x,z,w,state);
+                    for(var type:new Heightmap.Types[]{Heightmap.Types.WORLD_SURFACE,Heightmap.Types.OCEAN_FLOOR}) {
+                        int y=g.getBaseHeight(x,z,type,w,state);
+                        if(y!=chunk.getHeight(type,x&15,z&15)+1)throw new AssertionError("height "+x+","+z+" "+type+" "+y);
+                        for(int j=y-2;j<=y;j++)if(col.getBlock(j)!=chunk.getBlockState(new net.minecraft.core.BlockPos(x,j,z)))
+                            throw new AssertionError("column "+x+","+j+","+z);
+                    }
+                }
+            }
+            System.out.println("LAB17_OK 1536 columns");
+            if(!"1".equals(System.getenv("STRATA_REGIONAL_BLOCKS"))) {h.succeed();return;}
+        }
         if("1".equals(System.getenv("STRATA_STREAM_TEST"))) { StreamSectionTest.torrent(h);return; }
         if ("1".equals(System.getenv("STRATA_HYDROLOGY"))) {
             var level=h.getLevel();
@@ -30,8 +52,13 @@ public final class HydrologySurvey {
             boolean regions="1".equals(System.getenv("STRATA_REGIONAL_BLOCKS"));
             try(var workers=Executors.newFixedThreadPool(regions || "1".equals(System.getenv("STRATA_ATLAS_BLOCKS"))?1:trace?6:4)) {
                 var dir=Files.createDirectories(Path.of("hydrology"));
-                for(long seed:new long[]{4993134318917478869L,3153243115628326228L,-5080052278462367133L,1331092576155797310L,42,-731,20270101L,
-                        0L,Long.MIN_VALUE,7816374533892785021L,-3846172975890130645L}) {
+                long[] seeds={4993134318917478869L,3153243115628326228L,-5080052278462367133L,1331092576155797310L,42,-731,20270101L,
+                        0L,Long.MIN_VALUE,7816374533892785021L,-3846172975890130645L};
+                if("1".equals(System.getenv("STRATA_CURVES"))) {
+                    seeds=java.util.Arrays.copyOf(seeds,seeds.length+1);
+                    seeds[seeds.length-1]=98245673104321L;
+                }
+                for(long seed:seeds) {
                     jobs.add(workers.submit(()->{
                         var base=new NoiseBasedChunkGenerator(g.getBiomeSource(),settings);
                         var state=RandomState.create(settings.value(),noises,seed);

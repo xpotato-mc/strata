@@ -1,0 +1,157 @@
+package dev.xpotato.mc.strata;
+
+import java.util.*;
+import static dev.xpotato.mc.strata.OutletSurvey.Pos;
+import static dev.xpotato.mc.strata.ValleyNetwork.Point;
+
+/** Per-tree geometry. Sampling and tie-breaking depend only on world positions. */
+final class ReachCurve {
+    private final Map<Integer,List<Pos>> lines=new TreeMap<>();
+    private final Map<Integer,Integer> prior=new HashMap<>();
+    private final ValleyNetwork.Result graph;
+    private final ContinentalRelief relief;
+    private final Highlands mountains;
+    private final double strength;
+    private final Set<Integer> fixed=new HashSet<>();
+    private record D(double x,double z) {}
+    private static D mix(D a,D b,double f){return new D(a.x+(b.x-a.x)*f,a.z+(b.z-a.z)*f);}
+    private static D xy(Point a){return new D(a.x(),a.z());}
+    private Point node(int i){return graph.points().get(i);}
+    private boolean rocky(int x,int z) {
+        if(mountains==null)return false;
+        var r=mountains.at(x,z);
+        return r!=null && Math.abs(r.v(x,z))<310 && r.u(x,z)>-300 && r.u(x,z)<400;
+    }
+    ReachCurve(ValleyNetwork.Result g,List<Integer> sources,ContinentalRelief relief,Highlands mountains,double strength) {
+        graph=g;this.relief=relief;this.mountains=mountains;this.strength=strength;
+        var edges=new TreeSet<Integer>();
+        fixed.addAll(sources);
+        for(int s:sources) for(int j=s;node(j).next()>=0 && edges.add(j);j=node(j).next()) {
+            var a=node(j);int b=a.next();
+            if(prior.putIfAbsent(b,j)!=null) fixed.add(b);
+            if(node(b).next()<0 || rocky(a.x(),a.z()) || rocky(node(b).x(),node(b).z())) {
+                fixed.add(j);fixed.add(b);
+            }
+        }
+        var controls=new HashMap<Integer,D>();
+        for(int i:edges) {
+            var a=node(i);
+            if(fixed.contains(i) || !prior.containsKey(i)) {controls.put(i,xy(a));continue;}
+            var before=node(prior.get(i));var after=node(a.next());
+            var middle=mix(xy(before),xy(after),.5);
+            controls.put(i,choose(xy(a),mix(xy(a),middle,.31),xy(before),xy(after),a.stage()));
+        }
+        var sections=new TreeMap<Integer,D[]>();
+        for(int i:edges) {
+            var a=node(i);var b=node(a.next());
+            var start=controls.get(i);var end=controls.getOrDefault(a.next(),xy(b));
+            var samples=new D[5];samples[0]=start;samples[4]=end;
+            if(fixed.contains(i)&&fixed.contains(a.next())) {
+                for(int k=1;k<4;k++)samples[k]=mix(start,end,k*.25);
+            } else route(samples,a,b);
+            sections.put(i,samples);
+        }
+        // Smooth through internal graph nodes, sharing exactly one rounded
+        // endpoint between the incoming and outgoing sections at every pass.
+        for(int pass=0;pass<4;pass++) {
+            var next=new TreeMap<Integer,D[]>();
+            for(int i:edges) {
+                var q=sections.get(i);var r=q.clone();
+                int dest=node(i).next();
+                if(!fixed.contains(i))r[0]=round(sections.get(prior.get(i))[3],q[0],q[1]);
+                if(!fixed.contains(dest))r[4]=round(q[3],q[4],sections.get(dest)[1]);
+                if(!fixed.contains(i) || !fixed.contains(dest))
+                    for(int k=1;k<4;k++)r[k]=round(q[k-1],q[k],q[k+1]);
+                next.put(i,r);
+            }
+            sections=next;
+        }
+        for(int i:edges) {
+            var samples=sections.get(i);var end=samples[4];
+            var path=new ArrayList<Pos>();
+            for(int k=0;k<4;k++) {
+                var u=samples[k];var v=samples[k+1];
+                int steps=(int)Math.ceil(Math.max(Math.abs(u.x-v.x),Math.abs(u.z-v.z)));
+                for(int j=0;j<steps;j++) {
+                    var p=mix(u,v,(double)j/steps);
+                    var q=new Pos((int)Math.round(p.x),(int)Math.round(p.z));
+                    if(path.isEmpty() || !path.getLast().equals(q)) path.add(q);
+                }
+            }
+            var tail=new Pos((int)Math.round(end.x),(int)Math.round(end.z));
+            if(!path.isEmpty() && path.getLast().equals(tail)) path.removeLast();
+            lines.put(i,path);
+        }
+    }
+    private D round(D a,D b,D c) {
+        return mix(b,mix(a,c,.5),.47*strength);
+    }
+    // Retain the incoming direction as well as the position. For each
+    // pair of samples keep only the cheapest route reaching that pair.
+    private record Option(D pos,double cost) {}
+    private static double bend(D a,D b,D c) {
+        double dx=a.x-2*b.x+c.x,dz=a.z-2*b.z+c.z;
+        return .09*(dx*dx+dz*dz);
+    }
+    private void route(D[] samples,Point a,Point b) {
+        var layers=new ArrayList<List<Option>>();
+        layers.add(List.of(new Option(samples[0],0)));
+        for(int k=1;k<4;k++) {
+            double f=k*.25;
+            layers.add(options(mix(xy(a),xy(b),f),mix(samples[0],samples[4],f),xy(a),xy(b),
+                    (int)Math.round(a.stage()+(b.stage()-a.stage())*f)));
+        }
+        layers.add(List.of(new Option(samples[4],0)));
+        var back=new int[5][][];
+        double[][] scores=new double[1][layers.get(1).size()];
+        for(int i=0;i<scores[0].length;i++)scores[0][i]=layers.get(1).get(i).cost;
+        for(int k=2;k<=4;k++) {
+            var prev=layers.get(k-2);var mid=layers.get(k-1);var next=layers.get(k);
+            var trial=new double[mid.size()][next.size()];
+            back[k]=new int[mid.size()][next.size()];
+            for(int i=0;i<mid.size();i++)for(int j=0;j<next.size();j++) {
+                double best=Double.POSITIVE_INFINITY;
+                for(int h=0;h<prev.size();h++) {
+                    double cost=scores[h][i]+bend(prev.get(h).pos,mid.get(i).pos,next.get(j).pos);
+                    if(cost<best){best=cost;back[k][i][j]=h;}
+                }
+                trial[i][j]=best+next.get(j).cost;
+            }
+            scores=trial;
+        }
+        int i=0,j=0;
+        for(int k=1;k<scores.length;k++)if(scores[k][0]<scores[i][0])i=k;
+        for(int k=4;k>=2;k--) {
+            samples[k-1]=layers.get(k-1).get(i).pos;
+            int h=back[k][i][j];j=i;i=h;
+        }
+    }
+    private D choose(D raw,D target,D a,D b,int y) {
+        return options(raw,target,a,b,y).stream().min(Comparator.comparingDouble(Option::cost)).orElseThrow().pos;
+    }
+    private List<Option> options(D raw,D target,D a,D b,int y) {
+        double dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+        if(len==0)return List.of(new Option(raw,0));
+        double nx=-dz/len,nz=dx/len;
+        double wave=9*Math.sin(raw.x*.0207+raw.z*.0171+y*.013)
+                +6*Math.cos(raw.z*.031-raw.x*.023)+3*Math.sin(raw.x*.047-raw.z*.052);
+        var choices=new ArrayList<Option>();
+        for(int i=-16;i<=16;i+=2) {
+            D p=mix(raw,new D(target.x+i*nx,target.z+i*nz),strength);
+            int x=(int)Math.round(p.x),z=(int)Math.round(p.z);
+            if(!relief.contains(x-4,z-4)||!relief.contains(x+4,z+4)||Math.hypot(x-raw.x,z-raw.z)>19)continue;
+            int h=relief.height(x,z),low=h;
+            for(int side:new int[]{-3,3})low=Math.min(low,relief.height((int)Math.round(x+nx*side),(int)Math.round(z+nz*side)));
+            double cost=(i-wave)*(i-wave)*.04+4*Math.pow(Math.max(0,y-low),2)+3*Math.pow(Math.max(0,h-y-2),2);
+            choices.add(new Option(p,cost));
+        }
+        return choices.isEmpty()?List.of(new Option(raw,0)):choices;
+    }
+    List<Pos> line(int edge){return lines.get(edge);}
+    boolean simple(){
+        var seen=new HashSet<Pos>();
+        for(var path:lines.values()) for(var p:path) if(!seen.add(p)) return false;
+        return true;
+    }
+    void record(Map<Integer,List<Pos>> out){out.putAll(lines);}
+}

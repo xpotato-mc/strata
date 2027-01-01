@@ -36,6 +36,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
         registry.register("continents",()->FORMAT);
+        registry.register("river_lab_v17",()->RiverLab.FORMAT);
         registry.register("river_overworld",()->RiverOverworld.FORMAT);
         registry.register(bus);
     }

@@ -60,8 +60,9 @@ final class AtlasBlockAudit {
 
     static void regional(long seed,RegionalAtlas.ClimateSource source,int sea,LevelHeightAccessor bounds,Registry<Biome> biomes) {
         // Pick real river crossings on the two tile boundaries closest to spawn.
-        boolean mountains="1".equals(System.getenv("STRATA_GORGES"));
-        var atlas=new RegionalAtlas(source,sea,mountains);
+        boolean curves="1".equals(System.getenv("STRATA_CURVES"));
+        boolean mountains=curves || "1".equals(System.getenv("STRATA_GORGES"));
+        var atlas=new RegionalAtlas(source,sea,mountains,curves);
         var reference=atlas.window(new RegionalAtlas.Box(0,0,mountains?8192:4608));
         var crossings=new TreeMap<String,ChunkPos>();
         for(var p:reference.terrain().positions()) {
@@ -94,7 +95,7 @@ final class AtlasBlockAudit {
             var q=new ChunkPos(-24,55);
             hashes.put(q,generate(writer,reference.terrain(),q,bounds,biomes));
         }
-        var independent=new RegionalAtlas(source,sea,mountains);
+        var independent=new RegionalAtlas(source,sea,mountains,curves);
         for(var q:hashes.reversed().keySet()) {
             int x=Math.floorDiv(q.getMinBlockX(),512)*512+256;
             int z=Math.floorDiv(q.getMinBlockZ(),512)*512+256;

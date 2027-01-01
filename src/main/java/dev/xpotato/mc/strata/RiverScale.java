@@ -9,7 +9,7 @@ import static dev.xpotato.mc.strata.OutletSurvey.Pos;
  * is a relative catchment score, not cubic metres per second. */
 final class RiverScale {
     enum Kind { STREAM, RIVER, GREAT }
-    enum Form { CHANNEL, SPRING, NARROWS, RAPID, TORRENT, FALL, WIDE, ROCK_SPRING }
+    enum Form { CHANNEL, SPRING, NARROWS, RAPID, TORRENT, FALL, WIDE, ROCK_SPRING, INNER, OUTER }
     record Reach(Kind kind,int longest,int flow,int drop) {}
     record Cell(int y,Kind kind,Form form) {}
     record Shape(Map<Pos,Cell> water,Set<Pos> locked,Set<Pos> lips) {}
@@ -66,6 +66,10 @@ final class RiverScale {
     }
     static Shape shape(ValleyNetwork.Result network,List<Integer> sources,Map<Integer,Reach> classes,
                        ContinentalRelief surface,Map<Pos,Integer> existing,Highlands mountains) {
+        return shape(network,sources,classes,surface,existing,mountains,null);
+    }
+    static Shape shape(ValleyNetwork.Result network,List<Integer> sources,Map<Integer,Reach> classes,
+                       ContinentalRelief surface,Map<Pos,Integer> existing,Highlands mountains,ReachCurve curve) {
         var s=new RiverScale(surface,existing);
         var edges=new TreeSet<Integer>();
         for(int source:sources) {
@@ -73,12 +77,13 @@ final class RiverScale {
         }
         for(int j:edges) {
             var a=network.points().get(j);var b=network.points().get(a.next());
-            for(int k=0;k<=64;k++) {
-                var p=ValleyGrade.at(a,b,k);
+            int len=curve==null?64:curve.line(j).size();
+            for(int k=0;k<=len;k++) {
+                var p=curve==null?ValleyGrade.at(a,b,k):k<len?curve.line(j).get(k):new Pos(b.x(),b.z());
                 for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++) {
                     var q=new Pos(p.x()+x,p.z()+z);
                     s.tag(q,classes.get(j).kind);
-                    if((k<12 || k>52) && s.water.containsKey(q)) s.locked.add(q);
+                    if((k<12 || k>len-12) && s.water.containsKey(q)) s.locked.add(q);
                 }
             }
         }
@@ -95,7 +100,7 @@ final class RiverScale {
                     continue;
                 }
             }
-            if(r.kind==Kind.GREAT) s.widen(a,b);
+            if(curve==null && r.kind==Kind.GREAT) s.widen(a,b);
             if(mountains==null && r.kind==Kind.STREAM && r.drop>=4) s.gorge(a,b,r);
         }
         for(int j:sources) {
@@ -117,6 +122,10 @@ final class RiverScale {
                 }
             }
             s.water.put(p,new Cell(c.y,c.kind,form));
+        }
+        if(curve!=null) {
+            s.shelves();
+            for(int edge:edges)s.bend(curve.line(edge));
         }
         return new Shape(Collections.unmodifiableMap(s.water),Set.copyOf(s.locked),Set.copyOf(s.lips));
     }
@@ -145,6 +154,47 @@ final class RiverScale {
                 if(ridge.raising(p.x(),p.z())>0 || h(p)<lane.y-1 || h(p)>lane.y+2) break;
                 water.put(p,lane);
             }
+        }
+    }
+    // Signed curvature identifies the inside of the turn. Only alter depth,
+    // retaining two blocks over the shallowest point of the navigation lane.
+    private void bend(List<Pos> line) {
+        for(int i=8;i+8<line.size();i++) {
+            var a=line.get(i-8);var p=line.get(i);var b=line.get(i+8);
+            int dx=b.x()-a.x(),dz=b.z()-a.z();
+            int turn=dx*(b.z()+a.z()-2*p.z())-dz*(b.x()+a.x()-2*p.x());
+            if(Math.abs(turn)<24)continue;
+            for(int k=0;k<4;k++) {
+                var q=side(p,k);var c=water.get(q);
+                if(c==null || c.kind==Kind.STREAM || c.form!=Form.CHANNEL)continue;
+                int cross=dx*(q.z()-p.z())-dz*(q.x()-p.x());
+                if(Math.abs(cross)>=10)water.put(q,new Cell(c.y,c.kind,cross*turn>0?Form.INNER:Form.OUTER));
+            }
+        }
+    }
+    private void shelves() {
+        var frontier=new ArrayList<>(water.keySet());
+        for(int pass=0;pass<3;pass++) {
+            var next=new ArrayList<Pos>();
+            for(var p:frontier) {
+                var c=water.get(p);
+                if(c.kind==Kind.STREAM || c.form==Form.SPRING)continue;
+                for(int k=0;k<4;k++) {
+                    var q=side(p,k);
+                    if(water.containsKey(q) || !surface.contains(q.x()-1,q.z()-1)
+                            || !surface.contains(q.x()+1,q.z()+1) || h(q)<c.y || h(q)>c.y+2)continue;
+                    double budget=(c.kind==Kind.GREAT?2.15:.88)+.7*Math.sin(q.x()*.071+q.z()*.051)
+                            +.45*Math.cos(q.z()*.099-q.x()*.057);
+                    if(budget<=pass+.35)continue;
+                    boolean safe=true;
+                    for(int d=0;d<4;d++) {
+                        var n=side(q,d);var other=water.get(n);
+                        if(other==null?h(n)<c.y:other.y!=c.y) safe=false;
+                    }
+                    if(safe) {water.put(q,new Cell(c.y,c.kind,Form.WIDE));next.add(q);}
+                }
+            }
+            frontier=next;
         }
     }
     private void widen(ValleyNetwork.Point a,ValleyNetwork.Point b) {

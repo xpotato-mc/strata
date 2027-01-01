@@ -21,12 +21,16 @@ final class ValleyTree {
         return ids.computeIfAbsent(p,k->{line.add(k);next.add(-1);return line.size()-1;});
     }
     ValleyTree(ValleyNetwork.Result network,List<Integer> springs,ContinentalRelief relief,int sea) {
+        this(network,springs,relief,sea,null);
+    }
+    ValleyTree(ValleyNetwork.Result network,List<Integer> springs,ContinentalRelief relief,int sea,ReachCurve curve) {
         this.relief=relief;this.sea=sea;
         for(int s:springs) {
             var path=new ArrayList<Pos>();
             for(int j=s;network.points().get(j).next()>=0;j=network.points().get(j).next()) {
                 var a=network.points().get(j);var b=network.points().get(a.next());
-                for(int k=0;k<64;k++) path.add(ValleyGrade.at(a,b,k));
+                if(curve!=null) path.addAll(curve.line(j));
+                else for(int k=0;k<64;k++) path.add(ValleyGrade.at(a,b,k));
             }
             while(!path.isEmpty() && height(path.getLast())<sea) path.removeLast();
             int prev=-1;

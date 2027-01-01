@@ -9,7 +9,11 @@ final class AtlasTerrain {
     record Column(int bed,int top,boolean river) {}
     record Stats(int chosen,int admitted,int boundary,int rejected,int trees,int wet,int failures) {}
     record Mesh(int sea,ValleyNetwork.Result network,ContinentalRelief surface) {}
-    private final Mesh plan;
+    final Map<Integer,List<Pos>> axis=new TreeMap<>();
+    int full,half,fallback;
+    final Mesh plan;
+    private final boolean curves;
+    boolean curved(){return curves;}
     private final Map<Pos,RiverScale.Cell> water=new HashMap<>();
     private static final int[] D={1,0,-1,0,1};
     final Stats stats;
@@ -86,7 +90,10 @@ final class AtlasTerrain {
         this(p,include,null);
     }
     AtlasTerrain(Mesh p,java.util.function.BiPredicate<Integer,Integer> include,Highlands mountains) {
-        this.mountains=mountains;
+        this(p,include,mountains,false);
+    }
+    AtlasTerrain(Mesh p,java.util.function.BiPredicate<Integer,Integer> include,Highlands mountains,boolean curves) {
+        this.curves=curves;this.mountains=mountains;
         plan=p;
         var graph=p.network();
         var classes=RiverScale.classify(graph);
@@ -104,12 +111,34 @@ final class AtlasTerrain {
             }
             if(!in) continue;
             chosen+=group.size();
-            var tree=new ValleyTree(graph,group,p.surface(),p.sea());
-            if(!tree.inside()) {boundary+=group.size();continue;}
-            var base=tree.solve(0,0).or(()->tree.solve(1,1));
-            if(base.isEmpty()) {rejected+=group.size();continue;}
-            var shape=RiverScale.shape(graph,group,classes,p.surface(),base.get().water(),mountains);
-            if(!valid(shape,group,e.getKey())) {failures+=group.size();continue;}
+            RiverScale.Shape shape=null;
+            for(double strength:curves?new double[]{1,.42,0}:new double[]{0}) {
+                var curve=strength==0?null:new ReachCurve(graph,group,p.surface(),mountains,strength);
+                if(curve!=null && !curve.simple())continue;
+                var tree=new ValleyTree(graph,group,p.surface(),p.sea(),curve);
+                if(!tree.inside()) {if(curve==null)boundary+=group.size();continue;}
+                var base=curve==null?tree.solve(0,0).or(()->tree.solve(1,1)):tree.solve(1,1);
+                if(base.isEmpty()) {if(curve==null)rejected+=group.size();continue;}
+                var candidate=RiverScale.shape(graph,group,classes,p.surface(),base.get().water(),mountains,curve);
+                if(!valid(candidate,group,e.getKey())) {if(curve==null)failures+=group.size();continue;}
+                shape=candidate;
+                if(curves) {
+                    if(curve!=null) {
+                        curve.record(axis);
+                        if(strength==1)full++;else half++;
+                    } else {
+                        fallback++;
+                        for(int source:group)for(int j=source;graph.points().get(j).next()>=0;j=graph.points().get(j).next()){
+                            var a=graph.points().get(j);var b=graph.points().get(a.next());
+                            var line=new ArrayList<Pos>();
+                            for(int k=0;k<64;k++)line.add(ValleyGrade.at(a,b,k));
+                            axis.put(j,line);
+                        }
+                    }
+                }
+                break;
+            }
+            if(shape==null)continue;
             water.putAll(shape.water());admitted+=group.size();trees++;
             if(mountains!=null) for(int source:group) {
                 var a=graph.points().get(source);
@@ -140,7 +169,17 @@ final class AtlasTerrain {
     Column column(int x,int z) {
         var pos=new Pos(x,z);
         var cell=water.get(pos);
-        if(cell!=null) return new Column(cell.y()-pools.getOrDefault(pos,2),cell.y(),true);
+        if(cell!=null) {
+            int depth=2;
+            if(curves && cell.kind()!=RiverScale.Kind.STREAM) {
+                double pool=Math.sin(.047*x+.035*z)+Math.cos(.069*z-.028*x);
+                depth=cell.form()==RiverScale.Form.WIDE?(pool>0?2:1):
+                        (cell.kind()==RiverScale.Kind.GREAT?5:3)+(int)Math.round(pool*.5);
+                if(cell.form()==RiverScale.Form.OUTER)depth++;
+                if(cell.form()==RiverScale.Form.INNER)depth=Math.max(2,depth-1);
+            }
+            return new Column(cell.y()-pools.getOrDefault(pos,depth),cell.y(),true);
+        }
         int h=plan.surface().height(x,z);
         if(h<plan.sea()) return new Column(h,plan.sea(),false);
         if(mountains!=null) {
