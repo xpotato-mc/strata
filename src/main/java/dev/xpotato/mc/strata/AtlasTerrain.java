@@ -26,8 +26,8 @@ final class AtlasTerrain {
         estuaryColumns=water.size()-before;
     }
     int supportedBanks(){return shoulders.size();}
-    void headwaters(java.util.function.BiPredicate<Integer,Integer> desert) {
-        oases.carve(this,water,pools,desert);
+    void headwaters(SpringBowls.Site site) {
+        oases.carve(this,water,pools,site);
     }
     private final Map<Pos,Integer> falling=new HashMap<>(),pools=new HashMap<>();
     final FanPlan fans=new FanPlan();

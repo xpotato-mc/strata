@@ -37,8 +37,9 @@ final class IntegratedAtlas {
         return cache.computeIfAbsent(ChunkPos.asLong(cx,cz),key->{
             var t=atlas.window(new RegionalAtlas.Box(cx,cz,WaterFootprint.RADIUS));
             t.terrain().estuaries();
-            t.terrain().headwaters((a,b)->biomes!=null &&
-                    biomes.getNoiseBiome(a>>2,t.terrain().cell(new OutletSurvey.Pos(a,b)).y()>>2,b>>2,owner.sampler()).is(Biomes.DESERT));
+            t.terrain().headwaters((a,y,b)->biomes==null?SpringBowls.Style.MEADOW:
+                    SpringBowls.climate(biomes.getNoiseBiome(a>>2,y>>2,b>>2,owner.sampler())
+                            .unwrapKey().map(k->k.location().getPath()).orElse("plains")));
             t.terrain().taperBanks(t.terrain().oases.banks.keySet());
             t.terrain().axis.clear();
             var blocks=new AtlasBlocks(t.terrain(),seed);
@@ -99,7 +100,23 @@ final class IntegratedAtlas {
         }
         var bowls=t.w.terrain().oases;
         var pos=new OutletSurvey.Pos(x,z);
-        if(bowls.sand.contains(pos)) {
+        var style=c.river()?bowls.basins.get(pos):bowls.rims.get(pos);
+        if(style!=null && (c.river() || c.bed()==c.top())) {
+            boolean patch=RiverNoise.sample(x,z,3,3923)>.06;
+            var material=switch(style) {
+                case SNOW -> c.river()?Blocks.ANDESITE:patch?Blocks.SNOW_BLOCK:Blocks.STONE;
+                case ROCK -> patch?Blocks.STONE:Blocks.ANDESITE;
+                case MESA -> c.river()?Blocks.RED_SANDSTONE:patch?Blocks.TERRACOTTA:Blocks.ORANGE_TERRACOTTA;
+                case WOODS -> c.river()?Blocks.CLAY:patch?Blocks.MOSS_BLOCK:Blocks.COARSE_DIRT;
+                case JUNGLE -> c.river()?Blocks.MOSSY_COBBLESTONE:patch?Blocks.MOSS_BLOCK:Blocks.MUD;
+                case MEADOW -> c.river()?Blocks.CLAY:patch?Blocks.GRASS_BLOCK:Blocks.ROOTED_DIRT;
+                case FEN -> patch?Blocks.MUD:Blocks.CLAY;
+                case OASIS -> Blocks.SAND;
+            };
+            blocks[c.bed()-low]=material.defaultBlockState();
+        } else if(c.river() && bowls.tidalSand.contains(pos)) {
+            blocks[c.bed()-low]=Blocks.SAND.defaultBlockState();
+        } else if(bowls.sand.contains(pos)) {
             blocks[c.bed()-low]=Blocks.SAND.defaultBlockState();
             blocks[c.bed()-low-1]=Blocks.SANDSTONE.defaultBlockState();
         } else if(bowls.green.contains(pos)) {

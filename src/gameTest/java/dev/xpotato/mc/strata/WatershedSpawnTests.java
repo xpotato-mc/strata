@@ -53,7 +53,7 @@ public final class WatershedSpawnTests {
         var mouth=g.atlas(state).tile(-1728,2848).w();
         var reference=new RegionalAtlas(AtlasClimate.cached(state.sampler(),62),62,true,true,true)
                 .window(mouth.box());
-        int shelf=0,cut=0;
+        int shelf=0,cut=0,sand=0,deep=0;
         for(int z=2768;z<2928;z++)for(int x=-1808;x< -1648;x++) {
             var before=reference.column(x,z);
             var after=mouth.column(x,z);
@@ -62,11 +62,45 @@ public final class WatershedSpawnTests {
                 if(!before.river())shelf++;
             } else if(after.river()) {
                 cut++;
+                if(mouth.terrain().oases.tidalSand.contains(new OutletSurvey.Pos(x,z)))sand++;
+                if(after.bed()<61)deep++;
                 h.assertTrue(after.top()==62 && after.bed()<62,"invalid tidal stage");
             }
         }
         h.assertTrue(shelf>1000 && cut>30,"missing marine shelf or landward widening");
+        h.assertTrue(sand>0 && deep>0,"missing sand or deeper flank");
         System.out.println("MOUTH23 shelf="+shelf+" cut="+cut);
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=2400)
+    public static void springSites(GameTestHelper h) {
+        var reg=h.getLevel().registryAccess();
+        var g=(Continents)reg.registryOrThrow(Registries.WORLD_PRESET)
+                .get(ResourceLocation.parse("strata:watershed_continents")).overworld().orElseThrow().generator();
+        record Sample(long seed,int x,int z,SpringBowls.Style style) {}
+        for(var s:java.util.List.of(
+                new Sample(42,64,-832,SpringBowls.Style.MESA),
+                new Sample(42,832,960,SpringBowls.Style.WOODS),
+                new Sample(42,832,832,SpringBowls.Style.SNOW),
+                new Sample(42,192,64,SpringBowls.Style.ROCK),
+                new Sample(-5080052278462367133L,704,128,SpringBowls.Style.JUNGLE),
+                new Sample(4993134318917478869L,-832,-128,SpringBowls.Style.MEADOW),
+                new Sample(4993134318917478869L,1472,-1152,SpringBowls.Style.FEN))) {
+            var state=RandomState.create(g.generatorSettings().value(),reg.registryOrThrow(Registries.NOISE).asLookup(),s.seed);
+            g.createState(reg.registryOrThrow(Registries.STRUCTURE_SET).asLookup(),state,s.seed);
+            var t=g.atlas(state).tile(s.x,s.z).w().terrain();
+            var head=new OutletSurvey.Pos(s.x,s.z);
+            var type=t.oases.basins.get(head);
+            var chunk=TerrainProbe.run(h,g,state,s.x,s.z,Landform.Kind.RIVER);
+            int floor=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,s.x,s.z);
+            int top=chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,s.x,s.z);
+            var bed=chunk.getBlockState(new BlockPos(s.x,floor,s.z));
+            System.out.println("SOURCE24 "+s+" actual="+type+" floor="+bed+" depth="+(top-floor));
+            h.assertTrue(type==s.style,"unexpected spring "+s+" got "+type);
+            h.assertTrue(top==t.cell(head).y() && top>floor && bed.blocksMotion(),"dry or raised headwater");
+            h.assertTrue(!bed.is(net.minecraft.world.level.block.Blocks.GRAVEL),"generic floor");
+        }
         h.succeed();
     }
 }

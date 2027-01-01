@@ -49,6 +49,7 @@ final class Estuary {
         var kind=water.get(tip).kind();
         var surface=t.plan.surface();
         double width=7+Math.min(11,Math.sqrt(flow*.065));
+        double hand=RiverNoise.sample(tip.x(),tip.z(),47,2557)<0?-1:1;
         var own=new HashSet<Pos>();
         var lane=new ArrayDeque<Pos>();
         own.add(tip);lane.add(tip);
@@ -100,6 +101,11 @@ final class Estuary {
                 double r=Math.abs(v-shift);
                 double w=(2+width*f+1.5*RiverNoise.sample(x,z,8,2549))
                         *smooth((u+46)/18.)*smooth((20-u)/16.);
+                // Opposite the point bar, a small tidal embayment follows
+                // the local shoreline. Leave the old fairway untouched.
+                double along=smooth(inland/5.)*smooth((30-inland)/17.);
+                double bank=hand*(v-shift);
+                w*=1+along*(bank<0?.28:-.16);
                 if(w<=0 || r>=w)continue;
                 boolean safe=true;
                 for(int d=0;d<4;d++) {
@@ -111,7 +117,8 @@ final class Estuary {
                 }
                 if(!safe)continue;
                 double core=smooth(1-r/w)*smooth((inland-1)/8.);
-                int depth=1+(int)Math.round((kind==RiverScale.Kind.GREAT?3:2)*core);
+                boolean bar=bank>w*.28 && along>.33 && r/w<.83+.11*RiverNoise.sample(x,z,6,2561);
+                int depth=bar?1:1+(int)Math.round((kind==RiverScale.Kind.GREAT?3:2)*core);
                 accepted.put(a,new Cut(depth,depth==1 || r>w*.55));
                 q.add(a);
             }
@@ -120,6 +127,7 @@ final class Estuary {
         accepted.forEach((p,cut)->{
             water.put(p,new RiverScale.Cell(sea,kind,cut.sand?RiverScale.Form.INNER:RiverScale.Form.WIDE));
             pools.put(p,cut.depth);
+            if(cut.sand)t.oases.tidalSand.add(p);
         });
     }
 
