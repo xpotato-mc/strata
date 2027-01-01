@@ -65,6 +65,7 @@ public final class Strata {
     static final Supplier<Item> ACORN=ITEMS.registerSimpleItem("acorn");
     public Strata(IEventBus bus,ModContainer mod) {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FlowSurvey::commands);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW,WatershedSpawn::create);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FlowSurvey::tick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FlowSurvey::stop);
         ITEMS.registerSimpleBlockItem("peat",PEAT);

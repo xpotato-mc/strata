@@ -67,7 +67,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     }
     synchronized IntegratedAtlas atlas(RandomState state) {
         if(integrated==null || integrated.owner!=state)
-            integrated=new IntegratedAtlas(state,getSeaLevel()-1,worldSeed);
+            integrated=new IntegratedAtlas(state,getSeaLevel()-1,worldSeed,getBiomeSource());
         return integrated;
     }
     RiverReservation reservation(RandomState state) {

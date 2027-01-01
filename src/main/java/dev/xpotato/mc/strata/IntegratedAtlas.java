@@ -17,7 +17,12 @@ final class IntegratedAtlas {
     private final int sea;
     private final long seed;
     private final RegionalAtlas atlas;
+    private final BiomeSource biomes;
     IntegratedAtlas(RandomState state,int sea,long seed) {
+        this(state,sea,seed,null);
+    }
+    IntegratedAtlas(RandomState state,int sea,long seed,BiomeSource biomes) {
+        this.biomes=biomes;
         this.sea=sea;
         this.seed=seed;
         owner=state;
@@ -31,6 +36,10 @@ final class IntegratedAtlas {
         int cx=Math.floorDiv(x+512,1024)*1024,cz=Math.floorDiv(z+512,1024)*1024;
         return cache.computeIfAbsent(ChunkPos.asLong(cx,cz),key->{
             var t=atlas.window(new RegionalAtlas.Box(cx,cz,WaterFootprint.RADIUS));
+            t.terrain().estuaries();
+            t.terrain().headwaters((a,b)->biomes!=null &&
+                    biomes.getNoiseBiome(a>>2,16,b>>2,owner.sampler()).is(Biomes.DESERT));
+            t.terrain().taperBanks(t.terrain().oases.banks.keySet());
             t.terrain().axis.clear();
             var blocks=new AtlasBlocks(t.terrain(),seed);
             return new Tile(t,blocks,new WaterFootprint(t,blocks));
@@ -88,9 +97,21 @@ final class IntegratedAtlas {
                 blocks[k]=(sand?(depth<3?Blocks.SAND:Blocks.SANDSTONE):Blocks.STONE).defaultBlockState();
             }
         }
+        var bowls=t.w.terrain().oases;
+        var pos=new OutletSurvey.Pos(x,z);
+        if(bowls.sand.contains(pos)) {
+            blocks[c.bed()-low]=Blocks.SAND.defaultBlockState();
+            blocks[c.bed()-low-1]=Blocks.SANDSTONE.defaultBlockState();
+        } else if(bowls.green.contains(pos)) {
+            blocks[c.bed()-low]=Blocks.GRASS_BLOCK.defaultBlockState();
+            blocks[c.bed()-low-1]=Blocks.DIRT.defaultBlockState();
+            if(RiverNoise.sample(x,z,2,3682)>.32)
+                blocks[c.bed()-low+1]=Blocks.SHORT_GRASS.defaultBlockState();
+        }
         int start=join(c.bed(),low,y->chunk.getBlockState(p.set(x,y,z)));
         int top=Math.max(chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x&15,z&15),
                 t.blocks.height(x,z,Heightmap.Types.WORLD_SURFACE_WG)-1);
+        if(bowls.green.contains(pos))top=Math.max(top,c.bed()+1);
         for(int y=start;y<=top;y++) {
             var b=blocks[y-low];
             if(chunk.getBlockState(p.set(x,y,z))!=b)chunk.setBlockState(p,b,false);
@@ -131,8 +152,8 @@ final class IntegratedAtlas {
             if(c.river()) {
                 var cell=t.w.terrain().cell(new OutletSurvey.Pos(x,z));
                 target=original.value().getBaseTemperature()<.15f?frozen:
-                        cell!=null && cell.kind()==RiverScale.Kind.STREAM?inland.stream():
-                        c.top()==sea?inland.delta():river;
+                        c.top()==sea?inland.delta():
+                        cell!=null && cell.kind()==RiverScale.Kind.STREAM?inland.stream():river;
             } else if(c.top()>c.bed()) {
                 if(shape.kind()==Landform.Kind.LAKE)target=inland.lake();
                 else if(!original.is(net.minecraft.tags.BiomeTags.IS_OCEAN))target=c.bed()<sea-24?deep:ocean;

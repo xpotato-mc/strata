@@ -18,6 +18,17 @@ final class AtlasTerrain {
     private static final int[] D={1,0,-1,0,1};
     final Stats stats;
     private final Highlands mountains;
+    final SpringBowls oases=new SpringBowls();
+    int estuaryColumns;
+    void estuaries() {
+        int before=water.size();
+        Estuary.carve(this,water,pools);
+        estuaryColumns=water.size()-before;
+    }
+    int supportedBanks(){return shoulders.size();}
+    void headwaters(java.util.function.BiPredicate<Integer,Integer> desert) {
+        oases.carve(this,water,pools,desert);
+    }
     private final Map<Pos,Integer> falling=new HashMap<>(),pools=new HashMap<>();
     final FanPlan fans=new FanPlan();
     final Floodplain floodplain;
@@ -318,7 +329,63 @@ final class AtlasTerrain {
         }
         return true;
     }
+    // The edge seal in baseColumn can force a lone row up to water level.
+    // Keep the seal, then support it with a dry shoulder. Compile once after
+    // springs and outlets, before publication. No writes to the river graph.
+    private Map<Pos,Integer> shoulders=Map.of();
+    void taperBanks(Set<Pos> reservedBanks) {
+        var edge=new HashMap<Pos,Integer>();
+        for(var p:water.keySet()) {
+            int stage=water.get(p).y();
+            if(stage<=plan.sea() || protectedBed(p))continue;
+            for(int k=0;k<4;k++) {
+                var q=side(p,k);
+                if(!plainBank(q,reservedBanks))continue;
+                int raw=plan.surface().height(q.x(),q.z());
+                if(raw<plan.sea() || raw>stage)continue;
+                var b=baseColumn(q.x(),q.z());
+                if(b.bed()!=stage || b.top()!=stage)continue;
+                edge.merge(q,stage,Math::max);
+            }
+        }
+        var adjusted=new HashMap<Pos,Integer>();
+        // Simultaneous fronts take the highest compatible support. No cell
+        // propagates across standing water, special deposits or a higher ridge.
+        for(int distance=1;distance<=8 && !edge.isEmpty();distance++) {
+            var next=new HashMap<Pos,Integer>();
+            for(var e:edge.entrySet()) {
+                var p=e.getKey();
+                boolean wide=distance==2 && RiverNoise.sample(p.x(),p.z(),11,1529)>.1;
+                int y=e.getValue()-(distance==1 || wide?0:1);
+                if(y<=plan.sea())continue;
+                for(int k=0;k<4;k++) {
+                    var q=side(p,k);
+                    if(adjusted.getOrDefault(q,Integer.MIN_VALUE)>=y ||
+                            next.getOrDefault(q,Integer.MIN_VALUE)>=y || !plainBank(q,reservedBanks))continue;
+                    var c=baseColumn(q.x(),q.z());
+                    if(c.bed()<plan.sea() || c.bed()!=c.top() || c.bed()>=y)continue;
+                    next.put(q,y);
+                }
+            }
+            adjusted.putAll(next);
+            edge=next;
+        }
+        shoulders=adjusted;
+    }
+    private boolean plainBank(Pos p,Set<Pos> reserved) {
+        return !water.containsKey(p) && plan.surface().contains(p.x(),p.z()) &&
+                !reserved.contains(p) && !protectedBed(p) && !gravelFlat.columns.containsKey(p) &&
+                !bankRelief.columns.containsKey(p) && !braid.bars.containsKey(p) && !floodplain.columns.containsKey(p);
+    }
     Column column(int x,int z) {
+        if(!oases.banks.isEmpty()) {
+            var y=oases.banks.get(new Pos(x,z));
+            if(y!=null)return new Column(y,y,false);
+        }
+        if(!shoulders.isEmpty()) {
+            var y=shoulders.get(new Pos(x,z));
+            if(y!=null)return new Column(y,y,false);
+        }
         var c=baseColumn(x,z);
         if(shore==null || c.river())return c;
         if(c.bed()>plan.sea()) {
