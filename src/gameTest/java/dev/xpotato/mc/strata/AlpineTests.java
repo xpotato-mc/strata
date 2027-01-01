@@ -22,7 +22,11 @@ public final class AlpineTests {
     public static void ridge(GameTestHelper h) {
         var w=h.getLevel();
         var reg=w.registryAccess().registryOrThrow(Registries.BIOME);
-        var p=h.absolutePos(new BlockPos(5,38,5));
+        // Keep the complete eastbound circuit and its three-block lookahead
+        // in the same ticking chunk even when the template straddles a border.
+        var anchor=h.absolutePos(new BlockPos(5,38,5));
+        var perch=new net.minecraft.world.level.ChunkPos(anchor);
+        var p=new BlockPos(perch.getMinBlockX()+4,anchor.getY(),perch.getMinBlockZ()+8);
         var soil=w.getBlockState(p.below());
         var wall=w.getBlockState(p.north());
         var obstacle=w.getBlockState(p.east(3));
@@ -79,7 +83,7 @@ public final class AlpineTests {
             System.out.println("STRATA_FLIGHT start="+p+" end="+pilot.position()+" grounded="+pilot.onGround());
             pilot.discard();
             w.setBlock(p.below(),soil,2);
-            h.assertTrue(returned,"return to ledge");
+            h.assertTrue(returned,"return to ledge, ticks="+pilot.tickCount+" end="+pilot.position());
             System.out.println("STRATA_ALPINE_OK species=4 category="+SpawnSettings.ALPINE.getMaxInstancesPerChunk());
             h.succeed();
         });
