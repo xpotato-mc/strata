@@ -6,15 +6,13 @@ import java.util.Set;
 import net.minecraft.server.level.*;
 import net.minecraft.world.level.ChunkPos;
 
-// ChunkHolder.getChunkToSend needs a ticking chunk with its full 3x3
-// neighbourhood. Use the normal promotion path and leave simulation tickets alone.
+// A short, non-ticking line of FULL requests can progress even when all
+// player acquisition slots are waiting for unrelated generation futures.
 public final class FlightPath {
     private static final TicketType<ChunkPos> PATH=TicketType.create("strata_path",
             Comparator.comparingLong(ChunkPos::toLong),24);
     private static final boolean OFF=Boolean.getBoolean("strata.noPath");
-    private static final boolean LINE=Boolean.getBoolean("strata.linePath");
-    private static final int LEVEL=ChunkLevel.byStatus(LINE?FullChunkStatus.FULL:FullChunkStatus.BLOCK_TICKING);
-    private int lastView;
+    private static final int LEVEL=ChunkLevel.byStatus(FullChunkStatus.FULL);
     private Set<ChunkPos> active=Set.of();
     private FlightBias.Heading last,previous;
 
@@ -26,36 +24,19 @@ public final class FlightPath {
         return result;
     }
 
-    static Set<ChunkPos> corridor(FlightBias.Heading h,int view){
-        if(h==null || view<3)return Set.of();
-        int radius=Math.min(9,view-1);
-        boolean diagonal=h.dx()!=0 && h.dz()!=0;
-        int end=diagonal?11:8;
-        int width=diagonal?4:3;
-        Set<ChunkPos> result=new LinkedHashSet<>();
-        for(int z=-radius;z<=radius;z++)for(int x=-radius;x<=radius;x++){
-            if(x*x+z*z>radius*radius)continue;
-            int along=x*h.dx()+z*h.dz();
-            int across=Math.abs(x*h.dz()-z*h.dx());
-            boolean front=along>0 && along<=end && across<=width;
-            boolean side=Math.abs(along)<=1 && across<=2*width;
-            if(front || side)result.add(new ChunkPos(h.x()+x,h.z()+z));
-        }
-        return result;
-    }
-
-    public void update(DistanceManager manager,FlightBias.Heading h,int view){
+    public void update(DistanceManager manager,ServerChunkCache cache,FlightBias.Heading h,int view){
         if(OFF)return;
         var prior=previous;
         previous=h;
         // Slow movement, a new player or a gap in movement cannot start a path.
         if(h!=null && (prior==null || h.time()-prior.time()>100_000_000L))h=null;
+        if(h!=null && view>=6 && !VillageAhead.OFF)
+            ((VillageAhead)cache).strata$warm(h,view);
         if(h==null && active.isEmpty())return;
-        if(h!=null && last!=null && lastView==view && h.x()==last.x() && h.z()==last.z()
+        if(h!=null && last!=null && h.x()==last.x() && h.z()==last.z()
                 && h.dx()==last.dx() && h.dz()==last.dz()
                 && h.time()-last.time()<400_000_000L)return;
-        lastView=view;
-        Set<ChunkPos> next=LINE?targets(h,view):corridor(h,view);
+        Set<ChunkPos> next=targets(h,view);
         for(var pos:active)if(!next.contains(pos))manager.removeTicket(PATH,pos,LEVEL,pos);
         for(var pos:next)manager.addTicket(PATH,pos,LEVEL,pos);
         last=h;
