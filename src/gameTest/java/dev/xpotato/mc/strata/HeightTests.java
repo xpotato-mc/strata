@@ -44,6 +44,12 @@ public final class HeightTests {
         h.assertTrue(motion.update(7,70,-5,now+4)==null,"teleport resets heading");
         h.assertTrue(motion.update(7,72,-5,now+900_000_000L)==null,"idle reset");
         h.assertTrue(motion.update(8,74,-5,now+900_000_001L)==null,"player reset");
+        var line=FlightPath.targets(north,12);
+        h.assertTrue(line.size()==8 && line.contains(new ChunkPos(0,-9))
+                && java.util.Collections.disjoint(line,FlightPath.targets(south,12)),"replace path on reversal");
+        h.assertTrue(FlightPath.targets(null,12).isEmpty()
+                && FlightPath.targets(east,4).size()==3
+                && FlightPath.targets(new FlightBias.Heading(0,0,1,-1,now),12).size()==5,"bounded path");
         var lanes=new Queue();
         for(int i=-3;i<=3;i++)lanes.put(5,i,"ahead");
         lanes.put(0,-4,"right");

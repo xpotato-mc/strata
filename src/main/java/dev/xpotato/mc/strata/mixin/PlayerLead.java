@@ -13,6 +13,7 @@ abstract class PlayerLead implements FlightTracker {
     @Shadow @Final private ChunkTaskPriorityQueueSorter ticketThrottler;
     @Shadow @Final private Long2ObjectMap<ObjectSet<ServerPlayer>> playersPerChunk;
     @Unique private static final boolean STRATA_LEAD=!Boolean.getBoolean("strata.noLead");
+    @Unique private FlightPath strata$path;
     @Unique private FlightBias.Motion strata$motion;
     @Unique private FlightBias.Heading strata$sent;
 
@@ -31,6 +32,9 @@ abstract class PlayerLead implements FlightTracker {
             next=strata$motion.update(player.getId(),player.getX(),player.getZ(),System.nanoTime());
         }else strata$motion=null;
         if(next==strata$sent)return;
+        var manager=(DistanceManager)(Object)this;
+        if(strata$path==null)strata$path=new FlightPath();
+        strata$path.update(manager,next,player.serverLevel().getServer().getPlayerList().getViewDistance());
         strata$sent=next;
         for(var queue:((SorterAccess)ticketThrottler).strata$queues().values())
             ((FlightBias)queue).strata$heading(next);
