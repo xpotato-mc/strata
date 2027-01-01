@@ -135,7 +135,12 @@ public final class RiverReservationTests {
         var reach=g.atlas(state).tile(-176,-1486);
         var near=reach.w().terrain().positions().stream().filter(p->reach.w().box().distance(p.x(),p.z())<512 && reach.w().column(p.x(),p.z()).river())
                 .min(java.util.Comparator.comparingDouble(p->Math.hypot(p.x()+176,p.z()+1486))).orElseThrow();
-        TerrainProbe.run(h,g,state,near.x(),near.z(),Landform.Kind.RIVER);
+        var riverChunk=TerrainProbe.run(h,g,state,near.x(),near.z(),Landform.Kind.RIVER);
+        int riverY=riverChunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,near.x(),near.z());
+        var rb=riverChunk.getNoiseBiome(near.x()>>2,riverY>>2,near.z()>>2);
+        System.out.println("CHANNEL21 "+near+" "+rb.unwrapKey());
+        h.assertTrue(rb.is(net.minecraft.tags.BiomeTags.IS_RIVER) || rb.equals(shelf.inland.orElseThrow().stream())
+                || rb.equals(shelf.inland.orElseThrow().delta()),"missing river biome in channel");
         int desert=0,removed=0;
         for(int x=640;x<=752;x+=16)for(int z=-4304;z<=-4192;z+=16) {
             if(desert>=256 && (x!=688 || z!=-4256))continue;

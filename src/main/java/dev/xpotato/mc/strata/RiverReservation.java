@@ -47,6 +47,26 @@ final class RiverReservation {
         return false;
     }
 
+    // The regional atlas does not contain all coastal inlets. Check the
+    // final generator profile at actual building foundations; roads can bridge.
+    static boolean submerged(ChunkGenerator generator,ChunkGeneratorStructureState state,StructureStart start) {
+        if(!(generator instanceof Continents g) || g.layout!=46)return false;
+        for(var piece:start.getPieces()) {
+            if(piece instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pool
+                    && pool.getElement().getProjection()==net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection.TERRAIN_MATCHING)
+                continue;
+            var b=piece.getBoundingBox();
+            if(b.getXSpan()<4 || b.getZSpan()<4 || b.getYSpan()<3)continue;
+            int x=b.getCenter().getX(),z=b.getCenter().getZ();
+            if(g.waterProfile(state.randomState(),x,z,0).wet())return true;
+            for(int u:new int[]{b.minX()+1,b.maxX()-1})for(int v:new int[]{b.minZ()+1,b.maxZ()-1}) {
+                var s=g.waterProfile(state.randomState(),u,v,0);
+                if(s.water()-s.floor()>=2)return true;
+            }
+        }
+        return false;
+    }
+
     static boolean reachable(ChunkPos origin,BoundingBox box) {
         return (box.minX()>>4)>=origin.x-8 && (box.maxX()>>4)<=origin.x+8
                 && (box.minZ()>>4)>=origin.z-8 && (box.maxZ()>>4)<=origin.z+8;
@@ -63,7 +83,7 @@ final class RiverReservation {
             var key=registry.getKey(structure);
             if(!(structure instanceof Hamlet) && (key==null || !key.getNamespace().equals("minecraft")
                     || !key.getPath().startsWith("village_"))) continue;
-            if(!blocksRoute(start)) continue;
+            if(!blocksRoute(start) && !submerged(generator,state,start)) continue;
 
             var origin=start.getChunkPos();
             var sites=new ArrayList<Site>();
@@ -89,7 +109,8 @@ final class RiverReservation {
                 for(int i=0;i<Math.min(6,sites.size());i++) {
                     var candidate=variant.generate(registries,generator,generator.getBiomeSource(),state.randomState(),
                             templates,state.getLevelSeed(),sites.get(i).pos(),start.getReferences(),chunk,structure.biomes()::contains);
-                    if(!candidate.isValid() || !reachable(origin,candidate.getBoundingBox()) || blocksRoute(candidate)) continue;
+                    if(!candidate.isValid() || !reachable(origin,candidate.getBoundingBox()) || blocksRoute(candidate)
+                            || submerged(generator,state,candidate)) continue;
                     safe=new StructureStart(structure,origin,start.getReferences(),new PiecesContainer(candidate.getPieces()));
                     break retry;
                 }

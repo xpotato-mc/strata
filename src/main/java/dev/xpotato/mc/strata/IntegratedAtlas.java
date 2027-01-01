@@ -111,7 +111,20 @@ final class IntegratedAtlas {
         var patches=new Patch[16];
         for(int i=0;i<16;i++) {
             int x=chunk.getPos().getMinBlockX()+4*(i&3),z=chunk.getPos().getMinBlockZ()+4*(i>>2);
-            var shape=shapes[(x&15)+16*(z&15)];
+            // A biome cell spans 4x4 columns. A narrow channel may pass
+            // through it without ever touching the north-west corner.
+            int index=(x&15)+16*(z&15),best=-1,distance=100,count=0;
+            for(int v=0;v<4;v++)for(int u=0;u<4;u++) {
+                var test=shapes[index+u+16*v];
+                if(test.kind()!=Landform.Kind.RIVER || !test.wet())continue;
+                count++;
+                int r=(2*u-3)*(2*u-3)+(2*v-3)*(2*v-3);
+                if(r<distance){distance=r;best=u+16*v;}
+            }
+            if(count>=4 || distance==2) {
+                x+=best&15;z+=best>>4;index+=best;
+            }
+            var shape=shapes[index];
             var c=new AtlasTerrain.Column(shape.floor(),shape.water(),shape.kind()==Landform.Kind.RIVER);
             var original=chunk.getNoiseBiome(x>>2,c.top()>>2,z>>2);
             Holder<Biome> target=null;

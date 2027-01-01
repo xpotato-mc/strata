@@ -54,9 +54,12 @@ public final class LocateTests {
                                 reg.registryOrThrow(Registries.BIOME),null);
                         testChunk.setStartForStructure(structure,start);
                         var water=gen.reservation(state);
+                        boolean underwater=RiverReservation.submerged(gen,sets,start);
                         water.protectVillages(gen,reg,sets,testChunk,w.getStructureManager());
                         start=testChunk.getStartForStructure(structure);
                         if(start==null || !start.isValid())continue;
+                        System.out.println("FOUNDATION21 "+id+" submergedBefore="+underwater);
+                        h.assertTrue(!RiverReservation.submerged(gen,sets,start),"submerged building "+id);
                         h.assertTrue(!water.blocksRoute(start),"settlement in river "+id);
                     }
                     if(MarineSites.kind(key)!=null) {
