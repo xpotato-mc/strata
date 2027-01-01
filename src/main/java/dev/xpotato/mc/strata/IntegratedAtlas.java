@@ -9,7 +9,9 @@ import net.minecraft.world.level.levelgen.*;
 import java.util.*;
 
 final class IntegratedAtlas {
-    record Tile(RegionalAtlas.Window w,AtlasBlocks blocks) {}
+    record Tile(RegionalAtlas.Window w,AtlasBlocks blocks,WaterFootprint footprint) {
+        boolean core(int x,int z){return footprint.nativeWeight(x,z)==0;}
+    }
     final RiverReservation reservation;
     final RandomState owner;
     private final int sea;
@@ -28,10 +30,22 @@ final class IntegratedAtlas {
     synchronized Tile tile(int x,int z) {
         int cx=Math.floorDiv(x+512,1024)*1024,cz=Math.floorDiv(z+512,1024)*1024;
         return cache.computeIfAbsent(ChunkPos.asLong(cx,cz),key->{
-            var t=atlas.window(new RegionalAtlas.Box(cx,cz,512));
+            var t=atlas.window(new RegionalAtlas.Box(cx,cz,WaterFootprint.RADIUS));
             t.terrain().axis.clear();
-            return new Tile(t,new AtlasBlocks(t.terrain(),seed));
+            var blocks=new AtlasBlocks(t.terrain(),seed);
+            return new Tile(t,blocks,new WaterFootprint(t,blocks));
         });
+    }
+    Landform.Shape merge(int x,int z,Landform.Shape original) {
+        var t=tile(x,z);
+        double weight=t.footprint.nativeWeight(x,z);
+        if(weight==1)return original;
+        var planned=shape(x,z);
+        if(weight==0)return planned;
+        int bed=(int)Math.round(planned.floor()+(original.floor()-planned.floor())*weight);
+        if(bed<sea)return new Landform.Shape(Landform.Kind.SEA,bed,sea,original.form());
+        return new Landform.Shape(original.kind()==Landform.Kind.SHORE?Landform.Kind.SHORE:Landform.Kind.RIDGE,
+                bed,bed,original.form());
     }
     Landform.Shape shape(int x,int z) {
         var t=tile(x,z);
@@ -56,43 +70,37 @@ final class IntegratedAtlas {
         for(int y=low;y<start;y++)blocks[y-low]=base.getBlock(y);
         return new NoiseColumn(low,blocks);
     }
-    void surface(ChunkAccess chunk,BiomeSource source,Registry<Biome> registry) {
-        int x0=chunk.getPos().getMinBlockX(),z0=chunk.getPos().getMinBlockZ();
-        var t=tile(x0,z0);
-        if(source instanceof TropicalShelf shelf && shelf.inland.isPresent())
-            biomes(chunk,t,shelf,registry);
-        var mask=((ProtoChunk)chunk).getOrCreateCarvingMask(GenerationStep.Carving.AIR);
-        int low=chunk.getMinBuildHeight();
+    void writeCore(ChunkAccess chunk,Tile t,int x,int z) {
         var p=new BlockPos.MutableBlockPos();
-        for(int i=0;i<256;i++) {
-            int x=x0+(i&15),z=z0+(i>>4);
-            var c=t.w.column(x,z);
-            var blocks=t.blocks.column(x,z,chunk);
-            // Let the biome surface rules process the generic lab cap.
-            // Keep sediment, gorge faces and channel beds intact.
-            if(!c.river() && c.top()==c.bed()) {
-                var biome=chunk.getNoiseBiome(x>>2,c.bed()>>2,z>>2);
-                boolean sand=biome.is(Biomes.DESERT);
-                boolean highDesert=sand && blocks[c.bed()-low].is(Blocks.STONE)
-                        && !t.w.terrain().protectedBed(new OutletSurvey.Pos(x,z));
-                if(highDesert || blocks[c.bed()-low].is(Blocks.GRASS_BLOCK))for(int depth=0;depth<4;depth++) {
-                    int k=c.bed()-low-depth;
-                    if(depth>0 && !blocks[k].is(Blocks.DIRT) && !(highDesert && blocks[k].is(Blocks.STONE)))break;
-                    blocks[k]=(sand?(depth<3?Blocks.SAND:Blocks.SANDSTONE):Blocks.STONE).defaultBlockState();
-                }
+        int low=chunk.getMinBuildHeight();
+        var c=t.w.column(x,z);
+        var blocks=t.blocks.column(x,z,chunk);
+        // Let the biome surface rules process the generic lab cap.
+        // Keep sediment, gorge faces and channel beds intact.
+        if(!c.river() && c.top()==c.bed()) {
+            var biome=chunk.getNoiseBiome(x>>2,c.bed()>>2,z>>2);
+            boolean sand=biome.is(Biomes.DESERT);
+            boolean highDesert=sand && blocks[c.bed()-low].is(Blocks.STONE)
+                    && !t.w.terrain().protectedBed(new OutletSurvey.Pos(x,z));
+            if(highDesert || blocks[c.bed()-low].is(Blocks.GRASS_BLOCK))for(int depth=0;depth<4;depth++) {
+                int k=c.bed()-low-depth;
+                if(depth>0 && !blocks[k].is(Blocks.DIRT) && !(highDesert && blocks[k].is(Blocks.STONE)))break;
+                blocks[k]=(sand?(depth<3?Blocks.SAND:Blocks.SANDSTONE):Blocks.STONE).defaultBlockState();
             }
-            int start=join(c.bed(),low,y->chunk.getBlockState(p.set(x,y,z)));
-            int top=Math.max(chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x&15,z&15),
-                    t.blocks.height(x,z,Heightmap.Types.WORLD_SURFACE_WG)-1);
-            for(int y=start;y<=top;y++) {
-                var b=blocks[y-low];
-                if(chunk.getBlockState(p.set(x,y,z))!=b)chunk.setBlockState(p,b,false);
-            }
-            if(c.river() || c.top()>c.bed())
-                for(int y=c.bed()-5;y<=c.top();y++)mask.set(x&15,y,z&15);
+        }
+        int start=join(c.bed(),low,y->chunk.getBlockState(p.set(x,y,z)));
+        int top=Math.max(chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x&15,z&15),
+                t.blocks.height(x,z,Heightmap.Types.WORLD_SURFACE_WG)-1);
+        for(int y=start;y<=top;y++) {
+            var b=blocks[y-low];
+            if(chunk.getBlockState(p.set(x,y,z))!=b)chunk.setBlockState(p,b,false);
+        }
+        if(c.river() || c.top()>c.bed()) {
+            var mask=((ProtoChunk)chunk).getOrCreateCarvingMask(GenerationStep.Carving.AIR);
+            for(int y=c.bed()-5;y<=c.top();y++)mask.set(x&15,y,z&15);
         }
     }
-    private void biomes(ChunkAccess chunk,Tile t,TropicalShelf shelf,Registry<Biome> registry) {
+    void biomes(ChunkAccess chunk,Tile t,TropicalShelf shelf,Registry<Biome> registry,Landform.Shape[] shapes) {
         var inland=shelf.inland.orElseThrow();
         var river=registry.getHolderOrThrow(Biomes.RIVER);
         var frozen=registry.getHolderOrThrow(Biomes.FROZEN_RIVER);
@@ -103,7 +111,8 @@ final class IntegratedAtlas {
         var patches=new Patch[16];
         for(int i=0;i<16;i++) {
             int x=chunk.getPos().getMinBlockX()+4*(i&3),z=chunk.getPos().getMinBlockZ()+4*(i>>2);
-            var c=t.w.column(x,z);
+            var shape=shapes[(x&15)+16*(z&15)];
+            var c=new AtlasTerrain.Column(shape.floor(),shape.water(),shape.kind()==Landform.Kind.RIVER);
             var original=chunk.getNoiseBiome(x>>2,c.top()>>2,z>>2);
             Holder<Biome> target=null;
             if(c.river()) {
@@ -112,7 +121,7 @@ final class IntegratedAtlas {
                         cell!=null && cell.kind()==RiverScale.Kind.STREAM?inland.stream():
                         c.top()==sea?inland.delta():river;
             } else if(c.top()>c.bed()) {
-                if(waterKind(t,x,z)==Landform.Kind.LAKE)target=inland.lake();
+                if(shape.kind()==Landform.Kind.LAKE)target=inland.lake();
                 else if(!original.is(net.minecraft.tags.BiomeTags.IS_OCEAN))target=c.bed()<sea-24?deep:ocean;
             } else if(TropicalShelf.aquatic(original) || original.equals(shelf.lagoon) || original.equals(shelf.reef))
                 target=shelf.bank(x>>2,z>>2,owner.sampler());

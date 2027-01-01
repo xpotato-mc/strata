@@ -125,6 +125,7 @@ final class Landform {
         return Math.abs(branch)<Math.abs(p.valley)?new Point(p.coast,p.erosion,branch):p;
     }
     private Point route(Point p,int x,int z) {
+        if(layout==46)return p;
         if(layout<35) return modern?network(p):p;
         var next=layout>=36?Watershed.route(p,originX+x,originZ+z):distributary(p,originX+x,originZ+z);
         if(layout>=37 && next.coast>-.20 && Math.abs(next.valley)<.085) {
@@ -189,7 +190,9 @@ final class Landform {
         if(layout>=36 && basePoint!=null)
             ground=Watershed.relief(basePoint,originX+x,originZ+z,ground,sea,climate);
         var s=eroded?Erosion.shape(p,ground,sea,this,climate,x,z,relief):shape(p,ground,sea,modern);
-        if(layout>=32) s=TerrainIntegrity.mouth(p,s,ground,sea);
+        if(layout==46 && (s.channel() || s.kind==Kind.BANK))
+            s=new Shape(Kind.BASE,ground,ground);
+        if(layout>=32 && layout!=46) s=TerrainIntegrity.mouth(p,s,ground,sea);
         if(layout>=29 && s.kind()==Kind.BANK) s=Alluvium.bank(p,s,sea,originX+x,originZ+z,
                 basePoint!=null?basePoint:single(climate,originX+x,originZ+z));
         if(layout>=36 && basePoint!=null) {
@@ -211,6 +214,16 @@ final class Landform {
         if(layout>=30) result=Coasts.finish(p,s,base,result,sea,originX+x,originZ+z);
         if(layout>=32) {
             result=Cove.merge(climate,p,base,result,sea,originX+x,originZ+z);
+            if(layout==46) {
+                // Keep coasts, fiords and mountain uplift. The atlas alone
+                // owns inland water, including former vanilla river valleys.
+                if(result.channel() || result.kind==Kind.BANK)result=new Shape(Kind.BASE,ground,ground);
+                if(result.floor<sea && p.coast>-.11 && result.kind!=Kind.SEA)
+                    return new Shape(Kind.RIDGE,sea+1,sea+1);
+                if(result.kind==Kind.BASE && result.floor<sea)
+                    return new Shape(Kind.SEA,result.floor,sea);
+                return reef(p,result,ground,sea);
+            }
             if(layout>=34) result=grade(climate,p,result,ground,sea,originX+x,originZ+z);
             if(layout>=38) result=supported(stage(p,result,x,z,sea),x,z,sea);
             if(layout>=37 && result.kind==Kind.RIVER && result.wet() && p.coast>-.20) {
@@ -332,9 +345,9 @@ final class Landform {
         this(sampler,x,z,modern?3:1);
     }
     Landform(Climate.Sampler sampler,int x,int z,int layout) {
-        valley=layout>=22?Fjord.valley(sampler,x+8,z+8):null;
+        valley=layout>=22 && layout!=46?Fjord.valley(sampler,x+8,z+8):null;
         fjord=layout>=21?Fjord.at(sampler,x+8,z+8):null;
-        cataract=layout>=17?Cataract.at(sampler,x+8,z+8):null;
+        cataract=layout>=17 && layout!=46?Cataract.at(sampler,x+8,z+8):null;
         eroded=layout>=4;
         inlandFlow=layout>=15;
         relief=layout>=16;
@@ -344,7 +357,7 @@ final class Landform {
         abyss=layout>=23;
         transitions=layout>=26;
         this.layout=layout;
-        window=layout>=41?Mainstem.window(sampler,x,z,true,layout):null;
+        window=layout>=41 && layout!=46?Mainstem.window(sampler,x,z,true,layout):null;
         this.modern=layout>=2;
         climate=sampler;
         originX=x; originZ=z;

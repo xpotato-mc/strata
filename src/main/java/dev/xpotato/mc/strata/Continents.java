@@ -65,7 +65,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         }
         return super.createState(sets,state,seed);
     }
-    private synchronized IntegratedAtlas atlas(RandomState state) {
+    synchronized IntegratedAtlas atlas(RandomState state) {
         if(integrated==null || integrated.owner!=state)
             integrated=new IntegratedAtlas(state,getSeaLevel()-1,worldSeed);
         return integrated;
@@ -85,7 +85,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     }
 
     private Landform.Shape sampleProfile(RandomState state,int x,int z,int ground) {
-        if(layout==46) return atlas(state).shape(x,z);
+        if(layout==46) return atlas(state).merge(x,z,queryGrid(state,x,z).column(x&15,z&15,ground,getSeaLevel()-1));
         var raw=Landform.single(state.sampler(),x,z);
         return profile(state,x,z,ground,layout>=2?Landform.network(raw):raw,raw);
     }
@@ -94,7 +94,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     }
     private Landform.Shape profile(RandomState state,int x,int z,int ground,Landform.Point p,Landform.Point raw) {
         int sea=getSeaLevel()-1;
-        if(layout==46) return atlas(state).shape(x,z);
+        if(layout==46) return atlas(state).merge(x,z,queryGrid(state,x,z).column(x&15,z&15,ground,getSeaLevel()-1));
         if(layout>=35) return queryGrid(state,x,z).column(x&15,z&15,ground,sea);
         var s=layout>=4?Erosion.shape(p,ground,sea,null,state.sampler(),x,z,layout>=16)
                 :Landform.shape(p,ground,sea,layout>=2);
@@ -124,7 +124,9 @@ final class Continents extends NoiseBasedChunkGenerator {
         var previous=lastWater;
         if(previous!=null && previous.state==state && previous.x==x && previous.z==z && previous.floor==floor)
             return previous.shape;
-        var result=sampleProfile(state,x,z,floor);
+        if(layout==46 && atlas(state).tile(x,z).core(x,z))return atlas(state).shape(x,z);
+        var result=sampleProfile(state,x,z,layout==46?super.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,
+                LevelHeightAccessor.create(getMinY(),getGenDepth()),state)-1:floor);
         lastWater=new Sample(state,x,z,floor,result);
         return result;
     }
@@ -139,7 +141,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         return false;
     }
     @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {
-        if(layout==46) return atlas(state).tile(x,z).blocks().height(x,z,type);
+        if(layout==46 && atlas(state).tile(x,z).core(x,z)) return atlas(state).tile(x,z).blocks().height(x,z,type);
         int original=super.getBaseHeight(x,z,type,world,state);
         var raw=Landform.single(state.sampler(),x,z);
         var point=layout>=35?queryGrid(state,x,z).at(x&15,z&15):layout>=2?Landform.network(raw):raw;
@@ -161,7 +163,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     }
 
     @Override public NoiseColumn getBaseColumn(int x,int z,LevelHeightAccessor world,RandomState state) {
-        if(layout==46) return atlas(state).column(x,z,world,super.getBaseColumn(x,z,world,state));
+        if(layout==46 && atlas(state).tile(x,z).core(x,z)) return atlas(state).column(x,z,world,super.getBaseColumn(x,z,world,state));
         var column=super.getBaseColumn(x,z,world,state);
         int top=world.getMaxBuildHeight()-1;
         while(top>=world.getMinBuildHeight() && column.getBlock(top).isAir()) top--;
@@ -171,7 +173,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         if(checkRoof(shape,floor)) shape=openRoof(shape,column::getBlock,world);
         if(shape.kind()!=Landform.Kind.BASE)
             shapeColumn(shape,floor,top,world,column::setBlock);
-        if(layout>=36) TerrainIntegrity.rootBar(shape,getSeaLevel()-1,column::getBlock,column::setBlock);
+        if(layout>=36 && layout!=46) TerrainIntegrity.rootBar(shape,getSeaLevel()-1,column::getBlock,column::setBlock);
         return column;
     }
 
@@ -308,14 +310,10 @@ final class Continents extends NoiseBasedChunkGenerator {
 
     @Override public void buildSurface(ChunkAccess chunk,WorldGenerationContext context,RandomState state,
             StructureManager structures,BiomeManager biomes,Registry<Biome> registry,Blender blender) {
-        if(layout==46) {
-            var a=atlas(state);
-            a.surface(chunk,getBiomeSource(),registry);
-            super.buildSurface(chunk,context,state,structures,biomes,registry,blender);
-            return;
-        }
+        var integration=layout==46?atlas(state):null;
         var origin=chunk.getPos();
         int x0=origin.getMinBlockX(),z0=origin.getMinBlockZ();
+        var tile=integration==null?null:integration.tile(x0,z0);
         Landform grid=new Landform(state.sampler(),x0,z0,layout);
         BlockPos.MutableBlockPos cursor=new BlockPos.MutableBlockPos();
         var starts=structures.startsForStructure(origin,s->s.terrainAdaptation()!=TerrainAdjustment.NONE);
@@ -323,7 +321,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         // along the sailing lane, keeping the original terrain rules elsewhere.
         record Guard(BoundingBox box,boolean road) {}
         var guards=new java.util.ArrayList<Guard>();
-        if(layout>=45 || layout>=41 && !grid.window.rivers().isEmpty())
+        if(layout!=46 && (layout>=45 || layout>=41 && !grid.window.rivers().isEmpty()))
             for(var start:structures.startsForStructure(origin,s->true))
                 for(var piece:start.getPieces()) {
                     var box=piece.getBoundingBox();
@@ -354,10 +352,16 @@ final class Continents extends NoiseBasedChunkGenerator {
         for(int z=0;z<16;z++) for(int x=0;x<16;x++) {
             int a=x0+x,b=z0+z;
             int floor=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,a,b);
+            if(tile!=null && tile.core(a,b)) {
+                shapes[x+16*z]=integration.shape(a,b);
+                integration.writeCore(chunk,tile,a,b);
+                continue;
+            }
             var shape=grid.column(x,z,floor,getSeaLevel()-1);
+            if(integration!=null)shape=integration.merge(a,b,shape);
             if(checkRoof(shape,floor))
                 shape=openRoof(shape,y->chunk.getBlockState(cursor.set(a,y,b)),chunk);
-            var span=layout>=41?grid.crossing(x,z):null;
+            var span=layout!=46 && layout>=41?grid.crossing(x,z):null;
             if(layout>=45 && (shape.channel() || shape.kind()==Landform.Kind.BANK)
                     || span!=null && span.offset()<span.radius() && shape.kind()==Landform.Kind.RIVER) {
                 for(var guard:guards) shape=RiverOverworld.guard(shape,floor,a,b,guard.box(),guard.road());
@@ -397,18 +401,20 @@ final class Continents extends NoiseBasedChunkGenerator {
                 if(chunk.getBlockState(cursor)!=block) chunk.setBlockState(cursor,block,false);
             });
         }
-        if(layout>=36 && finish) for(int i=0;i<256;i++) {
+        if(layout>=36 && layout!=46 && finish) for(int i=0;i<256;i++) {
             int a=x0+(i&15),b=z0+(i>>4);
             TerrainIntegrity.rootBar(shapes[i],getSeaLevel()-1,y->chunk.getBlockState(cursor.set(a,y,b)),
                     (y,block)->chunk.setBlockState(cursor.set(a,y,b),block,false));
         }
         if(!pieces.isEmpty()) TerrainIntegrity.support(chunk,pieces,shapes,getSeaLevel()-1);
+        if(tile!=null && getBiomeSource() instanceof TropicalShelf shelf && shelf.inland.isPresent())
+            integration.biomes(chunk,tile,shelf,registry,shapes);
         super.buildSurface(chunk,context,state,structures,biomes,registry,blender);
         if(layout>=2) Belts.apply(chunk,shapes,grid,x0,z0,layout>=11);
         if(layout>=12) Geology.apply(chunk,shapes,grid,x0,z0);
         if(getBiomeSource() instanceof TropicalShelf shelf) shelf.sand(chunk,shapes,x0,z0,getSeaLevel()-1);
         if((finish || shore) && layout>=4) Erosion.surface(chunk,shapes,x0,z0);
-        if(finish) Channels.finish(chunk,grid,shapes,x0,z0,getSeaLevel()-1);
+        if(finish && layout!=46) Channels.finish(chunk,grid,shapes,x0,z0,getSeaLevel()-1);
         if(grid.valley!=null) grid.valley.finish(chunk,shapes,x0,z0,getSeaLevel()-1);
         if(grid.cataract!=null) grid.cataract.green(chunk,shapes,x0,z0);
         if(layout>=38 && chunk instanceof net.minecraft.world.level.chunk.ProtoChunk coastalChunk) {
@@ -418,6 +424,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         }
         if(layout>=34 && finish && chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto)
             TerrainIntegrity.seal(proto,shapes,getSeaLevel()-1,layout>=45);
+        if(layout==46)return;
         if(layout>=33) SmallIslands.clean(chunk,this,state);
         else if(layout>=32) TerrainIntegrity.clean(chunk,this,state);
     }

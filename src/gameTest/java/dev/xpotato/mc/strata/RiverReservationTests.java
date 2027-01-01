@@ -71,6 +71,43 @@ public final class RiverReservationTests {
         var state=net.minecraft.world.level.levelgen.RandomState.create(g.generatorSettings().value(),
                 reg.registryOrThrow(net.minecraft.core.registries.Registries.NOISE).asLookup(),seed);
         var shelf=(TropicalShelf)g.getBiomeSource();
+        var old=(Continents)reg.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET)
+                .get(net.minecraft.resources.ResourceLocation.parse("strata:continents"))
+                .overworld().orElseThrow().generator();
+        var type=net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG;
+        for(int[] pos:new int[][]{{-512,-2304},{-512,-2560},{512,768},{3328,4096},{3840,-768},{4096,1024}}) {
+            int x=pos[0],z=pos[1];
+            int before=old.getBaseHeight(x,z,type,h.getLevel(),state)-1;
+            int y=g.getBaseHeight(x,z,type,h.getLevel(),state)-1;
+            var chunk=TerrainProbe.run(h,g,state,x,z,Landform.Kind.BASE);
+            int built=chunk.getHeight(type,x,z);
+            System.out.println("NATIVE20 x="+x+" z="+z+" old="+before+" new="+y+" built="+built);
+            h.assertTrue(y==before && built==y && (x<=512?y>=120:y<20),"continental relief "+x+","+z);
+        }
+        var west=g.atlas(state).tile(-513,-2304);
+        var east=g.atlas(state).tile(-512,-2304);
+        for(int z=-2560;z<-1536;z++) {
+            h.assertTrue(west.footprint().nativeWeight(-512,z)==east.footprint().nativeWeight(-512,z),
+                    "discontinuous river influence z="+z);
+        }
+        int nativeCount=0,high=0,highest=0,run=0;
+        for(int z=-2560;z<-1536;z+=32) {
+            int consecutive=0;
+            for(int x=-1024;x<0;x+=32) {
+                int y=g.getBaseHeight(x,z,type,h.getLevel(),state)-1;
+                var tile=x< -512?west:east;
+                if(tile.footprint().nativeWeight(x,z)==1)nativeCount++;
+                highest=Math.max(highest,y);
+                if(y>=110) { high++;consecutive++; } else consecutive=0;
+                run=Math.max(run,consecutive);
+            }
+        }
+        System.out.println("RANGE20 samples=1024 native="+nativeCount+" above109="+high+" max="+highest+" longest="+run);
+        h.assertTrue(nativeCount>256 && run>=4,"lost continuous terrain");
+        var reach=g.atlas(state).tile(-176,-1486);
+        var near=reach.w().terrain().positions().stream().filter(p->reach.w().box().distance(p.x(),p.z())<512 && reach.w().column(p.x(),p.z()).river())
+                .min(java.util.Comparator.comparingDouble(p->Math.hypot(p.x()+176,p.z()+1486))).orElseThrow();
+        TerrainProbe.run(h,g,state,near.x(),near.z(),Landform.Kind.RIVER);
         int desert=0,removed=0;
         for(int x=640;x<=752;x+=16)for(int z=-4304;z<=-4192;z+=16) {
             if(desert>=256 && (x!=688 || z!=-4256))continue;
@@ -79,10 +116,11 @@ public final class RiverReservationTests {
             var chunk=TerrainProbe.run(h,g,state,x,z,Landform.Kind.BASE);
             for(int i=0;i<256;i++) {
                 int u=x+(i&15),v=z+(i>>4);
-                var c=g.waterProfile(state,u,v,0);
-                if(c.wet() || !chunk.getNoiseBiome(u>>2,c.floor()>>2,v>>2)
+                int surface=chunk.getHeight(type,u,v);
+                var c=g.waterProfile(state,u,v,surface);
+                if(c.wet() || !chunk.getNoiseBiome(u>>2,surface>>2,v>>2)
                         .is(net.minecraft.world.level.biome.Biomes.DESERT))continue;
-                var top=chunk.getBlockState(new BlockPos(u,c.floor(),v));
+                var top=chunk.getBlockState(new BlockPos(u,surface,v));
                 h.assertTrue(!top.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK),"grass in desert "+u+","+v);
                 if(top.is(net.minecraft.world.level.block.Blocks.SAND))desert++;
             }
