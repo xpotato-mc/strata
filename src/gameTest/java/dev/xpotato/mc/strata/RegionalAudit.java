@@ -114,6 +114,9 @@ public final class RegionalAudit {
             if(!wide.box().contains(p)) continue;
             var ridge=field.at(p.x(),p.z());
             if(ridge.v(p.x(),p.z())!=0) continue;
+            int lip=ridge.u(p.x(),p.z())-1;
+            boolean stepped=CURVES && ridge.lowerLift()>0;
+            if(lip!=ridge.lip() && !(stepped && lip==ridge.footLip()))throw new AssertionError("unexpected lip");
             var base=terrain.column(p.x(),p.z());
             if(seed.equals("3153243115628326228") && System.getProperty("strata.gorge.view")!=null) {
                 try {GorgeView.draw(terrain,ridge,new File(System.getProperty("strata.gorge.view")));}
@@ -123,21 +126,35 @@ public final class RegionalAudit {
             int height=top-base.top();
             if(height<16 || terrain.cell(p).kind()!=RiverScale.Kind.STREAM) throw new AssertionError("cascade");
             for(int sign:new int[]{-1,1}) {
-                var q=ridge.at(ridge.lip()+1,2*sign);
+                var q=ridge.at(lip+1,2*sign);
                 if(terrain.column(q.x(),q.z()).bed()<top) throw new AssertionError("bank "+q);
             }
             for(int k=0;k<60;k++) {
                 var a=ridge.at(k,0);var b=ridge.at(k+1,0);
                 int drop=terrain.cell(a).y()-terrain.cell(b).y();
-                if(drop<0 || (drop>1)!=(k==ridge.lip())) throw new AssertionError("profile "+a);
+                if(drop<0 || (drop>1)!=(k==ridge.lip() || stepped && k==ridge.footLip())) throw new AssertionError("profile "+a);
             }
             if(CURVES) {
+                int widest=0,deepest=0;
+                int len=lip==ridge.footLip()?ridge.poolLength():ridge.footLip()-lip-2;
+                for(int k=1;k<=len;k++) {
+                    int width=0;
+                    for(int j=-7;j<=7;j++) {
+                        var q=ridge.at(lip+k,j);
+                        var c=terrain.column(q.x(),q.z());
+                        if(c.river()){width++;deepest=Math.max(deepest,c.top()-c.bed());}
+                    }
+                    widest=Math.max(widest,width);
+                }
+                if(deepest<4)throw new AssertionError("shallow pool "+p);
+                System.out.printf("PLUNGE,%s,%d,%d,%s,%s,%d,%d,%d%n",seed,p.x(),p.z(),ridge.valley(),
+                        stepped?(lip==ridge.lip()?"upper":"lower"):"single",height,widest,deepest);
                 int changed=0;
                 for(int u=-240;u<=352;u+=4)for(int v=-256;v<=256;v++) {
                     var q=ridge.at(u,v);
                     int old=ridge.raising(q.x(),q.z()),now=ridge.raising(q.x(),q.z(),true);
                     if(old==now)continue;
-                    if(Math.abs(v)<=6 || Math.abs(v)>=128 || u>=320 || u<=ridge.lip()-48)
+                    if((Math.abs(v)<=6 && !(stepped && u>ridge.lip() && u<=ridge.footLip()+6)) || Math.abs(v)>=128 || u>=320 || u<=ridge.lip()-48)
                         throw new AssertionError("valley seam "+q);
                     changed++;
                 }

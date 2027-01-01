@@ -66,10 +66,10 @@ final class RiverScale {
     }
     static Shape shape(ValleyNetwork.Result network,List<Integer> sources,Map<Integer,Reach> classes,
                        ContinentalRelief surface,Map<Pos,Integer> existing,Highlands mountains) {
-        return shape(network,sources,classes,surface,existing,mountains,null);
+        return shape(network,sources,classes,surface,existing,mountains,null,false);
     }
     static Shape shape(ValleyNetwork.Result network,List<Integer> sources,Map<Integer,Reach> classes,
-                       ContinentalRelief surface,Map<Pos,Integer> existing,Highlands mountains,ReachCurve curve) {
+                       ContinentalRelief surface,Map<Pos,Integer> existing,Highlands mountains,ReachCurve curve,boolean varied) {
         var s=new RiverScale(surface,existing);
         var edges=new TreeSet<Integer>();
         for(int source:sources) {
@@ -96,7 +96,7 @@ final class RiverScale {
                 if(ridge!=null && a.x()==ridge.x() && a.z()==ridge.z()) {
                     if(r.kind!=Kind.STREAM || b.x()-a.x()!=ridge.dx()*64 || b.z()-a.z()!=ridge.dz()*64)
                         throw new IllegalStateException("invalid waterfall edge");
-                    s.bench(ridge);
+                    s.bench(ridge,varied);
                     continue;
                 }
             }
@@ -131,16 +131,21 @@ final class RiverScale {
     }
     // Use a supported shelf at the existing water level. Never raise the
     // centreline or the existing surface to obtain a wider section.
-    private void bench(Highlands.Ridge ridge) {
+    private void bench(Highlands.Ridge ridge,boolean varied) {
         // The graph is solved in coordinates relative to the rock bench.
         // Only the spring edge has a discontinuous datum. Keep all three lanes.
         for(int u=-1;u<59;u++) for(int v=-1;v<=1;v++) {
             var p=ridge.at(u,v);
             var old=Objects.requireNonNull(water.get(p));
-            int rise=ridge.raising(p.x(),p.z());
-            if(rise!=(u<=ridge.lip()?ridge.lift():0)) throw new IllegalStateException("bench clearance");
-            if(u==ridge.lip()) lips.add(p);
-            water.put(p,new Cell(old.y+rise,Kind.STREAM,u==ridge.lip()?Form.FALL:Form.CHANNEL));
+            int rise=ridge.raising(p.x(),p.z(),varied);
+            if(rise!=(varied?ridge.datum(u):u<=ridge.lip()?ridge.lift():0)) throw new IllegalStateException("bench clearance");
+            if(u==ridge.lip() || varied && u==ridge.footLip()) lips.add(p);
+            water.put(p,new Cell(old.y+rise,Kind.STREAM,lips.contains(p)?Form.FALL:Form.CHANNEL));
+        }
+        if(varied) {
+            if(ridge.lowerLift()>0) basin(ridge,ridge.lip(),ridge.footLip()-ridge.lip()-2,true);
+            basin(ridge,ridge.footLip(),ridge.poolLength(),false);
+            return;
         }
         // Widen only below the rock shoulders. Mirror each bank lane so the
         // extension inherits its exact longitudinal supply and drainage.
@@ -153,6 +158,38 @@ final class RiverScale {
                 var p=ridge.at(u,sign*v);
                 if(ridge.raising(p.x(),p.z())>0 || h(p)<lane.y-1 || h(p)>lane.y+2) break;
                 water.put(p,lane);
+            }
+        }
+    }
+    // Grow contiguous shoulders from the solved three-lane channel. A dry
+    // rock, another reach or an incompatible stage ends that cross-section.
+    private void basin(Highlands.Ridge r,int lip,int length,boolean upper) {
+        int extent=upper?length:Math.min(164,lip+104)-lip;
+        for(int k=3;k<=extent;k++)for(int sign:new int[]{-1,1}) {
+            int u=lip+k;
+            var lane=water.get(r.at(u,sign));
+            if(lane==null || lane.kind!=Kind.STREAM || lane.form==Form.FALL)continue;
+            double drift=Math.sin(.105*k+r.phase())+.45*Math.cos(.22*k-r.phase());
+            boolean pool=k<=length;
+            double width=upper?2:switch(r.valley()){case SLOT -> 3;case SPUR -> 4;case TROUGH -> 6;};
+            double taper=Math.min(1,(extent-k)/10.0);
+            double reach=pool?width*Math.sin(Math.PI*(k-2)/(length-1)):
+                    taper*(.5*width+sign*drift*2+.7*Math.sin(k*.27));
+            int radius=1+Math.clamp((int)Math.round(reach+(pool?sign*drift*.7:0)),0,6);
+            for(int v=2;v<=radius;v++) {
+                var p=r.at(u,sign*v);
+                if(water.containsKey(p) || !surface.contains(p.x()-1,p.z()-1)
+                        || !surface.contains(p.x()+1,p.z()+1))break;
+                int rock=r.raising(p.x(),p.z(),true);
+                int grade=h(p)+rock-lane.y;
+                if(grade< -1 || grade>2 || rock!=r.datum(u))break;
+                boolean ok=true;
+                for(int j=0;j<4;j++) {
+                    var q=side(p,j);var c=water.get(q);
+                    if(c==null ? h(q)+r.raising(q.x(),q.z(),true)<lane.y-1 : Math.abs(c.y-lane.y)>1)ok=false;
+                }
+                if(!ok)break;
+                water.put(p,new Cell(lane.y,Kind.STREAM,pool?Form.WIDE:Form.RAPID));
             }
         }
     }

@@ -16,11 +16,12 @@ final class GorgeView {
             var c=t.column(p.x(),p.z());
             bed[i]=c.bed(); water[i]=c.top(); top[i]=Math.max(water[i],t.fallingTop(p.x(),p.z()));
         }
-        int pool=water[mid*size+mid];
+        int offset=t.curved()?r.footLip()-r.lip():0;
+        int pool=water[(mid+offset)*size+mid];
         BufferedImage image=new BufferedImage(1200,800,BufferedImage.TYPE_INT_RGB);
         for(int y=0;y<800;y++) for(int x=0;x<1200;x++) {
-            double slope=(399.5-y)/765, right=(x-599.5)/765;
-            double u=62.5,v=6.5,h=pool+21;
+            double slope=(399.5-y)/765-(offset>0?.12:0), right=(x-599.5)/765;
+            double u=62.5,v=6.5,h=pool+(offset>0?26:21);
             double du=-1,dv=right-6.0/62;
             int color=0xbdd6db,face=0;
             for(int k=0;k<800;k++) {

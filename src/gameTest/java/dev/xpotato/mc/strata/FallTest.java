@@ -36,27 +36,47 @@ final class FallTest {
     }
 
     private record Sample(long seed,int x,int z,int drop,int[][] bed,int[][] stage,int[][] high) {}
-    private static Sample sample;
+    private static Sample sample,pair;
     static void capture(long seed,Highlands.Ridge r,AtlasTerrain terrain) {
+        if(terrain.curved() && r.lowerLift()>0) {
+            if(pair==null)pair=section(seed,r,terrain,3,r.footLip());
+            return;
+        }
+        var single=section(seed,r,terrain,5,r.lip());
+        if(sample==null || sample.drop<single.drop)sample=single;
+    }
+    private static Sample section(long seed,Highlands.Ridge r,AtlasTerrain terrain,int start,int last) {
         var foot=r.at(r.lip()+1,0);
-        int pool=terrain.column(foot.x(),foot.z()).top();
+        var base=r.at(last+1,0);
+        int pool=terrain.column(base.x(),base.z()).top();
         int drop=terrain.fallingTop(foot.x(),foot.z())-pool;
-        if(sample!=null && sample.drop>=drop) return;
+
         int[][] bed=new int[19][17],stage=new int[19][17],high=new int[19][17];
         for(int x=0;x<19;x++) for(int z=0;z<17;z++) {
-            var p=r.at(r.lip()+1+x-5,z-8);
+            var p=r.at(r.lip()+1+x-start,z-8);
             var c=terrain.column(p.x(),p.z());
             bed[x][z]=c.bed()-pool+9;
             stage[x][z]=c.top()-pool+9;
             high[x][z]=Math.max(c.top(),terrain.fallingTop(p.x(),p.z()))-pool+9;
         }
-        sample=new Sample(seed,foot.x(),foot.z(),drop,bed,stage,high);
+        return new Sample(seed,foot.x(),foot.z(),drop,bed,stage,high);
     }
     static void replay(GameTestHelper h) {
         var s=java.util.Objects.requireNonNull(sample,"no generated waterfall");
-        sample=null;
-        var level=h.getLevel();
+        var second=pair;
+        sample=null;pair=null;
         var o=h.absolutePos(new BlockPos(0,0,0));
+        if("1".equals(System.getenv("STRATA_CURVES")))java.util.Objects.requireNonNull(second,"no pair");
+        place(h,o,s);
+        if(second!=null)place(h,o.above(80),second);
+        for(int delay:new int[]{200,1200})h.runAfterDelay(delay,()->{
+            verify(h,o,s,1,delay);
+            if(second!=null)verify(h,o.above(80),second,2,delay);
+            if(delay==1200)h.succeed();
+        });
+    }
+    private static void place(GameTestHelper h,BlockPos o,Sample s) {
+        var level=h.getLevel();
         for(int x=0;x<19;x++) for(int z=0;z<17;z++) for(int y=0;y<=s.drop+14;y++) {
             var pos=o.offset(x,y,z);
             var b=x==0 || x==18 || z==0 || z==16 || y<=s.bed[x][z] ? Blocks.STONE.defaultBlockState()
@@ -65,19 +85,25 @@ final class FallTest {
             level.setBlock(pos,b,2);
             if(!b.getFluidState().isEmpty()) level.scheduleTick(pos,Fluids.WATER,1);
         }
-        h.runAfterDelay(200,()->{
-            for(int z=7;z<=9;z++) {
-                for(int y=s.stage[5][z]+1;y<=s.high[5][z];y++) {
-                    var f=level.getFluidState(o.offset(5,y,z));
-                    h.assertTrue(f.is(net.minecraft.tags.FluidTags.WATER) && !f.isSource(),"generated curtain "+y+" "+f);
+    }
+    private static void verify(GameTestHelper h,BlockPos o,Sample s,int expected,int delay) {
+        var level=h.getLevel();
+        for(int z=7;z<=9;z++) {
+            int curtains=0;
+            for(int x=1;x<18;x++) {
+                int stage=s.stage[x][z],high=s.high[x][z];
+                if(high>stage)curtains++;
+                for(int y=stage+1;y<=high;y++) {
+                    var f=level.getFluidState(o.offset(x,y,z));
+                    h.assertTrue(f.is(net.minecraft.tags.FluidTags.WATER) && !f.isSource(),"broken fall "+x+","+y+","+z);
                 }
-                h.assertTrue(level.getFluidState(o.offset(4,s.stage[4][z],z)).isSource(),"missing lip");
-                h.assertTrue(level.getFluidState(o.offset(9,s.stage[9][z],z)).isSource(),"missing pool");
+                h.assertTrue(level.getFluidState(o.offset(x,stage,z)).isSource(),"lost pool or lip "+x+","+z);
             }
-            for(int x=1;x<18;x++) for(int z:new int[]{1,15}) for(int y=0;y<=s.drop+14;y++)
-                h.assertTrue(level.getFluidState(o.offset(x,y,z)).isEmpty(),"generated side leak");
-            System.out.printf("REPLAY16,%d,%d,%d,%d,200%n",s.seed,s.x,s.z,s.drop);
-            h.succeed();
-        });
+            h.assertTrue(curtains==expected,"wrong cascade count");
+        }
+        for(int x=1;x<18;x++) for(int z:new int[]{1,15}) for(int y=0;y<=s.drop+14;y++)
+            if(s.stage[x][z]==s.bed[x][z])
+                h.assertTrue(level.getFluidState(o.offset(x,y,z)).isEmpty(),"side leak "+x+","+z);
+        System.out.printf("REPLAY,%d,%d,%d,%d,%d,%d%n",s.seed,s.x,s.z,s.drop,expected,delay);
     }
 }

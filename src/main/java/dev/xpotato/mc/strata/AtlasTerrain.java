@@ -21,7 +21,12 @@ final class AtlasTerrain {
     private final Map<Pos,Integer> falling=new HashMap<>(),pools=new HashMap<>();
     int fallingTop(int x,int z) {return falling.getOrDefault(new Pos(x,z),Integer.MIN_VALUE);}
     Set<Pos> drops() {return Collections.unmodifiableSet(falling.keySet());}
-    private void waterfall(Highlands.Ridge r) {
+    private void waterfall(Highlands.Ridge r,boolean varied) {
+        if(varied) {
+            if(r.lowerLift()>0) plunge(r,r.lip(),r.footLip()-r.lip()-2,true);
+            plunge(r,r.footLip(),r.poolLength(),false);
+            return;
+        }
         for(int v=-1;v<=1;v++) {
             var lip=r.at(r.lip(),v);
             var foot=r.at(r.lip()+1,v);
@@ -33,6 +38,27 @@ final class AtlasTerrain {
                 if(water.containsKey(q)) pools.put(q,Math.max(2,6-j-Math.abs(k-7)/2));
             }
             for(int k=1;k<=9;k++) pools.put(r.at(r.lip()+k,v),2+Math.min(4,Math.min(k,10-k))-(v==0?0:1));
+        }
+    }
+    private void plunge(Highlands.Ridge r,int lip,int length,boolean upper) {
+        for(int v=-1;v<=1;v++) {
+            var foot=r.at(lip+1,v);
+            int top=water.get(r.at(lip,v)).y();
+            if(top-water.get(foot).y()<16)throw new IllegalStateException("short fall");
+            falling.put(foot,top);
+        }
+        for(int k=1;k<=(upper?length:104);k++)for(int v=-7;v<=7;v++) {
+            var p=r.at(lip+k,v);var c=water.get(p);
+            if(c==null || c.kind()!=RiverScale.Kind.STREAM)continue;
+            double depth;
+            if(k<=length) {
+                double radius=Math.hypot((k-length*.4)/(length*.6),v/(upper?3.0:5.5));
+                depth=2+Math.min(6,r.lift()/6.0)*Math.max(0,1-radius);
+            } else {
+                double bend=Math.sin(.105*k+r.phase());
+                depth=2.3+1.2*Math.cos(k*.24+r.phase())-.52*Math.abs(v-bend*2);
+            }
+            pools.put(p,Math.clamp((int)Math.round(depth),1,8));
         }
     }
     static Pos side(Pos p,int k) {return new Pos(p.x()+D[k],p.z()+D[k+1]);}
@@ -119,7 +145,7 @@ final class AtlasTerrain {
                 if(!tree.inside()) {if(curve==null)boundary+=group.size();continue;}
                 var base=curve==null?tree.solve(0,0).or(()->tree.solve(1,1)):tree.solve(1,1);
                 if(base.isEmpty()) {if(curve==null)rejected+=group.size();continue;}
-                var candidate=RiverScale.shape(graph,group,classes,p.surface(),base.get().water(),mountains,curve);
+                var candidate=RiverScale.shape(graph,group,classes,p.surface(),base.get().water(),mountains,curve,curves);
                 if(!valid(candidate,group,e.getKey())) {if(curve==null)failures+=group.size();continue;}
                 shape=candidate;
                 if(curves) {
@@ -143,7 +169,7 @@ final class AtlasTerrain {
             if(mountains!=null) for(int source:group) {
                 var a=graph.points().get(source);
                 var r=mountains.at(a.x(),a.z());
-                if(r!=null && r.x()==a.x() && r.z()==a.z()) waterfall(r);
+                if(r!=null && r.x()==a.x() && r.z()==a.z()) waterfall(r,curves);
             }
         }
         stats=new Stats(chosen,admitted,boundary,rejected,trees,water.size(),failures);

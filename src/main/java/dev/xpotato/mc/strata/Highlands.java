@@ -15,6 +15,14 @@ final class Highlands {
             if(relief>=76 && lift>=26)return Valley.TROUGH;
             return relief-lift>=38?Valley.SLOT:Valley.SPUR;
         }
+        // A resistant lower bed crosses broad high-relief valleys. The dry
+        // profile and its channel share the two crests and the total lift.
+        int lowerLift() {return valley()==Valley.TROUGH && lift>=32 ? lift/2 : 0;}
+        int footLip() {return lowerLift()==0?lip:lip+9+Math.floorMod(phase,4);}
+        int datum(int u) {return u<=lip?lift:u<=footLip()?lowerLift():0;}
+        int poolLength() {
+            return switch(valley()) {case SLOT -> 15;case TROUGH -> 19;case SPUR -> 12;};
+        }
         int raising(int a,int b) {return raising(a,b,false);}
         int raising(int a,int b,boolean varied) {
             int u=u(a,b),v=v(a,b);
@@ -62,6 +70,11 @@ final class Highlands {
             double rock=1+weather*(.16*Math.cos(v*.52+phase)+.12*Math.cos(u*.23-v*.18));
             if(u<=fault) bench*=rock;
             else bench*=weather*(.30+.14*Math.sin(v*.39-phase))*ramp(1-(u-fault)/16.0);
+            if(varied && lowerLift()>0 && r<34 && u>lip && u<=footLip()+6) {
+                double edge=footLip()+(r>=2?2:0)+ramp((r-4)/12)*(2+2*Math.cos(v*.52+phase));
+                double support=ramp((34-r)/23)*ramp((u-lip+8)/8.0);
+                if(u<=edge)bench=Math.max(bench,lowerLift()*support);
+            }
             return (int)Math.round(end*side*(bench+ridge*(crest-bench)));
         }
         private static double ramp(double a){a=Math.clamp(a,0,1);return a*a*(3-2*a);}

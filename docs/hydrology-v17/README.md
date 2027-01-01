@@ -1,5 +1,7 @@
 # V17 設計　地形に沿う川と試験ワールド
 
+[V17.2 滝と渓流の比較・検証](cascades/README.md)
+
 [V17.2 谷の断面と比較図](valleys/README.md)
 
 [V17.1 の実装・比較図と検証結果](implementation.md)

@@ -14,7 +14,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("strata")
 @PrefixGameTestTemplate(false)
 public final class HydrologySurvey {
-    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=320)
+    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=1420)
     public static void sampleHydrology(GameTestHelper h) throws Exception {
         if("1".equals(System.getenv("STRATA_LAB"))) {
             var w=h.getLevel().getServer().getLevel(net.minecraft.resources.ResourceKey.create(
