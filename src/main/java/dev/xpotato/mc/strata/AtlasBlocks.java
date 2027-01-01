@@ -48,10 +48,17 @@ final class AtlasBlocks {
         return 1+(type.isOpaque().test(Blocks.WATER.defaultBlockState())?Math.max(c.top(),terrain.fallingTop(x,z)):c.bed());
     }
     BlockState[] column(int x,int z,net.minecraft.world.level.LevelHeightAccessor chunk) {
+        return build(x,z,chunk,terrain.column(x,z),chunk.getMinBuildHeight(),new BlockState[chunk.getHeight()]);
+    }
+    // Only the immediate surface writer may borrow this buffer. Never let
+    // a retained NoiseColumn refer to a subsequent column's scratch space.
+    private static final ThreadLocal<BlockState[]> work=ThreadLocal.withInitial(()->new BlockState[2048]);
+    BlockState[] slice(int x,int z,net.minecraft.world.level.chunk.ChunkAccess chunk,AtlasTerrain.Column c,int start){
+        return build(x,z,chunk,c,start,work.get());
+    }
+    private BlockState[] build(int x,int z,net.minecraft.world.level.LevelHeightAccessor chunk,AtlasTerrain.Column c,int start,BlockState[] blocks){
         int low=chunk.getMinBuildHeight();
-        var blocks=new BlockState[chunk.getHeight()];
-        java.util.Arrays.fill(blocks,Blocks.AIR.defaultBlockState());
-        var c=terrain.column(x,z);
+        java.util.Arrays.fill(blocks,start-low,blocks.length,Blocks.AIR.defaultBlockState());
         int high=Math.max(c.top(),terrain.fallingTop(x,z));
         if(c.bed()<low+5 || high>=chunk.getMaxBuildHeight()) throw new IllegalArgumentException("world height");
         var p=new OutletSurvey.Pos(x,z);
@@ -64,11 +71,11 @@ final class AtlasBlocks {
         boolean rock=!terrain.rocks.isEmpty() && terrain.rocks.containsKey(new OutletSurvey.Pos(x,z));
         int aquifer=-18+(int)Math.round(12*table.getValue(x/180.0,z/180.0));
         int active=low==-1024?-96:low;
-        if(active>low) {
+        if(active>low && start==low) {
             java.util.Arrays.fill(blocks,1,active-low,Blocks.DEEPSLATE.defaultBlockState());
             blocks[0]=Blocks.BEDROCK.defaultBlockState();
         }
-        for(int y=active;y<=high;y++) {
+        for(int y=Math.max(active,start);y<=high;y++) {
             BlockState b;
             if(y==low) b=Blocks.BEDROCK.defaultBlockState();
             else if(y>c.top()) b=curtain(y==high);
@@ -106,7 +113,7 @@ final class AtlasBlocks {
             blocks[y-low]=b;
         }
         int notch=terrain.notch(p);
-        if(!c.river() && notch>low && notch<c.bed() && blocks[notch-low+1].blocksMotion()
+        if(!c.river() && notch>low && notch>=start && notch<c.bed() && blocks[notch-low+1].blocksMotion()
                 && !(blocks[notch-low+1].getBlock() instanceof net.minecraft.world.level.block.FallingBlock))
             blocks[notch-low]=Blocks.AIR.defaultBlockState();
         var overlay=banks.cover.get(p);

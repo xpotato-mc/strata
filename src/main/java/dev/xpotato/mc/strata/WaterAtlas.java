@@ -6,7 +6,8 @@ import static dev.xpotato.mc.strata.DrainagePlan.Sample;
 /** Plan the land and the water table on a shared terrain lattice. Input arrays
  * are row-major samples on a 64-block lattice. No noise column heights. */
 final class WaterAtlas {
-    record Climate(double continent,double erosion,int rain,int elevation) {
+    record Climate(double continent,double erosion,int rain,int elevation,boolean tall) {
+        Climate(double continent,double erosion,int rain,int elevation){this(continent,erosion,rain,elevation,false);}
         Climate(double continent,double erosion,int rain){this(continent,erosion,rain,Integer.MIN_VALUE);}
         boolean hasTerrain(){return elevation!=Integer.MIN_VALUE;}
     }
@@ -40,7 +41,7 @@ final class WaterAtlas {
                 relative+=weight*(nativeY-sea-relative);
                 if(c>.08)relative=Math.max(1,relative);
             }
-            height[i]=sea+(int)Math.round(Math.clamp(relative,-110,160));
+            height[i]=sea+(int)Math.round(Math.clamp(relative,-110,climate[i].tall?640:160));
         }
         return height;
     }

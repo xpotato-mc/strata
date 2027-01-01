@@ -112,20 +112,22 @@ final class TropicalShelf extends BiomeSource {
   // Quart coordinates. Keep two extra samples on either side for boundary blending.
   private static class Cache {
    java.lang.ref.WeakReference<Climate.Sampler> ref=new java.lang.ref.WeakReference<>(null);
-   final int[] xs=new int[32], zs=new int[32];
-   @SuppressWarnings("unchecked") final Holder<Biome>[] values=(Holder<Biome>[])new Holder<?>[32];
+   final int[] xs=new int[1024], zs=new int[1024], ys=new int[1024];
+   @SuppressWarnings("unchecked") final Holder<Biome>[] values=(Holder<Biome>[])new Holder<?>[1024];
   }
   private final ThreadLocal<Cache> local=ThreadLocal.withInitial(Cache::new);
   @Override public Holder<Biome> getNoiseBiome(int x,int y,int z,Climate.Sampler sampler){
-   if(!tall || y>=-26 && y<=81)return sampleHeight(x,y,z,sampler);
+   if(!tall)return sampleHeight(x,y,z,sampler);
+   y=Math.clamp(y,-26,81);
    var c=local.get();
    if(c.ref.get()!=sampler){
     java.util.Arrays.fill(c.values,null);
     c.ref=new java.lang.ref.WeakReference<>(sampler);
    }
-   int slot=(x&3)+4*(z&3)+(y<0?0:16);
-   if(c.values[slot]==null||c.xs[slot]!=x||c.zs[slot]!=z){
-    var value=sampleHeight(x,y<0?-26:81,z,sampler);
+   int slot=(x&7)+8*(z&7)+64*(y&15);
+   if(c.values[slot]==null||c.xs[slot]!=x||c.ys[slot]!=y||c.zs[slot]!=z){
+    var value=sampleHeight(x,y,z,sampler);
+    c.ys[slot]=y;
     c.xs[slot]=x;c.zs[slot]=z;c.values[slot]=value;
    }
    return c.values[slot];

@@ -38,6 +38,9 @@ jobs:
           set -o pipefail
           ./gradlew --no-daemon build atlasJar runGameTestServer | tee tests.log
           grep -F HEIGHT26_COW_OK tests.log
+          grep -F 'RELIEF27 synthetic' tests.log
+          grep -F 'DEEP27 rails=' tests.log
+          grep -F VILLAGE27_OK tests.log
           grep -F "LIVE26 READBACK_OK" tests.log
           grep -F STRATA_TREE_OK tests.log
           grep -F BURROW_OK tests.log

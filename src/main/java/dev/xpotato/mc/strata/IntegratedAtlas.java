@@ -26,18 +26,33 @@ final class IntegratedAtlas {
         this(state,sea,seed,biomes,false);
     }
     IntegratedAtlas(RandomState state,int sea,long seed,BiomeSource biomes,boolean tall) {
-        relief=tall?new TallRelief(seed,sea):null;
+        relief=tall?new TallRelief(seed,sea,state.sampler()):null;
         this.biomes=biomes;
         this.sea=sea;
         this.seed=seed;
         owner=state;
-        atlas=new RegionalAtlas(AtlasClimate.cached(state.sampler(),sea),sea,true,true,true,true);
+        atlas=new RegionalAtlas(AtlasClimate.cached(state.sampler(),sea,relief),sea,true,true,true,true);
         reservation=new RiverReservation((x,z)->tile(x,z).w.column(x,z));
     }
     private final Map<Long,Tile> cache=new LinkedHashMap<>(16,.75f,true) {
         protected boolean removeEldestEntry(Map.Entry<Long,Tile> e){return size()>8;}
     };
-    synchronized Tile tile(int x,int z) {
+    // Hits bypass a concurrent cold regional survey. Weak keys in the
+    // per-thread shortcut must not extend the lifetime of an evicted tile.
+    private record Hit(long key,java.lang.ref.WeakReference<Tile> ref) {}
+    private final ThreadLocal<Hit> recent=new ThreadLocal<>();
+    Tile tile(int x,int z) {
+        long key=ChunkPos.asLong(Math.floorDiv(x+512,1024),Math.floorDiv(z+512,1024));
+        var hit=recent.get();
+        if(hit!=null && hit.key==key){
+            var t=hit.ref.get();
+            if(t!=null)return t;
+        }
+        var result=load(x,z);
+        recent.set(new Hit(key,new java.lang.ref.WeakReference<>(result)));
+        return result;
+    }
+    private synchronized Tile load(int x,int z) {
         int cx=Math.floorDiv(x+512,1024)*1024,cz=Math.floorDiv(z+512,1024)*1024;
         return cache.computeIfAbsent(ChunkPos.asLong(cx,cz),key->{
             var t=atlas.window(new RegionalAtlas.Box(cx,cz,WaterFootprint.RADIUS));
@@ -48,7 +63,7 @@ final class IntegratedAtlas {
             new RiverSection(t.terrain());
             t.terrain().axis.clear();
             var blocks=new AtlasBlocks(t.terrain(),seed);
-            return new Tile(t,blocks,new WaterFootprint(t,blocks));
+            return new Tile(t,blocks,new WaterFootprint(t,blocks,relief!=null));
         });
     }
     Landform.Shape merge(int x,int z,Landform.Shape original) {
@@ -93,7 +108,8 @@ final class IntegratedAtlas {
         var p=new BlockPos.MutableBlockPos();
         int low=chunk.getMinBuildHeight();
         var c=t.w.column(x,z);
-        var blocks=t.blocks.column(x,z,chunk);
+        int start=join(c.bed(),low,y->chunk.getBlockState(p.set(x,y,z)));
+        var blocks=relief==null?t.blocks.column(x,z,chunk):t.blocks.slice(x,z,chunk,c,start);
         // Let the biome surface rules process the generic lab cap.
         // Keep sediment, gorge faces and channel beds intact.
         if(!c.river() && c.top()==c.bed()) {
@@ -134,7 +150,7 @@ final class IntegratedAtlas {
             if(RiverNoise.sample(x,z,2,3682)>.32)
                 blocks[c.bed()-low+1]=Blocks.SHORT_GRASS.defaultBlockState();
         }
-        int start=join(c.bed(),low,y->chunk.getBlockState(p.set(x,y,z)));
+
         int top=Math.max(chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x&15,z&15),
                 t.blocks.height(x,z,Heightmap.Types.WORLD_SURFACE_WG)-1);
         if(bowls.green.contains(pos))top=Math.max(top,c.bed()+1);

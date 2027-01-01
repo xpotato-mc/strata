@@ -20,7 +20,10 @@ final class ValleyNetwork {
         int x=i%w+DX[k],z=i/w+DZ[k];
         return x<0 || x>=w || z<0 || z>=w?-1:z*w+x;
     }
-    ValleyNetwork(int width,int sea,Sample[] data) {
+    private final boolean alpine;
+    ValleyNetwork(int width,int sea,Sample[] data) {this(width,sea,data,false);}
+    ValleyNetwork(int width,int sea,Sample[] data,boolean alpine) {
+        this.alpine=alpine;
         if(width<3 || width%2==0 || Math.multiplyExact(width,width)!=data.length) throw new IllegalArgumentException();
         w=width;this.sea=sea;land=data.clone();n=data.length;
         next=new int[n];stage=new int[n];cost=new int[n];dist=new int[n];flow=new int[n];
@@ -46,6 +49,11 @@ final class ValleyNetwork {
         }
     }
     private boolean dry(int i) {return i>=0 && !land[i].wet() && land[i].ground()>=sea;}
+    // Steep drops belong in the headwaters, never at the sea outlet.
+    private int maxRise(int i,boolean diagonal) {
+        int extra=alpine?Math.clamp((land[i].ground()-sea-28)/4,0,28):0;
+        return diagonal?12+extra*7/5:9+extra;
+    }
     private List<Integer> grow(int relief,Highlands.Gates gates) {
         var q=new PriorityQueue<>(Comparator.comparingInt(Front::cost).thenComparingInt(Front::i));
         var order=new ArrayList<Integer>();
@@ -66,7 +74,7 @@ final class ValleyNetwork {
                 // Each step may absorb a limited amount of uplift into a
                 // broad valley. The final bed needs at most two more cuts
                 // above water. The last land node meets the ocean at sea Y.
-                int ceiling=ocean.get(i)?sea:stage[i]+(k>=4?12:9);
+                int ceiling=ocean.get(i)?sea:stage[i]+maxRise(j,k>=4);
                 if(h<stage[i]) continue;
                 int y=Math.max(stage[i],h-2-relief);
                 if(y>ceiling) continue;
@@ -93,7 +101,7 @@ final class ValleyNetwork {
         }
         for(int i:order) if(!ocean.get(i)) {
             int j=next[i];
-            stage[i]=Math.min(cap[i],stage[j]+(ocean.get(j)?0:dist[i]-dist[j]==64?9:12));
+            stage[i]=Math.min(cap[i],stage[j]+(ocean.get(j)?0:maxRise(i,dist[i]-dist[j]!=64)));
         }
         return order;
     }

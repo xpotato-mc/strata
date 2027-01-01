@@ -192,13 +192,15 @@ public abstract class HeightBands extends NoiseBasedChunkGenerator {
  }
  final void surface(ChunkAccess chunk,Runnable action){
   if(!tall){action.run();return;}
-  if(canTrim(chunk)){
+  boolean trim=canTrim(chunk);
+  if(chunk.getMinBuildHeight()!=-1024||chunk.getMaxBuildHeight()!=1024||getMinY()!=-96)throw new IllegalStateException("height");
+  foundation(chunk);
+  if(trim){
    var previous=surfaceChunk.get();
    surfaceChunk.set(chunk);
    try {action.run();}
    finally {if(previous==null)surfaceChunk.remove();else surfaceChunk.set(previous);}
   }else action.run();
-  if(chunk.getMinBuildHeight()!=-1024||chunk.getMaxBuildHeight()!=1024||getMinY()!=-96)throw new IllegalStateException("height");
   var pos=new net.minecraft.core.BlockPos.MutableBlockPos();
   for(int y=-96;y<-90;y++)for(int x=0;x<16;x++)for(int z=0;z<16;z++){
    pos.set(chunk.getPos().getMinBlockX()+x,y,chunk.getPos().getMinBlockZ()+z);
@@ -210,6 +212,9 @@ public abstract class HeightBands extends NoiseBasedChunkGenerator {
    if(top.getClass()==LevelChunkSection.class&&top.hasOnlyAir()&&!top.maybeHas(b->b!=Blocks.AIR.defaultBlockState()))
     sections[i]=new Uniform(false,top.getBiomes());
   }
+ }
+ private void foundation(ChunkAccess chunk){
+  var sections=chunk.getSections();
   for(int i=0;i<chunk.getSectionIndex(-96);i++){
    var old=sections[i];
    if(pristine(old)!=Blocks.AIR.defaultBlockState()&&

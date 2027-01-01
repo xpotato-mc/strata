@@ -34,6 +34,9 @@ final class AtlasClimate {
         return cached(sampler,null);
     }
     static RegionalAtlas.ClimateSource cached(Climate.Sampler sampler,Integer sea) {
+        return cached(sampler,sea,null);
+    }
+    static RegionalAtlas.ClimateSource cached(Climate.Sampler sampler,Integer sea,TallRelief relief) {
         return new RegionalAtlas.ClimateSource() {
             private static final int N=32;
             private final java.util.Map<Long,WaterAtlas.Climate[]> pages=
@@ -54,8 +57,16 @@ final class AtlasClimate {
                         int px=Math.floorDiv(left+dx,N),ix=Math.floorMod(left+dx,N);
                         int cols=Math.min(N-ix,w-dx);
                         long key=((long)px<<32)|(pz&0xffffffffL);
-                        var page=pages.computeIfAbsent(key,k->AtlasClimate.sample(sampler,
-                                (px*N+N/2)*64,(pz*N+N/2)*64,N,sea));
+                        var page=pages.computeIfAbsent(key,k->{
+                            var a=AtlasClimate.sample(sampler,(px*N+N/2)*64,(pz*N+N/2)*64,N,sea);
+                            if(relief!=null)for(int j=0;j<a.length;j++){
+                                var p=a[j];
+                                double lift=relief.mountain((px*N+j%N)*64,(pz*N+j/N)*64,p.continent());
+                                a[j]=new WaterAtlas.Climate(p.continent(),p.erosion(),p.rain(),
+                                        p.elevation()+(int)Math.round(.84*lift),true);
+                            }
+                            return a;
+                        });
                         for(int j=0;j<rows;j++)
                             System.arraycopy(page,(iz+j)*N+ix,out,(dz+j)*w+dx,cols);
                         dx+=cols;

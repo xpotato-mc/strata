@@ -12,7 +12,10 @@ final class WaterFootprint {
     private final int left,top;
     private final int[] dist=new int[N*N];
 
-    WaterFootprint(RegionalAtlas.Window w,AtlasBlocks blocks) {
+    private final boolean rounded;
+    WaterFootprint(RegionalAtlas.Window w,AtlasBlocks blocks) {this(w,blocks,false);}
+    WaterFootprint(RegionalAtlas.Window w,AtlasBlocks blocks,boolean rounded) {
+        this.rounded=rounded;
         left=w.box().x()-RADIUS;
         top=w.box().z()-RADIUS;
         Arrays.fill(dist,LIMIT);
@@ -30,6 +33,23 @@ final class WaterFootprint {
                 dist[j*N+i]=0;
             for(var r:t.gorges)if(r.u(x,z)>=-248 && r.u(x,z)<=392 && Math.abs(r.v(x,z))<=264)
                 dist[j*N+i]=0;
+        }
+        if(rounded){
+            // Exact squared Euclidean distances, separable truncated disk.
+            int[] rows=new int[dist.length];
+            Arrays.fill(rows,LIMIT*LIMIT);
+            for(int i=0;i<dist.length;i++)if(dist[i]==0)
+                for(int k=Math.max(-LIMIT,-(i%N));k<=Math.min(LIMIT,N-1-i%N);k++)
+                    rows[i+k]=Math.min(rows[i+k],k*k);
+            for(int i=0;i<dist.length;i++){
+                int best=rows[i];
+                for(int k=1;k*k<best;k++){
+                    if(i>=k*N)best=Math.min(best,rows[i-k*N]+k*k);
+                    if(i+k*N<rows.length)best=Math.min(best,rows[i+k*N]+k*k);
+                }
+                dist[i]=(int)Math.round(Math.sqrt(best)*256);
+            }
+            return;
         }
         // Multi-source eight-neighbour transform bounded to the blend band.
         var queue=new int[N*N];
@@ -55,6 +75,7 @@ final class WaterFootprint {
         int i=((z-top)>>3)*N+((x-left)>>3);
         double u=(x&7)/8.,v=(z&7)/8.;
         double d=(1-v)*((1-u)*dist[i]+u*dist[i+1])+v*((1-u)*dist[i+N]+u*dist[i+N+1]);
+        if(rounded)d/=256.;
         double a=Math.clamp((d-1)/(LIMIT-1),0,1);
         // Break up square distance contours within the transition only.
         // The kernel and the untouched exterior retain their exact weights.

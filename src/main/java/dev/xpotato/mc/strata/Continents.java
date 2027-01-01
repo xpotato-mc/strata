@@ -73,7 +73,12 @@ final class Continents extends HeightBands {
         }
         return super.createState(sets,state,seed);
     }
-    synchronized IntegratedAtlas atlas(RandomState state) {
+    IntegratedAtlas atlas(RandomState state) {
+        var cached=integrated;
+        if(cached!=null && cached.owner==state)return cached;
+        return loadAtlas(state);
+    }
+    private synchronized IntegratedAtlas loadAtlas(RandomState state) {
         if(integrated==null || integrated.owner!=state)
             integrated=new IntegratedAtlas(state,getSeaLevel()-1,worldSeed,getBiomeSource(),tall);
         return integrated;
@@ -148,10 +153,30 @@ final class Continents extends HeightBands {
         }
         return false;
     }
+    private static final class HeightCache {
+        java.lang.ref.WeakReference<RandomState> owner=new java.lang.ref.WeakReference<>(null);
+        final int[] xs=new int[1024],zs=new int[1024],heights=new int[1024];
+        final Heightmap.Types[] types=new Heightmap.Types[1024];
+    }
+    private final ThreadLocal<HeightCache> heights=ThreadLocal.withInitial(HeightCache::new);
     @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {
+        if(!tall || world.getMinBuildHeight()!=-1024 || world.getMaxBuildHeight()!=1024)
+            return uncachedHeight(x,z,type,world,state);
+        var cache=heights.get();
+        if(cache.owner.get()!=state) {
+            java.util.Arrays.fill(cache.types,null);
+            cache.owner=new java.lang.ref.WeakReference<>(state);
+        }
+        int i=((x&31)+32*(z&31)+type.ordinal()*293)&1023;
+        if(cache.types[i]==type && cache.xs[i]==x && cache.zs[i]==z)return cache.heights[i];
+        int y=uncachedHeight(x,z,type,world,state);
+        cache.types[i]=type;cache.xs[i]=x;cache.zs[i]=z;cache.heights[i]=y;
+        return y;
+    }
+    private int uncachedHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {
         if(layout==46 && atlas(state).tile(x,z).core(x,z)) return atlas(state).tile(x,z).blocks().height(x,z,type);
         int original=super.getBaseHeight(x,z,type,world,state);
-        var raw=Landform.single(state.sampler(),x,z);
+        var raw=layout==46?null:Landform.single(state.sampler(),x,z);
         var point=layout>=35?queryGrid(state,x,z).at(x&15,z&15):layout>=2?Landform.network(raw):raw;
         boolean waterCounts=type.isOpaque().test(Blocks.WATER.defaultBlockState());
         if(layout<39 && waterCounts && original==getSeaLevel() &&
@@ -182,6 +207,10 @@ final class Continents extends HeightBands {
         if(shape.kind()!=Landform.Kind.BASE)
             shapeColumn(shape,floor,top,world,column::setBlock);
         if(layout>=36 && layout!=46) TerrainIntegrity.rootBar(shape,getSeaLevel()-1,column::getBlock,column::setBlock);
+        if(tall && !shape.wet() && shape.floor()<world.getMaxBuildHeight()){
+            var cap=TallRelief.cap(x,shape.floor(),z);
+            if(cap!=null)column.setBlock(shape.floor(),cap);
+        }
         return column;
     }
 
@@ -334,6 +363,7 @@ final class Continents extends HeightBands {
         Landform grid=new Landform(state.sampler(),x0,z0,layout);
         BlockPos.MutableBlockPos cursor=new BlockPos.MutableBlockPos();
         var starts=structures.startsForStructure(origin,s->s.terrainAdaptation()!=TerrainAdjustment.NONE);
+        if(tall)starts=starts.stream().filter(start->!VillageGround.village(start,structures)).toList();
         // The full village box includes empty plazas. Protect individual pieces
         // along the sailing lane, keeping the original terrain rules elsewhere.
         record Guard(BoundingBox box,boolean road) {}
@@ -423,10 +453,21 @@ final class Continents extends HeightBands {
             TerrainIntegrity.rootBar(shapes[i],getSeaLevel()-1,y->chunk.getBlockState(cursor.set(a,y,b)),
                     (y,block)->chunk.setBlockState(cursor.set(a,y,b),block,false));
         }
+        if(tall)VillageGround.grade(chunk,VillageGround.sites(origin,structures),shapes);
         if(!pieces.isEmpty()) TerrainIntegrity.support(chunk,pieces,shapes,getSeaLevel()-1);
         if(tile!=null && getBiomeSource() instanceof TropicalShelf shelf && shelf.inland.isPresent())
             integration.biomes(chunk,tile,shelf,registry,shapes);
         super.buildSurface(chunk,context,state,structures,biomes,registry,blender);
+        if(tall){
+            for(int i=0;i<256;i++){
+                var s=shapes[i];
+                if(s.wet() || s.floor()<260)continue;
+                int x=x0+(i&15),z=z0+(i>>4);
+                var cap=TallRelief.cap(x,s.floor(),z);
+                if(cap!=null)chunk.setBlockState(cursor.set(x,s.floor(),z),cap,false);
+            }
+            DeepStrata.generate(chunk,worldSeed);
+        }
         if(layout>=2) Belts.apply(chunk,shapes,grid,x0,z0,layout>=11);
         if(layout>=12) Geology.apply(chunk,shapes,grid,x0,z0);
         if(getBiomeSource() instanceof TropicalShelf shelf) shelf.sand(chunk,shapes,x0,z0,getSeaLevel()-1);

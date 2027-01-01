@@ -72,6 +72,19 @@ public final class HeightTests {
             System.out.println("HEIGHT26 x="+x+" z="+z+" predicted="+predicted+" actual="+actual);
             h.assertTrue(actual==predicted,"surface mismatch "+actual+" vs "+predicted);
         }
+        // A road crossing a rigid piece must not win the grade tie.
+        var site=new ProtoChunk(new ChunkPos(0,0),UpgradeData.EMPTY,bounds,registry,null);
+        var shapes=new Landform.Shape[256];
+        java.util.Arrays.fill(shapes,new Landform.Shape(Landform.Kind.BASE,90,90));
+        shapes[7+16*8]=new Landform.Shape(Landform.Kind.RIVER,86,89);
+        var box=new net.minecraft.world.level.levelgen.structure.BoundingBox(5,101,5,11,108,11);
+        var road=new VillageGround.Foot(box,Integer.MIN_VALUE);
+        var house=new VillageGround.Foot(box,100);
+        VillageGround.grade(site,List.of(road,house),shapes);
+        for(int y=87;y<=100;y++)h.assertTrue(site.getBlockState(new BlockPos(8,y,8)).blocksMotion(),"foundation "+y);
+        h.assertTrue(shapes[7+16*8].channel() && site.getBlockState(new BlockPos(7,89,8)).isAir(),"river exclusion");
+        h.assertTrue(shapes[0].floor()==90 && shapes[8*16+3].floor()>90 && shapes[8*16+3].floor()<100,"slope");
+        System.out.println("VILLAGE27_OK");
         // Exercise first writes on distinct wrappers using the same two templates.
         var initial=new net.minecraft.world.level.chunk.LevelChunkSection(registry).getBiomes();
         var wrappers=new HeightBands.Uniform[128];

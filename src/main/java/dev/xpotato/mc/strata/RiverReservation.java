@@ -60,7 +60,7 @@ final class RiverReservation {
             int x=b.getCenter().getX(),z=b.getCenter().getZ();
             var center=g.waterProfile(state.randomState(),x,z,0);
             if(center.wet())return true;
-            var bounds=net.minecraft.world.level.LevelHeightAccessor.create(g.getMinY(),g.getGenDepth());
+            var bounds=net.minecraft.world.level.LevelHeightAccessor.create(-1024,2048);
             if(g.tall && !supported(g.getBaseColumn(x,z,bounds,state.randomState()),center.floor()))return true;
             for(int u:new int[]{b.minX()+1,b.maxX()-1})for(int v:new int[]{b.minZ()+1,b.maxZ()-1}) {
                 var s=g.waterProfile(state.randomState(),u,v,0);
