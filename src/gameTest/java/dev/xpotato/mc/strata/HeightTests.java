@@ -95,6 +95,15 @@ public final class HeightTests {
     @GameTest(templateNamespace="strata",template="channel",timeoutTicks=1200)
     public static void heightBands(GameTestHelper h) {
         checkFlightQueue(h);
+        try(var pool=new java.util.concurrent.ForkJoinPool(4)){
+            for(int mask=0;mask<64;mask++){
+                int bits=mask;
+                java.util.function.IntFunction<Integer> check=i->(bits&(1<<i))==0?null:i;
+                var expected=RiverReservation.firstFit(6,check,false);
+                var actual=pool.submit(()->RiverReservation.firstFit(6,check,true)).join();
+                h.assertTrue(java.util.Objects.equals(expected,actual),"village rank "+bits);
+            }
+        }
         var reg=h.getLevel().registryAccess();
         var g=(Continents)reg.registryOrThrow(Registries.WORLD_PRESET)
                 .get(ResourceLocation.parse("strata:tall_watershed")).overworld().orElseThrow().generator();

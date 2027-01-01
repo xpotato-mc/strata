@@ -87,6 +87,33 @@ final class RiverReservation {
                 && (box.minZ()>>4)>=origin.z-8 && (box.maxZ()>>4)<=origin.z+8;
     }
 
+    // Join in score order. The result must not depend on which worker finishes first.
+    // Only fork inside the existing generation pool, never from an arbitrary executor.
+    static <T> T firstFit(int count,java.util.function.IntFunction<T> check,boolean parallel) {
+        var pool=java.util.concurrent.ForkJoinTask.getPool();
+        if(!parallel || pool==null || pool.getParallelism()<3 || count<2){
+            for(int i=0;i<count;i++){
+                T hit=check.apply(i);
+                if(hit!=null)return hit;
+            }
+            return null;
+        }
+        int width=Math.min(6,pool.getParallelism()-1);
+        for(int offset=0;offset<count;offset+=width){
+            List<java.util.concurrent.ForkJoinTask<T>> batch=new ArrayList<>();
+            for(int i=offset;i<Math.min(offset+width,count);i++){
+                int index=i;
+                batch.add(java.util.concurrent.ForkJoinTask.adapt(()->check.apply(index)));
+            }
+            java.util.concurrent.ForkJoinTask.invokeAll(batch);
+            for(var task:batch){
+                T hit=task.join();
+                if(hit!=null)return hit;
+            }
+        }
+        return null;
+    }
+
     private record Site(ChunkPos pos,int score) {}
 
     void protectVillages(ChunkGenerator generator,RegistryAccess registries,ChunkGeneratorStructureState state,
@@ -121,12 +148,20 @@ final class RiverReservation {
             retry: for(int pass=0;pass<2;pass++) {
                 var variant=pass==0?structure:RiverOverworld.compactVillage(registries,structure);
                 if(variant==null) break;
-                for(int i=0;i<Math.min(6,sites.size());i++) {
+                int refs=start.getReferences();
+                var bounds=net.minecraft.world.level.LevelHeightAccessor.create(chunk.getMinBuildHeight(),chunk.getHeight());
+                boolean parallel=generator instanceof Continents g && g.tall
+                        && variant.getClass()==net.minecraft.world.level.levelgen.structure.structures.JigsawStructure.class
+                        && !Boolean.getBoolean("strata.serialVillages");
+                StructureStart chosen=firstFit(Math.min(6,sites.size()),i->{
                     var candidate=variant.generate(registries,generator,generator.getBiomeSource(),state.randomState(),
-                            templates,state.getLevelSeed(),sites.get(i).pos(),start.getReferences(),chunk,structure.biomes()::contains);
+                            templates,state.getLevelSeed(),sites.get(i).pos(),refs,bounds,structure.biomes()::contains);
                     if(!candidate.isValid() || !reachable(origin,candidate.getBoundingBox()) || blocksRoute(candidate)
-                            || submerged(generator,state,candidate)) continue;
-                    safe=new StructureStart(structure,origin,start.getReferences(),new PiecesContainer(candidate.getPieces()));
+                            || submerged(generator,state,candidate)) return null;
+                    return candidate;
+                },parallel);
+                if(chosen!=null){
+                    safe=new StructureStart(structure,origin,refs,new PiecesContainer(chosen.getPieces()));
                     break retry;
                 }
             }
