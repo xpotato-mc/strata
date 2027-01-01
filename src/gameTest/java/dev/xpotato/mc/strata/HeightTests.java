@@ -33,6 +33,40 @@ public final class HeightTests {
             }
             String take(){return pop().findFirst().orElseThrow().left().orElseThrow();}
         }
+        var motion=new FlightBias.Motion();
+        long now=System.nanoTime();
+        h.assertTrue(motion.update(7,5,-5,now)==null,"first sample");
+        var east=motion.update(7,7,-5,now+1);
+        var north=motion.update(7,7,-7,now+2);
+        var south=motion.update(7,7,-5,now+3);
+        h.assertTrue(east.dx()==1 && north.z()==-1 && north.dz()==-1 && north.turned()==now+2
+                && south.dz()==1 && south.turned()==now+3,"sub-chunk turn and reversal");
+        h.assertTrue(motion.update(7,70,-5,now+4)==null,"teleport resets heading");
+        h.assertTrue(motion.update(7,72,-5,now+900_000_000L)==null,"idle reset");
+        h.assertTrue(motion.update(8,74,-5,now+900_000_001L)==null,"player reset");
+        var lanes=new Queue();
+        for(int i=-3;i<=3;i++)lanes.put(5,i,"ahead");
+        lanes.put(0,-4,"right");
+        lanes.put(0,4,"left");
+        lanes.put(-3,0,"fifo");
+        ((FlightBias)lanes).strata$heading(new FlightBias.Heading(0,0,1,0,now,now));
+        h.assertTrue(lanes.take().equals("ahead") && lanes.take().equals("right")
+                && lanes.take().equals("ahead") && lanes.take().equals("fifo")
+                && lanes.take().equals("ahead") && lanes.take().equals("left"),"turn slots");
+        var steady=new Queue();
+        for(int i=-7;i<=7;i++)steady.put(7,i,"forward");
+        steady.put(0,6,"left");steady.put(0,-6,"right");
+        ((FlightBias)steady).strata$heading(new FlightBias.Heading(0,0,1,0,now));
+        // Keep closer FIFO candidates available while the forward queue stays full.
+        for(int i=0;i<4;i++)steady.put(-5,i,"fifo");
+        for(int i=0;i<16;i++){
+            String want=i==5?"right":i==13?"left":i%4==3?"fifo":"forward";
+            h.assertTrue(steady.take().equals(want),"steady slot "+i);
+        }
+        var near=new Queue();
+        near.put(4,0,"far");near.put(1,1,"near");
+        ((FlightBias)near).strata$heading(new FlightBias.Heading(0,0,1,0,now));
+        h.assertTrue(near.take().equals("near"),"near before distant centerline");
         var q=new Queue();
         q.put(-1,0,"behind");
         q.put(0,1,"side");

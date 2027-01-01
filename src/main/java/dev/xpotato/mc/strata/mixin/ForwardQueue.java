@@ -14,6 +14,7 @@ abstract class ForwardQueue<T> implements FlightBias {
     @Shadow @Final private List<Long2ObjectLinkedOpenHashMap<List<Optional<T>>>> taskQueue;
     @Unique private volatile Heading strata$heading;
     @Unique private int strata$turn;
+    @Unique private long strata$seenTurn;
     public void strata$heading(Heading value){strata$heading=value;}
 
     // Select an existing bucket on the sorter's own thread. Never move a
@@ -21,20 +22,40 @@ abstract class ForwardQueue<T> implements FlightBias {
     @ModifyVariable(method="pop",at=@At("STORE"),ordinal=0,require=1)
     private int strata$select(int first){
         var h=strata$heading;
-        if(h==null || first==0 || first>12 || (++strata$turn&3)==0 ||
-                System.nanoTime()-h.time()>850_000_000L)return first;
+        if(h==null || first==0 || first>12)return first;
+        long now=System.nanoTime();
+        if(now-h.time()>=850_000_000L)return first;
+        boolean turning=h.turned()!=0 && now-h.turned()<1_300_000_000L;
+        if(turning && strata$seenTurn!=h.turned()){
+            strata$turn=0;
+            strata$seenTurn=h.turned();
+        }
+        int slot=strata$turn++&15;
+        if((slot&3)==3)return first; // keep vanilla FIFO service
+        // One slot per flank per 16 selections, doubled while turning.
+        int flank=turning ? ((slot&3)==1?((slot&4)==0?1:-1):0)
+                          : (slot==5?1:slot==13?-1:0);
         int winner=first,best=0;
         long key=0;
-        for(int i=first;i<=Math.min(first+3,taskQueue.size()-1);i++){
+        int end=Math.min(first+(turning?4:3),taskQueue.size()-1);
+        for(int i=first;i<=end;i++){
             var row=taskQueue.get(i);
             if(row.isEmpty())continue;
             var it=row.keySet().iterator();
-            for(int count=0;it.hasNext() && count<64;count++){
+            for(int count=0;it.hasNext() && count<96;count++){
                 long id=it.nextLong();
                 int x=ChunkPos.getX(id)-h.x(),z=ChunkPos.getZ(id)-h.z();
-                int ahead=x*h.dx()+z*h.dz(),side=Math.abs(x*h.dz()-z*h.dx());
-                if(ahead<=0 || side>ahead)continue;
-                int score=80-5*side-2*(i-first);
+                int ahead=x*h.dx()+z*h.dz(),cross=x*h.dz()-z*h.dx();
+                int side=Math.abs(cross),radius=Math.max(Math.abs(x),Math.abs(z));
+                int score;
+                // Keep the server's immediate path ahead of speculative work.
+                if(radius<=2 && ahead>=0 && side<=ahead)
+                    score=300-12*radius-4*side;
+                else if(flank*cross>=3 && Math.abs(ahead)<=3 && radius<=8)
+                    score=400-9*radius-3*Math.abs(ahead-1);
+                else if(ahead>0 && side<=ahead)
+                    score=80-5*side-2*(i-first);
+                else continue;
                 if(score>best){best=score;winner=i;key=id;}
             }
         }

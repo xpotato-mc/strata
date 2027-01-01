@@ -9,6 +9,7 @@
     "SorterAccess",
     "ForwardQueue",
     "PlayerLead",
+    "FlightMove",
     "DrySetup",
     "DryCells",
     "GridCorners",
