@@ -20,7 +20,9 @@ final class ReachCurve {
     private boolean rocky(int x,int z) {
         if(mountains==null)return false;
         var r=mountains.at(x,z);
-        return r!=null && Math.abs(r.v(x,z))<310 && r.u(x,z)>-300 && r.u(x,z)<400;
+        // Ridge raising ends at u=352. Keep the 21-block routing envelope
+        // and three more blocks for bank checks, but release the u=384 row.
+        return r!=null && Math.abs(r.v(x,z))<310 && r.u(x,z)>-300 && r.u(x,z)<376;
     }
     ReachCurve(ValleyNetwork.Result g,List<Integer> sources,ContinentalRelief relief,Highlands mountains,double strength) {
         graph=g;this.relief=relief;this.mountains=mountains;this.strength=strength;
@@ -39,7 +41,7 @@ final class ReachCurve {
             if(fixed.contains(i) || !prior.containsKey(i)) {controls.put(i,xy(a));continue;}
             var before=node(prior.get(i));var after=node(a.next());
             var middle=mix(xy(before),xy(after),.5);
-            controls.put(i,choose(xy(a),mix(xy(a),middle,.31),xy(before),xy(after),a.stage()));
+            controls.put(i,choose(xy(a),mix(xy(a),middle,.31),xy(before),xy(after),a.stage(),a.distance(),room(i)));
         }
         var sections=new TreeMap<Integer,D[]>();
         for(int i:edges) {
@@ -48,7 +50,7 @@ final class ReachCurve {
             var samples=new D[5];samples[0]=start;samples[4]=end;
             if(fixed.contains(i)&&fixed.contains(a.next())) {
                 for(int k=1;k<4;k++)samples[k]=mix(start,end,k*.25);
-            } else route(samples,a,b);
+            } else route(samples,a,b,room(i),room(a.next()));
             sections.put(i,samples);
         }
         // Smooth through internal graph nodes, sharing exactly one rounded
@@ -68,7 +70,7 @@ final class ReachCurve {
         }
         // Ease only tight bends across reach boundaries. Fixed anchors and the
         // straight sections at gorges and mouths must keep their coordinates.
-        for(int pass=0;pass<4;pass++) {
+        for(int pass=0;pass<5;pass++) {
             var next=new TreeMap<Integer,D[]>();
             for(int i:edges) {
                 var q=sections.get(i);var r=q.clone();int dest=node(i).next();
@@ -116,13 +118,30 @@ final class ReachCurve {
         double dx=a.x-2*b.x+c.x,dz=a.z-2*b.z+c.z;
         return .09*(dx*dx+dz*dz);
     }
-    private void route(D[] samples,Point a,Point b) {
+    // Across a straight alluvial reach use distance to the outlet as a shared
+    // phase. Fall back to terrain routing at a junction, gorge or steep bank.
+    private double room(int i) {
+        if(fixed.contains(i) || !prior.containsKey(i))return 0;
+        var m=node(i);var a=node(prior.get(i));var b=node(m.next());
+        if(a.stage()-b.stage()>3 || m.distance()<160)return 0;
+        double dx=b.x()-a.x(),dz=b.z()-a.z();
+        if(Math.abs(dx*(m.z()-a.z())-dz*(m.x()-a.x()))>1)return 0;
+        int lo=m.stage(),hi=lo;
+        for(int x=-32;x<=32;x+=32)for(int z=-32;z<=32;z+=32) {
+            if(!relief.contains(m.x()+x,m.z()+z))return 0;
+            int h=relief.height(m.x()+x,m.z()+z);
+            lo=Math.min(lo,h);hi=Math.max(hi,h);
+        }
+        return Math.clamp((10.-hi+lo)/5,0,1);
+    }
+    private void route(D[] samples,Point a,Point b,double startRoom,double endRoom) {
         var layers=new ArrayList<List<Option>>();
         layers.add(List.of(new Option(samples[0],0)));
         for(int k=1;k<4;k++) {
             double f=k*.25;
             layers.add(options(mix(xy(a),xy(b),f),mix(samples[0],samples[4],f),xy(a),xy(b),
-                    (int)Math.round(a.stage()+(b.stage()-a.stage())*f)));
+                    (int)Math.round(a.stage()+(b.stage()-a.stage())*f),
+                    a.distance()+(b.distance()-a.distance())*f,startRoom+(endRoom-startRoom)*f));
         }
         layers.add(List.of(new Option(samples[4],0)));
         var back=new int[5][][];
@@ -149,10 +168,10 @@ final class ReachCurve {
             int h=back[k][i][j];j=i;i=h;
         }
     }
-    private D choose(D raw,D target,D a,D b,int y) {
-        return options(raw,target,a,b,y).stream().min(Comparator.comparingDouble(Option::cost)).orElseThrow().pos;
+    private D choose(D raw,D target,D a,D b,int y,double distance,double room) {
+        return options(raw,target,a,b,y,distance,room).stream().min(Comparator.comparingDouble(Option::cost)).orElseThrow().pos;
     }
-    private List<Option> options(D raw,D target,D a,D b,int y) {
+    private List<Option> options(D raw,D target,D a,D b,int y,double distance,double room) {
         double dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
         if(len==0)return List.of(new Option(raw,0));
         double nx=-dz/len,nz=dx/len;
@@ -161,6 +180,10 @@ final class ReachCurve {
         double x0=raw.x+26*warp,z0=raw.z+24*RiverNoise.sample(raw.x,raw.z,139,52);
         double wave=13*Math.sin(x0*.026+z0*.022+y*.013)
                 +9*Math.cos(z0*.034-x0*.027)+8*RiverNoise.sample(x0,z0,44,53);
+        if(room>0) {
+            double phase=distance*.025+1.5*RiverNoise.sample(raw.x,raw.z,203,615);
+            wave+=room*.68*(17*Math.sin(phase)-wave);
+        }
         wave=Math.clamp(wave,-19,19);
         var choices=new ArrayList<Option>();
         for(int i=-20;i<=20;i+=2) {

@@ -6,6 +6,51 @@ import static dev.xpotato.mc.strata.OutletSurvey.Pos;
 
 public final class RegionalAudit {
     private static final boolean CURVES=Boolean.getBoolean("strata.curves");
+    // Sample a fixed square at the origin plus dispersed shoreline windows.
+    // Count horizontal/vertical lengths and both diagonal orientations.
+    private static void coast(String seed,RegionalAtlas.Window wide,RegionalAtlas.Window shifted) {
+        var t=wide.terrain();var surface=t.plan.surface();
+        int sea=t.plan.sea(),samples=0,changed=0;
+        long[] straight=new long[2],edges=new long[2];
+        for(int z=-3584;z<=3584;z+=512)for(int x=-3584;x<=3584;x+=512) {
+            if(Math.abs(surface.height(x,z)-sea)>9 && (x!=3072 || z!=512))continue;
+            int n=128;var masks=new boolean[2][n*n];
+            samples++;
+            for(int j=0;j<n;j++)for(int i=0;i<n;i++) {
+                int px=x+i-64,pz=z+j-64;
+                var raw=t.baseColumn(px,pz);var col=t.column(px,pz);
+                if(!col.equals(shifted.column(px,pz)))throw new AssertionError("shore seam "+px+","+pz);
+                if(!col.equals(raw)) {
+                    if(raw.river() || !t.shoreRoom(px,pz) || col.top()!=sea || raw.top()!=sea ||
+                            Math.abs(raw.bed()-col.bed())!=1)throw new AssertionError("shore level");
+                    changed++;
+                }
+                masks[0][j*n+i]=!raw.river() && raw.top()==sea && raw.bed()<sea;
+                masks[1][j*n+i]=!col.river() && col.top()==sea && col.bed()<sea;
+            }
+            for(int mode=0;mode<2;mode++) {
+                var a=masks[mode];
+                for(int j=1;j<n-1;j++)for(int i=1;i<n-1;i++) {
+                    int k=j*n+i;
+                    if(!a[k])continue;
+                    for(int side:new int[]{1,-1,n,-n}) {
+                        if(a[k+side])continue;
+                        edges[mode]++;
+                        int along=Math.abs(side)==1?n:1;
+                        if((along==1?i:j)+15>=n-1)continue;
+                        for(int slope=-1;slope<=1;slope++) {
+                            int end=(along==1?j:i)+15*slope;
+                            if(end<1 || end>=n-1)continue;
+                            int stride=along+slope*(along==1?n:1),r=1;
+                            while(r<16 && a[k+r*stride] && !a[k+r*stride+side])r++;
+                            if(r==16)straight[mode]++;
+                        }
+                    }
+                }
+            }
+        }
+        System.out.printf("COAST,%s,%d,%d,%d,%d,%d,%d%n",seed,samples,changed,edges[0],edges[1],straight[0],straight[1]);
+    }
     private static final boolean GORGES=CURVES || Boolean.getBoolean("strata.gorges");
     private static int compare(RegionalAtlas.Window a,RegionalAtlas.Window b,RegionalAtlas.Box core) {
         int shared=0;
@@ -69,6 +114,7 @@ public final class RegionalAudit {
         compare(wide,other.window(new RegionalAtlas.Box(0,0,6144)),core);
         var shifted=other.window(new RegionalAtlas.Box(1024,-1024,6144));
         int shared=compare(wide,shifted,core);
+        if(CURVES)coast(seed,wide,shifted);
         if(System.getProperty("strata.regional.map")!=null && seed.equals("4993134318917478869"))
             map(wide,Path.of(System.getProperty("strata.regional.map")));
         int cross=0,longest=0;

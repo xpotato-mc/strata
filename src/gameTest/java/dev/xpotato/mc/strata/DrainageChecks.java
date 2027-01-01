@@ -289,6 +289,18 @@ final class DrainageChecks {
             check(!ShelfSlope.eligible(shelf,new RiverScale.Cell(62,RiverScale.Kind.STREAM,form)),"stream");
         }
         BasinChecks.fixtures();
+        // A flip must keep both the wet and dry cardinal neighbours connected
+        // using only edge-sharing cells of their own colour around the centre.
+        for(int mask=0;mask<256;mask++)if(Shoreline.simple(mask)) {
+            for(int bits:new int[]{mask,mask^255}) {
+                int edge=bits&85;
+                check(edge!=0,"shore isolated point");
+                int seen=Integer.lowestOneBit(edge);
+                for(int j=0;j<8;j++)seen=bits&(seen|seen<<1|seen>>>1|seen<<7|seen>>>7);
+                check((seen&edge)==edge,"shore channel or isthmus severed");
+            }
+        }
+        check(Shoreline.simple(7) && !Shoreline.simple(17),"shore mask");
         outlets();
         cacheCheck();
         fixtures();

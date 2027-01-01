@@ -24,6 +24,7 @@ final class AtlasTerrain {
     final Braid braid;
     final BankRelief bankRelief;
     final GravelFlat gravelFlat;
+    private final Shoreline shore;
     private Set<Pos> lowered=Set.of();
     boolean lowered(Pos p){return lowered.contains(p);}
     boolean protectedBed(Pos p) {
@@ -229,6 +230,7 @@ final class AtlasTerrain {
         bankRelief=new BankRelief(this);
         gravelFlat=new GravelFlat(this);
         lowered=ShelfSlope.plan(this);
+        shore=curves?new Shoreline(this):null;
         stats=new Stats(chosen,admitted,boundary,rejected,trees,water.size(),failures);
     }
     void write(java.nio.file.Path file) throws java.io.IOException {
@@ -268,7 +270,22 @@ final class AtlasTerrain {
         }
         return depth;
     }
+    boolean shoreRoom(int x,int z) {
+        for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++) {
+            var p=new Pos(x+dx,z+dz);
+            if(!plan.surface().contains(p.x(),p.z()) || water.containsKey(p) || protectedBed(p) ||
+                    floodplain.columns.containsKey(p) || gravelFlat.columns.containsKey(p) ||
+                    bankRelief.columns.containsKey(p) || braid.bars.containsKey(p))return false;
+        }
+        return true;
+    }
     Column column(int x,int z) {
+        var c=baseColumn(x,z);
+        if(shore==null || c.river())return c;
+        int h=shore.adjust(x,z,c.bed());
+        return h==c.bed()?c:new Column(h,plan.sea(),false);
+    }
+    Column baseColumn(int x,int z) {
         var pos=new Pos(x,z);
         if(gravelFlat!=null) {
             var flat=gravelFlat.columns.get(pos);

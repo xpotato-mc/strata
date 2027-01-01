@@ -108,6 +108,23 @@ final class AtlasBlockAudit {
         }
         if(curves) {
             var fans=new LinkedHashSet<ChunkPos>();
+            // Cover a real edited shoreline and the neighbouring tile on either
+            // side of the edit. The small-window replay below reverses the order.
+            var coast=new LinkedHashSet<ChunkPos>();
+            var terrain=reference.terrain();
+            search: for(int z=-3584;z<=3584;z+=512)for(int x=-3584;x<=3584;x+=512) {
+                if(Math.abs(terrain.plan.surface().height(x,z)-sea)>9)continue;
+                for(int j=z-64;j<z+64;j+=2)for(int i=x-64;i<x+64;i+=2) {
+                    if(terrain.column(i,j).equals(terrain.baseColumn(i,j)))continue;
+                    coast.add(new ChunkPos(i>>4,j>>4));
+                    coast.add(new ChunkPos((i>>4)^1,j>>4));
+                    coast.add(new ChunkPos(((i>>4)&~1)-1,j>>4));
+                    coast.add(new ChunkPos(((i>>4)&~1)+2,j>>4));
+                    break search;
+                }
+            }
+            for(var q:coast)hashes.computeIfAbsent(q,c->generate(writer,terrain,c,bounds,biomes));
+            System.out.printf("SHORECHUNKS,%d,%d%n",seed,coast.size());
             for(var l:reference.terrain().fans.links)for(var p:l.path()) {
                 if(reference.box().distance(p.x(),p.z())>reference.box().radius()-16)continue;
                 fans.add(new ChunkPos(p.x()>>4,p.z()>>4));
