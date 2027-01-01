@@ -48,7 +48,15 @@ function emit(path,pixels,width=16,height=16) {
 }
 function json(path,obj){
   const file=new URL(path+".json",base), content=JSON.stringify(obj,null,2)+"\n";
-  if(check)assert.equal(readFileSync(file,"utf8"),content,path);
+  if(check){
+    const actual=readFileSync(file,"utf8");
+    if(actual!==content){
+      const lines=actual.split("\n"),expected=content.split("\n");
+      let i=0;
+      while(lines[i]===expected[i])i++;
+      assert.fail(`${path}.json:${i+1} differs from generator. Run node tools/wood.mjs and review the diff.\nCommitted: ${lines[i]?.slice(0,180)}\nGenerated: ${expected[i]?.slice(0,180)}`);
+    }
+  }
   else {mkdirSync(new URL(".",file),{recursive:true});writeFileSync(file,content);}
 }
 const pixels=(path,palette,draw,width=16,height=16)=>{
@@ -147,7 +155,10 @@ for(const [code,stem,names] of [["ja_jp","ウバメガシの",["原木","板材"
   [log,plank,leaf,sap].forEach((b,i)=>l["block.strata."+b]=stem+names[i]);
   l["block.strata.riverbed"]=code==="ja_jp"?"河床の砂利":"Riverbed Gravel";
   l["generator.strata.continents"]=code==="ja_jp"?"Strata 大陸と深海":"Strata Continents";
-  json(a+"lang/"+code,{"block.strata.twig_nest":code==="ja_jp"?"小枝の巣":"Twig Nest",...l,...details.names[code],...wild.names[code],...woods.names[code]});
+  json(a+"lang/"+code,{
+    "block.strata.river_pebbles":code==="ja_jp"?"川原の小石":"River Pebbles",
+    "generator.strata.river_lab_v17":code==="ja_jp"?"Strata 河川試験 V17（実験用）":"Strata River Lab V17 (Experimental)",
+    "block.strata.twig_nest":code==="ja_jp"?"小枝の巣":"Twig Nest",...l,...details.names[code],...wild.names[code],...woods.names[code]});
 }
 const all=[id,...trees.map(t=>t[0])];
 stands({base,json,d,all,ns});
