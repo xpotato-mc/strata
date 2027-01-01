@@ -184,7 +184,7 @@ final class AtlasTerrain {
         if(h<plan.sea()) return new Column(h,plan.sea(),false);
         if(mountains!=null) {
             var r=mountains.at(x,z);
-            if(r!=null) h+=Math.min(r.raising(x,z),Math.max(0,(h-plan.sea())*12));
+            if(r!=null) h+=Math.min(r.raising(x,z,curves),Math.max(0,(h-plan.sea())*12));
         }
         for(int k=0;k<4;k++) {
             var neighbor=side(pos,k);

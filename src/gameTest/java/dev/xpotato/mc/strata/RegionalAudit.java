@@ -131,6 +131,19 @@ public final class RegionalAudit {
                 int drop=terrain.cell(a).y()-terrain.cell(b).y();
                 if(drop<0 || (drop>1)!=(k==ridge.lip())) throw new AssertionError("profile "+a);
             }
+            if(CURVES) {
+                int changed=0;
+                for(int u=-240;u<=352;u+=4)for(int v=-256;v<=256;v++) {
+                    var q=ridge.at(u,v);
+                    int old=ridge.raising(q.x(),q.z()),now=ridge.raising(q.x(),q.z(),true);
+                    if(old==now)continue;
+                    if(Math.abs(v)<=6 || Math.abs(v)>=128 || u>=320 || u<=ridge.lip()-48)
+                        throw new AssertionError("valley seam "+q);
+                    changed++;
+                }
+                if(changed==0)throw new AssertionError("unchanged valley");
+                System.out.printf("VALLEY,%s,%d,%d,%s,%d%n",seed,p.x(),p.z(),ridge.valley(),changed);
+            }
             var grade=GorgeProfile.classify((u,v)->{
                 var q=ridge.at(u,v);
                 var col=terrain.column(q.x(),q.z());

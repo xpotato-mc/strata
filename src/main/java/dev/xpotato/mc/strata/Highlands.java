@@ -6,11 +6,17 @@ import static dev.xpotato.mc.strata.OutletSurvey.Pos;
 /** Dry terrain first. Each climate tile has its own halo; no graph or carved
  * heights are available when deciding if the two ridges and sill exist. */
 final class Highlands {
+    enum Valley { SLOT, TROUGH, SPUR }
     record Ridge(int x,int z,int dx,int dz,int lift,int lip,int relief,int phase) {
         int u(int a,int b){return (a-x)*dx+(b-z)*dz;}
         int v(int a,int b){return (b-z)*dx-(a-x)*dz;}
         Pos at(int u,int v){return new Pos(x+dx*u-dz*v,z+dz*u+dx*v);}
-        int raising(int a,int b) {
+        Valley valley() {
+            if(relief>=76 && lift>=26)return Valley.TROUGH;
+            return relief-lift>=38?Valley.SLOT:Valley.SPUR;
+        }
+        int raising(int a,int b) {return raising(a,b,false);}
+        int raising(int a,int b,boolean varied) {
             int u=u(a,b),v=v(a,b);
             if(u< -240 || u>352 || Math.abs(v)>256) return 0;
             double shift=8*Math.sin(u*.026+phase)+4*Math.sin(u*.064-phase);
@@ -18,6 +24,30 @@ final class Highlands {
             double flank=Math.signum(v);
             double fold=9*Math.sin(u*.11+flank*phase)+6*Math.sin(u*.31+v*.13);
             double ridge=ramp((r-6)/(46+flank*shift+7*Math.cos(u*.049)+fold));
+            // V17.2. Preserve the spillway, plunge pool and exterior seams.
+            // Vary the valley cross-section independently on the two flanks.
+            if(varied && r>6 && r<128 && u>lip-48 && u<320) {
+                double weight=ramp((u-lip+48)/48.0)*ramp((320-u)/80.0)*ramp((128-r)/48.0);
+                double bend=flank*(4*Math.sin(u*.035+phase)+2*Math.cos(.081*u-phase));
+                double toe=Math.max(6,10+bend+2*Math.sin(.11*u+flank*phase));
+                double wall=switch(valley()) {
+                    case SLOT -> {
+                        // Short groups of jointed rock with a steep lower face.
+                        int joint=Math.floorDiv(u+(int)(3*flank),4);
+                        double offset=2*Math.sin(joint*1.72+phase+flank);
+                        yield .72*ramp((r-Math.max(6,toe+offset))/9)+.28*ramp((r-7)/49);
+                    }
+                    case TROUGH -> {
+                        double floor=toe+11+5*Math.cos(.025*u+flank);
+                        yield .08*ramp((r-6)/floor)+.92*ramp((r-floor)/(28+flank*shift*.55));
+                    }
+                    case SPUR -> {
+                        double spur=flank*12*Math.sin(u*.046+phase)+5*Math.cos(.079*u+r*.06);
+                        yield ramp((r-6)/(41+spur+fold*.45));
+                    }
+                };
+                ridge+=weight*(wall-ridge);
+            }
             double end=ramp((352-u)/(95+shift))*ramp((u+240)/190.0);
             double side;
             double crest=relief+8*Math.sin((u+v)*.024+phase)+5*Math.cos(v*.073-u*.041);
