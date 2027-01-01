@@ -10,6 +10,10 @@ import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 
 /** Survey the unmodified sea floor before creating structure references. */
 public final class Seabed {
+    private static final int FLOOR_CLEARANCE=12;
+    // Reload has no dimension argument. Accept the complete range that
+    // level() can emit in any supported Strata overworld.
+    public static final int LOWEST_BASE=-1024+FLOOR_CLEARANCE;
     private static final java.util.concurrent.ExecutorService SURVEYS=
             new java.util.concurrent.ThreadPoolExecutor(0,2,15,java.util.concurrent.TimeUnit.SECONDS,
                     new java.util.concurrent.SynchronousQueue<>(),
@@ -17,7 +21,7 @@ public final class Seabed {
                     new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
 
     static StructureStart lower(Continents g,RandomState state,net.minecraft.world.level.LevelHeightAccessor world,StructureStart start) {
-        int min=320;
+        int min=world.getMaxBuildHeight();
         // One highest ceiling per distinct coordinate is sufficient for
         // the maximum shift. Keep every original survey point.
         var ceilings=new java.util.LinkedHashMap<Long,Integer>();
@@ -71,9 +75,9 @@ public final class Seabed {
         java.util.Arrays.sort(bed);
         int y=Math.min(sea-23,bed[bed.length/2]+1);
         // Leave at most six blocks of exposed footing and four of excavation.
-        if(y<bottom+12 || y-1-bed[0]>6 || bed[bed.length-1]-y+1>4) return Integer.MIN_VALUE;
+        if(y<bottom+FLOOR_CLEARANCE || y-1-bed[0]>6 || bed[bed.length-1]-y+1>4) return Integer.MIN_VALUE;
         // Seat the slab near the lower decile, without cutting deeply into the high side.
-        return Math.max(Math.max(bottom+12,bed[bed.length-1]-3),Math.min(y,bed[bed.length/10]+1));
+        return Math.max(Math.max(bottom+FLOOR_CLEARANCE,bed[bed.length-1]-3),Math.min(y,bed[bed.length/10]+1));
     }
     static int survey(Continents g,RandomState state,net.minecraft.world.level.LevelHeightAccessor world,BoundingBox q) {
         int[] bed=new int[121];

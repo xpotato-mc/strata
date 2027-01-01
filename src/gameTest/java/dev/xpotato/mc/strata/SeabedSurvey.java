@@ -46,6 +46,23 @@ final class SeabedSurvey {
         var restored=OceanMonumentStructure.regeneratePiecesAfterLoad(new ChunkPos(-18,-54),1331092576155797310L,
                 new PiecesContainer(List.of(building))).pieces().getFirst();
         h.assertTrue(restored.getBoundingBox().minY()==-10,"monument reload");
+        // Compare against the same regenerated room layout. The saved
+        // building may have been generated using a different random stream.
+        var original=((Seabed.Rooms)restored).strata$rooms();
+        for(int deep:new int[]{-52,-53,-96,-155}) {
+            int base=Seabed.level(new int[]{deep-1,deep-1,deep-1},62,-1024);
+            h.assertTrue(base==deep,"deep monument survey");
+            Seabed.align(building,base);
+            var loaded=OceanMonumentStructure.regeneratePiecesAfterLoad(new ChunkPos(-18,-54),1331092576155797310L,
+                    new PiecesContainer(List.of(building))).pieces().getFirst();
+            h.assertTrue(loaded.getBoundingBox().minY()==deep,"deep monument reload "+deep);
+            var moved=((Seabed.Rooms)loaded).strata$rooms();
+            h.assertTrue(moved.size()==original.size(),"room count");
+            for(int k=0;k<moved.size();k++)
+                h.assertTrue(moved.get(k).getBoundingBox().minY()-deep==original.get(k).getBoundingBox().minY()+10,
+                        "deep interior "+deep+" room "+k);
+        }
+        System.out.println("DEEP_RELOAD31 rooms="+original.size());
         System.out.println("SEABED_OK rooms="+rooms.size());
     }
 }

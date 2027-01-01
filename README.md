@@ -6,6 +6,8 @@ Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を�
 
 ## 0.64.0 の試し方
 
+- **高度拡張と海底神殿（0.64.0-alpha.31）**　[NeoForge 用 JAR](https://github.com/xpotato-mc/strata/releases/download/v0.64.0-alpha.31/strata-neoforge-1.21.1-0.64.0-alpha.31.jar) を専用環境で使用してください。Y=-53 以下の海底神殿を再読み込みした際に、保存した高さから移動する不具合を修正しました。すでに移動した状態で上書き保存された神殿は復元できません。
+
 - **連続生成試験（0.64.0-alpha.30）**　[NeoForge 用 JAR](https://github.com/xpotato-mc/strata/releases/download/v0.64.0-alpha.30/strata-neoforge-1.21.1-0.64.0-alpha.30.jar) を専用環境の mods に入れ、高度拡張で新規作成。低地の河岸を緩やかに整形し、細い仕切りを抑え、河口への流路に曲がりを追加しました。旧版で生成済みのチャンクは変わらず、新旧の境界に段差が出ることがあります。地表生成が水系領域の端に近づくと隣の水系計画を最大1件先読みし、試練の間の海底調査には最大2本の補助スレッドを使います。比較用 JVM 引数は先読み停止が `-Dstrata.noLookahead=true`、気候と海底調査の逐次化が `-Dstrata.climateWorkers=0` です。既存チャンクの描画や転送は変更していません。
 
 ### 過去の試験版
