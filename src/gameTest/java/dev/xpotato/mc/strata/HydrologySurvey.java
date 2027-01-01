@@ -27,7 +27,8 @@ public final class HydrologySurvey {
             var bounds=net.minecraft.world.level.LevelHeightAccessor.create(g.getMinY(),g.getGenDepth());
             boolean trace="1".equals(System.getenv("STRATA_RELIEF"));
             var jobs=new java.util.ArrayList<Future<Void>>();
-            try(var workers=Executors.newFixedThreadPool("1".equals(System.getenv("STRATA_ATLAS_BLOCKS"))?1:trace?6:4)) {
+            boolean regions="1".equals(System.getenv("STRATA_REGIONAL_BLOCKS"));
+            try(var workers=Executors.newFixedThreadPool(regions || "1".equals(System.getenv("STRATA_ATLAS_BLOCKS"))?1:trace?6:4)) {
                 var dir=Files.createDirectories(Path.of("hydrology"));
                 for(long seed:new long[]{4993134318917478869L,3153243115628326228L,-5080052278462367133L,1331092576155797310L,42,-731,20270101L,
                         0L,Long.MIN_VALUE,7816374533892785021L,-3846172975890130645L}) {
@@ -36,16 +37,26 @@ public final class HydrologySurvey {
                         var state=RandomState.create(settings.value(),noises,seed);
                         int sea=base.getSeaLevel()-1;
                         long start=System.nanoTime();
+                        if(regions) {
+                            var samples=AtlasClimate.cached(state.sampler());
+                            var check=AtlasClimate.sample(state.sampler(),-4096,4096,65);
+                            if(!java.util.Arrays.equals(check,samples.sample(-4096,4096,65)))
+                                throw new AssertionError("climate pages");
+                            AtlasBlockAudit.regional(seed,samples,
+                                    sea,bounds,reg.registryOrThrow(Registries.BIOME));
+                            return null;
+                        }
                         if("1".equals(System.getenv("STRATA_ATLAS_BLOCKS"))) {
                             var plan=WaterAtlas.create(257,sea,AtlasClimate.sample(state.sampler(),257));
                             AtlasBlockAudit.run(seed,plan,bounds,reg.registryOrThrow(Registries.BIOME));
                             return null;
                         }
-                        if("1".equals(System.getenv("STRATA_ATLAS_CLIMATE"))) {
-                            int width=257;
+                        boolean regional="1".equals(System.getenv("STRATA_REGIONAL_CLIMATE"));
+                        if(regional || "1".equals(System.getenv("STRATA_ATLAS_CLIMATE"))) {
+                            int width=regional?769:257;
                             var raw=AtlasClimate.sample(state.sampler(),width);
                             try(var out=new java.io.DataOutputStream(new java.io.BufferedOutputStream(
-                                    Files.newOutputStream(dir.resolve(seed+".climate14"))))) {
+                                    Files.newOutputStream(dir.resolve(seed+(regional?".climate15":".climate14")))))) {
                                 out.writeInt(width);out.writeInt(sea);
                                 for(var c:raw) {
                                     out.writeDouble(c.continent());out.writeDouble(c.erosion());out.writeInt(c.rain());

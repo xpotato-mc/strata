@@ -13,7 +13,7 @@ final class WaterAtlas {
     private static double ramp(double x) {
         x=Math.clamp(x,0,1);return x*x*(3-2*x);
     }
-    static Plan create(int w,int sea,Climate[] climate) {
+    static int[] heights(int w,int sea,Climate[] climate) {
         if(w<5 || w%2!=1 || w*w!=climate.length) throw new IllegalArgumentException("atlas size");
         int n=climate.length;
         int[] height=new int[n];
@@ -31,6 +31,11 @@ final class WaterAtlas {
             double shelf=52*c-77*ramp((-c-.12)/.55);
             height[i]=sea+(int)Math.round(Math.clamp(c>=0?land:shelf,-110,160));
         }
+        return height;
+    }
+    static Plan create(int w,int sea,Climate[] climate) {
+        int[] height=heights(w,sea,climate);
+        int n=height.length;
         // Only connected components with a deep marine core
         // supply the ocean forest. Closed inland depressions own their water.
         Basin[] basins=new Basin[n];int lakes=0;

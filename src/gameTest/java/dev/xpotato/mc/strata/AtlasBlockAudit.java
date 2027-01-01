@@ -54,4 +54,39 @@ final class AtlasBlockAudit {
         System.out.printf("BLOCK14,%d,%d,%d,%d,%d,%d,%d%n",seed,chunks.size(),rivers,c.bed(),c.top(),
                 terrain.stats.admitted(),terrain.stats.wet());
     }
+
+    static void regional(long seed,RegionalAtlas.ClimateSource source,int sea,LevelHeightAccessor bounds,Registry<Biome> biomes) {
+        // Pick real river crossings on the two tile boundaries closest to spawn.
+        var atlas=new RegionalAtlas(source,sea);
+        var reference=atlas.window(new RegionalAtlas.Box(0,0,4608));
+        var crossings=new TreeMap<String,ChunkPos>();
+        for(var p:reference.terrain().positions()) {
+            if(Math.max(Math.abs(p.x()),Math.abs(p.z()))>=4480) continue;
+            if(Math.abs(p.x())==4096 && reference.terrain().cell(new OutletSurvey.Pos(p.x()-1,p.z()))!=null) crossings.putIfAbsent("x"+p.x(),new ChunkPos(p.x()>>4,p.z()>>4));
+            if(Math.abs(p.z())==4096 && reference.terrain().cell(new OutletSurvey.Pos(p.x(),p.z()-1))!=null) crossings.putIfAbsent("z"+p.z(),new ChunkPos(p.x()>>4,p.z()>>4));
+        }
+        var writer=new AtlasBlocks(reference.terrain(),seed);
+        var hashes=new LinkedHashMap<ChunkPos,Long>();
+        for(var e:crossings.entrySet()) {
+            var at=e.getValue();
+            boolean x=e.getKey().startsWith("x");
+            for(int i=-1;i<=0;i++) {
+                var q=new ChunkPos(at.x+(x?i:0),at.z+(x?0:i));
+                hashes.put(q,generate(writer,reference.terrain(),q,bounds,biomes));
+            }
+        }
+        if(hashes.isEmpty()) {
+            var q=new ChunkPos(-24,55);
+            hashes.put(q,generate(writer,reference.terrain(),q,bounds,biomes));
+        }
+        var independent=new RegionalAtlas(source,sea);
+        for(var q:hashes.reversed().keySet()) {
+            int x=Math.floorDiv(q.getMinBlockX(),512)*512+256;
+            int z=Math.floorDiv(q.getMinBlockZ(),512)*512+256;
+            var local=independent.window(new RegionalAtlas.Box(x,z,256));
+            var actual=generate(new AtlasBlocks(local.terrain(),seed),local.terrain(),q,bounds,biomes);
+            if(hashes.get(q)!=actual) throw new AssertionError("regional seam "+q);
+        }
+        System.out.printf("BLOCK15,%d,%d,%d%n",seed,crossings.size(),hashes.size());
+    }
 }

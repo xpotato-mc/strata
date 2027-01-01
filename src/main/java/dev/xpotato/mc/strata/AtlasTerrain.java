@@ -8,7 +8,8 @@ import static dev.xpotato.mc.strata.OutletSurvey.Pos;
 final class AtlasTerrain {
     record Column(int bed,int top,boolean river) {}
     record Stats(int chosen,int admitted,int boundary,int rejected,int trees,int wet,int failures) {}
-    private final WaterAtlas.Plan plan;
+    record Mesh(int sea,ValleyNetwork.Result network,ContinentalRelief surface) {}
+    private final Mesh plan;
     private final Map<Pos,RiverScale.Cell> water=new HashMap<>();
     private static final int[] D={1,0,-1,0,1};
     final Stats stats;
@@ -61,6 +62,9 @@ final class AtlasTerrain {
         return end!=null && best<=128 && flows(cells,starts,-1) && flows(cells,List.of(end),1);
     }
     AtlasTerrain(WaterAtlas.Plan p) {
+        this(new Mesh(p.sea(),p.network(),p.surface()),(x,z)->Math.max(Math.abs(x),Math.abs(z))<=4224);
+    }
+    AtlasTerrain(Mesh p,java.util.function.BiPredicate<Integer,Integer> include) {
         plan=p;
         var graph=p.network();
         var classes=RiverScale.classify(graph);
@@ -72,7 +76,7 @@ final class AtlasTerrain {
             for(int s:group) {
                 for(int j=s;j>=0;j=graph.points().get(j).next()) {
                     var v=graph.points().get(j);
-                    if(Math.max(Math.abs(v.x()),Math.abs(v.z()))<=4224) {in=true;break;}
+                    if(include.test(v.x(),v.z())) {in=true;break;}
                 }
                 if(in) break;
             }
@@ -104,6 +108,7 @@ final class AtlasTerrain {
             java.nio.file.Files.move(tmp,file,java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } finally {java.nio.file.Files.deleteIfExists(tmp);}
     }
+    RiverScale.Cell cell(Pos p) {return water.get(p);}
     Set<Pos> positions() {return Collections.unmodifiableSet(water.keySet());}
     Column column(int x,int z) {
         var pos=new Pos(x,z);

@@ -6,10 +6,14 @@ import static dev.xpotato.mc.strata.DrainagePlan.Sample;
  * surfaces are never read here. Selected valley diagonals are mesh edges,
  * so opposing mountain vertices cannot create a saddle across them. */
 final class ContinentalRelief {
-    private final int w;
+    private final int w,originX,originZ;
     private final double[] h;
     private final boolean[] diagonal;
     ContinentalRelief(int w,Sample[] samples,ValleyNetwork.Result plan) {
+        this(w,samples,plan,0,0);
+    }
+    ContinentalRelief(int w,Sample[] samples,ValleyNetwork.Result plan,int originX,int originZ) {
+        this.originX=originX;this.originZ=originZ;
         this.w=w;
         if(samples.length!=w*w) throw new IllegalArgumentException();
         h=new double[samples.length];
@@ -29,8 +33,9 @@ final class ContinentalRelief {
         var a=p.points().get(i);var b=p.points().get(j);
         return a!=null && b!=null && (a.next()==j || b.next()==i);
     }
-    boolean contains(int x,int z) {int r=w/2*64;return x>=-r && x<=r && z>=-r && z<=r;}
+    boolean contains(int x,int z) {x-=originX;z-=originZ;int r=w/2*64;return x>=-r && x<=r && z>=-r && z<=r;}
     int height(int x,int z) {
+        x-=originX;z-=originZ;
         int r=w/2*64;
         if(x< -r || z< -r || x>r || z>r) throw new IllegalArgumentException("outside survey");
         int ix=Math.min((x+r)/64,w-2),iz=Math.min((z+r)/64,w-2);
