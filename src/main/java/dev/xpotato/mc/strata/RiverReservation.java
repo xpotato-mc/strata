@@ -13,6 +13,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
@@ -51,12 +52,16 @@ final class RiverReservation {
     // final generator profile at actual building foundations; roads can bridge.
     static boolean submerged(ChunkGenerator generator,ChunkGeneratorStructureState state,StructureStart start) {
         if(!(generator instanceof Continents g) || g.layout!=46)return false;
-        for(var piece:start.getPieces()) {
+        for(var piece:start.getPieces())if(unsafe(g,state,piece))return true;
+        return false;
+    }
+
+    private static boolean unsafe(Continents g,ChunkGeneratorStructureState state,StructurePiece piece) {
             if(piece instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pool
                     && pool.getElement().getProjection()==net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection.TERRAIN_MATCHING)
-                continue;
+                return false;
             var b=piece.getBoundingBox();
-            if(b.getXSpan()<4 || b.getZSpan()<4 || b.getYSpan()<3)continue;
+            if(b.getXSpan()<4 || b.getZSpan()<4 || b.getYSpan()<3)return false;
             int x=b.getCenter().getX(),z=b.getCenter().getZ();
             var center=g.waterProfile(state.randomState(),x,z,0);
             if(center.wet())return true;
@@ -71,7 +76,6 @@ final class RiverReservation {
                 if(g.tall && (floor-s.floor()>16 || floor-s.floor()< -5 || Math.abs(s.floor()-center.floor())>4 ||
                         !supported(g.getBaseColumn(u,v,bounds,state.randomState()),s.floor())))return true;
             }
-        }
         return false;
     }
 
@@ -153,9 +157,16 @@ final class RiverReservation {
                 boolean parallel=generator instanceof Continents g && g.tall
                         && variant.getClass()==net.minecraft.world.level.levelgen.structure.structures.JigsawStructure.class
                         && !Boolean.getBoolean("strata.serialVillages");
+                boolean trim=generator instanceof Continents c && c.tall && c.layout==46
+                        && variant.getClass()==net.minecraft.world.level.levelgen.structure.structures.JigsawStructure.class
+                        && key!=null && key.getNamespace().equals("minecraft") && key.getPath().startsWith("village_")
+                        && !Boolean.getBoolean("strata.fullVillageSearch");
                 StructureStart chosen=firstFit(Math.min(6,sites.size()),i->{
-                    var candidate=variant.generate(registries,generator,generator.getBiomeSource(),state.randomState(),
+                    java.util.function.Supplier<StructureStart> generate=()->variant.generate(registries,generator,generator.getBiomeSource(),state.randomState(),
                             templates,state.getLevelSeed(),sites.get(i).pos(),refs,bounds,structure.biomes()::contains);
+                    var candidate=trim ? VillageTrial.generate(piece->!reachable(origin,piece.getBoundingBox())
+                            || overlaps(piece.getBoundingBox()) || unsafe((Continents)generator,state,piece),generate)
+                            : generate.get();
                     if(!candidate.isValid() || !reachable(origin,candidate.getBoundingBox()) || blocksRoute(candidate)
                             || submerged(generator,state,candidate)) return null;
                     return candidate;

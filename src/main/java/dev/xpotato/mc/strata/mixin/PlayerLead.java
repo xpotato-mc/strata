@@ -34,7 +34,7 @@ abstract class PlayerLead implements FlightTracker {
         if(next==strata$sent)return;
         var manager=(DistanceManager)(Object)this;
         if(strata$path==null)strata$path=new FlightPath();
-        strata$path.update(manager,player.serverLevel().getChunkSource(),next,Math.min(player.requestedViewDistance(),
+        strata$path.update(manager,next,Math.min(player.requestedViewDistance(),
                 player.serverLevel().getServer().getPlayerList().getViewDistance()));
         strata$sent=next;
         for(var queue:((SorterAccess)ticketThrottler).strata$queues().values())

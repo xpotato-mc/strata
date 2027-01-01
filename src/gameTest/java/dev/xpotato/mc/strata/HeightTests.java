@@ -50,14 +50,19 @@ public final class HeightTests {
         h.assertTrue(FlightPath.targets(null,12).isEmpty()
                 && FlightPath.targets(east,4).size()==3
                 && FlightPath.targets(new FlightBias.Heading(0,0,1,-1,now),12).size()==5,"bounded path");
-        var spread=new net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement(
-                34,8,net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType.LINEAR,10387312);
-        long sampleSeed=1284863595303955787L;
-        var heading=new FlightBias.Heading(124,-142,0,-1,now);
-        var starts=VillageAhead.sites(spread,sampleSeed,heading,12);
-        h.assertTrue(!starts.isEmpty() && starts.size()<=9,"bounded village starts");
-        for(var pos:starts)h.assertTrue(pos.z<heading.z() && pos.equals(spread.getPotentialStructureChunk(
-                sampleSeed,pos.x,pos.z)) && pos.z>=heading.z()-28,"candidate outside forward region");
+        var strip=FlightPath.corridor(north,12);
+        h.assertTrue(strip.contains(new ChunkPos(3,-8)) && strip.contains(new ChunkPos(-6,-1))
+                && strip.contains(new ChunkPos(6,-1)) && !strip.contains(new ChunkPos(0,5)),"front and flanks");
+        for(int view=2;view<=16;view++)for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
+            if(dx==0 && dz==0)continue;
+            var path=FlightPath.corridor(new FlightBias.Heading(-7,19,dx,dz,now),view);
+            h.assertTrue(path.size()<=88,"path budget");
+            for(var pos:path){
+                int x=pos.x+7,z=pos.z-19;
+                h.assertTrue(x*x+z*z<view*view,"path beyond view");
+            }
+        }
+        h.assertTrue(FlightPath.corridor(null,12).isEmpty(),"clear on reset");
         var lanes=new Queue();
         for(int i=-3;i<=3;i++)lanes.put(5,i,"ahead");
         lanes.put(0,-4,"right");
@@ -119,6 +124,20 @@ public final class HeightTests {
         var state=RandomState.create(g.generatorSettings().value(),reg.registryOrThrow(Registries.NOISE).asLookup(),seed);
         g.createState(reg.registryOrThrow(Registries.STRUCTURE_SET).asLookup(),state,seed);
 
+        // Compare actual vanilla village layout with and without the rejection hook.
+        var village=reg.registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.withDefaultNamespace("village_plains"));
+        var testBounds=net.minecraft.world.level.LevelHeightAccessor.create(-1024,2048);
+        java.util.function.Supplier<StructureStart> generate=()->village.generate(reg,g,g.getBiomeSource(),state,
+                h.getLevel().getServer().getStructureManager(),seed,new ChunkPos(121,-156),0,testBounds,b->true);
+        var rejected=VillageTrial.generate(piece->true,generate);
+        var accepted=VillageTrial.generate(piece->false,generate);
+        var plain=generate.get();
+        h.assertTrue(!rejected.isValid() && accepted.isValid() && plain.isValid()
+                && accepted.getPieces().size()==plain.getPieces().size(),"village trial scope");
+        for(int i=0;i<plain.getPieces().size();i++)
+            h.assertTrue(plain.getPieces().get(i).getBoundingBox().equals(accepted.getPieces().get(i).getBoundingBox()),
+                    "village trial changed piece "+i);
+        System.out.println("VILLAGE_TRIAL_OK "+plain.getPieces().size());
         var parallel=AtlasClimate.page(state.sampler(),-2048,2048,32,62,true);
         var serial=AtlasClimate.page(state.sampler(),-2048,2048,32,62,false);
         h.assertTrue(java.util.Arrays.equals(parallel,serial),"climate worker mismatch");

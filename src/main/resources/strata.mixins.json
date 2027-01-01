@@ -19,7 +19,7 @@
     "MobCategoryMixin",
     "MonumentRoomsMixin",
     "MonumentLoadMixin",
-    "StructureLevel", "VillageNoiseMixin",
+    "StructureLevel", "VillageNoiseMixin", "VillageExpansion",
     "ChunkMixin",
     "SurfaceMixin",
     "FluidAccess",
