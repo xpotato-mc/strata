@@ -1,0 +1,100 @@
+package dev.xpotato.mc.strata;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.BiFunction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+
+/** Use the delivered channel, including off-axis bends, to place settlements.
+ * Pure reads of the generator plan only. No dependency on chunk loading order. */
+final class RiverReservation {
+    private final BiFunction<Integer,Integer,AtlasTerrain.Column> columns;
+
+    RiverReservation(BiFunction<Integer,Integer,AtlasTerrain.Column> columns) {
+        this.columns=columns;
+    }
+
+    boolean inLane(BlockPos p) {
+        var c=columns.apply(p.getX(),p.getZ());
+        return c.river() && p.getY()>=c.bed()-1 && p.getY()<=c.top()+3;
+    }
+
+    boolean overlaps(int minX,int minZ,int maxX,int maxZ) {
+        for(int z=minZ;z<=maxZ;z++) for(int x=minX;x<=maxX;x++)
+            if(columns.apply(x,z).river()) return true;
+        return false;
+    }
+
+    // Include the full terrain apron. Roads may project down from the start's
+    // original Y, so testing their bounding height alone can miss a crossing.
+    boolean overlaps(BoundingBox box) {
+        return overlaps(box.minX()-3,box.minZ()-3,box.maxX()+3,box.maxZ()+3);
+    }
+
+    boolean blocksRoute(StructureStart start) {
+        for(var piece:start.getPieces()) if(overlaps(piece.getBoundingBox())) return true;
+        return false;
+    }
+
+    static boolean reachable(ChunkPos origin,BoundingBox box) {
+        return (box.minX()>>4)>=origin.x-8 && (box.maxX()>>4)<=origin.x+8
+                && (box.minZ()>>4)>=origin.z-8 && (box.maxZ()>>4)<=origin.z+8;
+    }
+
+    private record Site(ChunkPos pos,int score) {}
+
+    void protectVillages(ChunkGenerator generator,RegistryAccess registries,ChunkGeneratorStructureState state,
+                         ChunkAccess chunk,StructureTemplateManager templates) {
+        var registry=registries.registryOrThrow(Registries.STRUCTURE);
+        for(var start:List.copyOf(chunk.getAllStarts().values())) {
+            if(!start.isValid()) continue;
+            var structure=start.getStructure();
+            var key=registry.getKey(structure);
+            if(!(structure instanceof Hamlet) && (key==null || !key.getNamespace().equals("minecraft")
+                    || !key.getPath().startsWith("village_"))) continue;
+            if(!blocksRoute(start)) continue;
+
+            var origin=start.getChunkPos();
+            var sites=new ArrayList<Site>();
+            // Rank cheaply, then check every column for every actual piece.
+            for(int dz=-4;dz<=4;dz++) for(int dx=-4;dx<=4;dx++) {
+                if(dx==0 && dz==0) continue;
+                var pos=new ChunkPos(origin.x+dx,origin.z+dz);
+                int x=pos.getMiddleBlockX(),z=pos.getMiddleBlockZ();
+                var center=columns.apply(x,z);
+                if(center.river() || center.bed()<center.top()) continue;
+                int score=dx*dx+dz*dz;
+                for(int u=-32;u<=32;u+=16) for(int v=-32;v<=32;v+=16) {
+                    var c=columns.apply(x+u,z+v);
+                    if(c.river()) score+=40-Math.max(Math.abs(u),Math.abs(v));
+                }
+                sites.add(new Site(pos,score));
+            }
+            sites.sort(Comparator.comparingInt(Site::score));
+            var safe=StructureStart.INVALID_START;
+            retry: for(int pass=0;pass<2;pass++) {
+                var variant=pass==0?structure:RiverOverworld.compactVillage(registries,structure);
+                if(variant==null) break;
+                for(int i=0;i<Math.min(6,sites.size());i++) {
+                    var candidate=variant.generate(registries,generator,generator.getBiomeSource(),state.randomState(),
+                            templates,state.getLevelSeed(),sites.get(i).pos(),start.getReferences(),chunk,structure.biomes()::contains);
+                    if(!candidate.isValid() || !reachable(origin,candidate.getBoundingBox()) || blocksRoute(candidate)) continue;
+                    safe=new StructureStart(structure,origin,start.getReferences(),new PiecesContainer(candidate.getPieces()));
+                    break retry;
+                }
+            }
+            chunk.setStartForStructure(structure,safe);
+        }
+    }
+}

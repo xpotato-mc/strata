@@ -19,7 +19,14 @@ final class RegionalAtlas {
         boolean near(int a,int b) {return distance(a,b)<=radius+2*STEP;}
         boolean contains(Pos p) {return distance(p.x(),p.z())<=radius;}
     }
-    record Window(Box box,AtlasTerrain terrain,Map<Pos,Link> links,int candidates,int blocked,int clipped) {
+    record Window(Box box,AtlasTerrain terrain,Map<Pos,Link> links,int candidates,int blocked,int clipped,
+                  Map<Pos,LakeDistricts> districts) {
+        LakeDistricts.Body body(int x,int z) {
+            var c=column(x,z);
+            if(districts.isEmpty() || c.river() || c.bed()>=c.top() ||
+                    terrain.floodplain.columns.containsKey(new Pos(x,z)))return null;
+            return LakeDistricts.lookup(districts,x,z);
+        }
         AtlasTerrain.Column column(int x,int z) {
             if(box.distance(x,z)>box.radius) throw new IllegalArgumentException("outside local window");
             return terrain.column(x,z);
@@ -33,11 +40,11 @@ final class RegionalAtlas {
             return mouth.z()<other.mouth.z();
         }
     }
-    private record Region(List<Tree> trees,Map<Pos,Tree> index,int clipped) {}
+    private record Region(List<Tree> trees,Map<Pos,Tree> index,int clipped,LakeDistricts district) {}
     private final ClimateSource climate;
     private final int sea;
     private final Highlands mountains;
-    private final boolean curves;
+    private final boolean curves,lakeRouting;
     private final Map<Pos,Region> cache=new LinkedHashMap<>(64,.75f,true) {
         protected boolean removeEldestEntry(Map.Entry<Pos,Region> e) {return size()>49;}
     };
@@ -46,6 +53,10 @@ final class RegionalAtlas {
         this(climate,sea,highlands,false);
     }
     RegionalAtlas(ClimateSource climate,int sea,boolean highlands,boolean curves) {
+        this(climate,sea,highlands,curves,false);
+    }
+    RegionalAtlas(ClimateSource climate,int sea,boolean highlands,boolean curves,boolean lakeRouting) {
+        this.lakeRouting=lakeRouting;
         this.curves=curves;
         this.climate=climate;this.sea=sea;mountains=highlands?new Highlands(climate,sea):null;
     }
@@ -54,8 +65,10 @@ final class RegionalAtlas {
     }
     private Region plan(Pos center) {
         if(Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
-        var g=WaterAtlas.create(WIDTH,sea,climate.sample(center.x(),center.z(),WIDTH),
-                mountains==null?null:mountains.gates(center.x(),center.z(),WIDTH)).network();
+        var climateData=climate.sample(center.x(),center.z(),WIDTH);
+        var gates=mountains==null?null:mountains.gates(center.x(),center.z(),WIDTH);
+        var survey=lakeRouting?LakeDistricts.survey(center,sea,climateData,gates):null;
+        var g=lakeRouting?survey.graph():WaterAtlas.create(WIDTH,sea,climateData,gates).network();
         var trees=new ArrayList<Tree>();
         var index=new HashMap<Pos,Tree>();
         int clipped=0;
@@ -78,7 +91,7 @@ final class RegionalAtlas {
                 index.merge(key,tree,(a,b)->a.beats(b)?a:b);
             }
         }
-        return new Region(trees,index,clipped);
+        return new Region(trees,index,clipped,lakeRouting?survey.district():null);
     }
     // Compare against raw proposals, even if another proposal blocks them.
     // Recursive arbitration would make the dependency radius unbounded.
@@ -115,11 +128,13 @@ final class RegionalAtlas {
     private static int first(int x) {return -Math.floorDiv(-x,TILE)*TILE;}
     synchronized Window window(Box box) {
         int reach=box.radius+LIMIT+2*STEP;
+        var districts=new HashMap<Pos,LakeDistricts>();
         var links=new HashMap<Pos,Link>();
         int radius=box.radius+STEP*3,blocked=0,candidates=0,clipped=0;
         for(int x=first(box.x-reach);x<=box.x+reach;x+=TILE)
             for(int z=first(box.z-reach);z<=box.z+reach;z+=TILE) {
                 var r=region(x,z);
+                if(lakeRouting)districts.put(new Pos(x,z),r.district);
                 clipped+=r.clipped;
                 var needed=relevant(r,box,x,z);
                 for(var tree:r.trees) {
@@ -165,7 +180,7 @@ final class RegionalAtlas {
             if(ridge==null || ridge.x()!=p.x() || ridge.z()!=p.z()) return l;
             return new Link(l.next,l.stage+ridge.lift(),l.flow,l.floor+ridge.lift(),true);
         });
-        return new Window(box,terrain,Map.copyOf(links),candidates,blocked,clipped);
+        return new Window(box,terrain,Map.copyOf(links),candidates,blocked,clipped,Map.copyOf(districts));
     }
     private static int id(Pos p,Box b,int w) {
         return (w/2+(p.z()-b.z)/STEP)*w+w/2+(p.x()-b.x)/STEP;

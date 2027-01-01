@@ -26,6 +26,12 @@ public final class TerrainTests {
         h.assertTrue(latest instanceof Continents && ((Continents)latest).layout==45 && ((Continents)latest).base.is(NoiseGeneratorSettings.LARGE_BIOMES),"continents");
         h.assertTrue(!(presets.get(WorldPresets.NORMAL).overworld().orElseThrow().generator() instanceof Continents),"normal isolation");
         var ops=reg.createSerializationContext(JsonOps.INSTANCE);
+        var pilotId=ResourceLocation.parse("strata:watershed_continents");
+        var pilot=presets.get(pilotId).overworld().orElseThrow().generator();
+        var encoded=ChunkGenerator.CODEC.encodeStart(ops,pilot).getOrThrow().getAsJsonObject();
+        h.assertTrue(encoded.get("type").getAsString().equals(pilotId.toString()) && !encoded.has("layout"),"independent watershed codec");
+        var restored=ChunkGenerator.CODEC.parse(ops,encoded).getOrThrow();
+        h.assertTrue(encoded.equals(ChunkGenerator.CODEC.encodeStart(ops,restored).getOrThrow()),"watershed reload");
         JsonElement json=ChunkGenerator.CODEC.encodeStart(ops,latest).getOrThrow();
         h.assertTrue(ChunkGenerator.CODEC.parse(ops,json).getOrThrow() instanceof Continents,"reload");
         for(int old:new int[]{38,39,40,41,42}) {

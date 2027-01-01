@@ -119,6 +119,30 @@ final class DrainageChecks {
         check(!solve(new DrainageMesh(9,64,inland),20,1,8,6).cells().get(40).ocean(),"insufficient marine core");
     }
 
+    private static void lakeDistricts() {
+        int w=97,sea=63;
+        int[] h=new int[w*w];
+        Arrays.fill(h,sea+4);
+        for(int z=0;z<w;z++)for(int x=0;x<=9;x++)h[z*w+x]=sea-20;
+        for(int z=16;z<20;z++)for(int x=11;x<15;x++)h[z*w+x]=sea-18;
+        for(int z=30;z<=34;z++)for(int x=32;x<=36;x++)h[z*w+x]=sea-20;
+        h[16*w+10]=sea;
+        h[30*w+31]=sea;
+        h[95*w+70]=sea-2;
+        var center=new OutletSurvey.Pos(48*64,48*64);
+        var d=new LakeDistricts(center,w,sea,h);
+        check(d.at(9*64,16*64).kind()==LakeDistricts.Kind.OCEAN,"broad sea");
+        var lake=d.at(34*64,31*64);
+        check(lake.kind()==LakeDistricts.Kind.CLOSED && lake.outlet()==null && lake.area()==25 &&
+                lake.id().equals(new OutletSurvey.Pos(32*64,30*64)) && lake.stage()==sea &&
+                lake.sill()==sea && d.at(36*64,34*64)==lake,"deep closed lake identity");
+        var spill=d.at(14*64,19*64);
+        check(spill.kind()==LakeDistricts.Kind.OVERFLOW && spill.outlet().equals(new OutletSurvey.Pos(10*64,16*64)) &&
+                spill.sill()==spill.stage() && !spill.id().equals(lake.id()),"marine saddle");
+        check(d.at(70*64,95*64).kind()==LakeDistricts.Kind.UNKNOWN && d.at(0,0).kind()==LakeDistricts.Kind.OCEAN &&
+                d.at(70*64,94*64)==null,"unresolved edge and dry ground");
+    }
+
     static void fixtures() {
         rings();
         var estuary=new Sample[81];
@@ -289,6 +313,7 @@ final class DrainageChecks {
             check(!ShelfSlope.eligible(shelf,new RiverScale.Cell(62,RiverScale.Kind.STREAM,form)),"stream");
         }
         BasinChecks.fixtures();
+        lakeDistricts();
         // A flip must keep both the wet and dry cardinal neighbours connected
         // using only edge-sharing cells of their own colour around the centre.
         for(int mask=0;mask<256;mask++)if(Shoreline.simple(mask)) {

@@ -86,6 +86,10 @@ final class Floodplain {
             }
         }
         if(!remaining.isEmpty())return false;
+        // Reserve the entire validated two-block rim, including columns
+        // where no bench is cut. Later bank and shoreline passes consult
+        // this map and could otherwise lower a skipped cell below the lake.
+        columns.putAll(area);
         for(var e:area.entrySet()) {
             var p=e.getKey();int h=e.getValue().top();
             if(h>y+2 || RiverNoise.sample(p.x(),p.z(),5,719)<-.45)continue;

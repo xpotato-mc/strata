@@ -73,7 +73,7 @@ final class TropicalShelf extends BiomeSource {
             if(cave!=null) return cave;
         }
         if(regions.isPresent()) {
-            if(cataracts && y>=14 && y<=43 && regions.get().gorge().isPresent()
+            if(layout!=46 && cataracts && y>=14 && y<=43 && regions.get().gorge().isPresent()
                     && !original.is(Biomes.LUSH_CAVES) && !original.is(Biomes.DRIPSTONE_CAVES) && !original.is(Biomes.DEEP_DARK)) {
                 var site=Cataract.at(sampler,x*4,z*4);
                 if(site!=null && site.spray(x*4,y*4,z*4)) return regions.get().gorge().get();
@@ -83,7 +83,7 @@ final class TropicalShelf extends BiomeSource {
         }
         if(y<10) return original;
         if(!original.is(Biomes.WARM_OCEAN)) {
-            if(inland.isEmpty() || y<13 || y>26 || original.value().getBaseTemperature()<.15f
+            if(layout==46 || inland.isEmpty() || y<13 || y>26 || original.value().getBaseTemperature()<.15f
                     || original.is(Biomes.LUSH_CAVES) || original.is(Biomes.DRIPSTONE_CAVES) || original.is(Biomes.DEEP_DARK))
                 return original;
             var ctx=new DensityFunction.SinglePointContext(x*4,64,z*4);

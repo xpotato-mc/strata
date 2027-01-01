@@ -22,6 +22,16 @@ prefix = "data/strata/"
 langs = [data(assets+"lang/"+lang) for lang in ("en_us","ja_jp")]
 source = data(prefix+"worldgen/world_preset/continents")["dimensions"]["minecraft:overworld"]["generator"]
 assert source["layout"] == 45
+expected = data(prefix+"worldgen/world_preset/continents")
+generator = expected["dimensions"]["minecraft:overworld"]["generator"]
+del generator["layout"]
+generator["type"] = "strata:watershed_continents"
+assert data(prefix+"worldgen/world_preset/watershed_continents") == expected
+normal = data("data/minecraft/tags/worldgen/world_preset/normal")
+assert not normal.get("replace",False)
+for name in ("continents","watershed_continents","river_lab_v17"):
+    assert normal["values"].count("strata:"+name)==1
+    assert all(lang["generator.strata."+name] for lang in langs)
 caves = source["biome_source"]["caves"]
 assert set(caves)=={"limestone","crystal","lake","volcanic","fungal"}
 assert set(caves.values())==set(data("data/c/tags/worldgen/biome/is_underground")["values"])

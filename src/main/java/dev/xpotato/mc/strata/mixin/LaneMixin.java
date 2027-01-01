@@ -15,7 +15,7 @@ abstract class LaneMixin {
     // A cluster originating in an adjacent chunk may write after decoration.
     @Inject(method="setBlock",at=@At("HEAD"),cancellable=true)
     private void strata$keepLane(BlockPos pos,BlockState block,int flags,int depth,CallbackInfoReturnable<Boolean> result) {
-        if(pos.getY()<57 || pos.getY()>116 || !block.is(Blocks.POINTED_DRIPSTONE)) return;
+        if(!block.is(Blocks.POINTED_DRIPSTONE)) return;
         if(RiverOverworld.inLane((WorldGenRegion)(Object)this,pos)) result.setReturnValue(false);
     }
 }

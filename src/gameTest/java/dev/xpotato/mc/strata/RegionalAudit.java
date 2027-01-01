@@ -146,11 +146,11 @@ public final class RegionalAudit {
             for(int j=0;j<n;j++) System.arraycopy(c,(dz+j)*w+dx,out,j*n,n);
             return out;
         };
-        var wide=new RegionalAtlas(climate,62,GORGES,CURVES).window(new RegionalAtlas.Box(0,0,8192));
+        var wide=new RegionalAtlas(climate,62,GORGES,CURVES,CURVES && Boolean.getBoolean("strata.lakes")).window(new RegionalAtlas.Box(0,0,8192));
         if(CURVES) CurveAudit.run(seed,wide);
         if(CURVES) ShoalProfileAudit.run(seed,wide);
         if(GORGES) measure(seed,wide,new Highlands(climate,62));
-        var other=new RegionalAtlas(climate,62,GORGES,CURVES);
+        var other=new RegionalAtlas(climate,62,GORGES,CURVES,CURVES && Boolean.getBoolean("strata.lakes"));
         var corner=new RegionalAtlas.Box(-4096,4096,512);
         var small=other.window(corner);
         compare(wide,small,corner);

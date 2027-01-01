@@ -63,8 +63,12 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
         return false;
     }
     public static boolean inLane(net.minecraft.server.level.WorldGenRegion region,BlockPos pos) {
-        if(pos.getY()<57 || pos.getY()>116) return false;
         var source=region.getLevel().getChunkSource();
+        if(source.getGenerator() instanceof Continents g) {
+            var reservation=g.reservation(source.randomState());
+            if(reservation!=null) return reservation.inLane(pos);
+        }
+        if(pos.getY()<57 || pos.getY()>116) return false;
         if(!(source.getGenerator() instanceof RiverOverworld river && river.extended)
                 && !(source.getGenerator() instanceof Continents continents && continents.layout>=41)) return false;
         int x=pos.getX(),z=pos.getZ();
@@ -209,6 +213,13 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
     static void protectVillages(ChunkGenerator generator,net.minecraft.core.RegistryAccess registries,
             net.minecraft.world.level.chunk.ChunkGeneratorStructureState state,ChunkAccess chunk,
             net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates) {
+        if(generator instanceof Continents g) {
+            var reservation=g.reservation(state.randomState());
+            if(reservation!=null) {
+                reservation.protectVillages(generator,registries,state,chunk,templates);
+                return;
+            }
+        }
         var registry=registries.registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
         for(var start:java.util.List.copyOf(chunk.getAllStarts().values())) {
             if(!start.isValid()) continue;
@@ -245,6 +256,7 @@ public final class RiverOverworld extends NoiseBasedChunkGenerator {
     }
 
     static void clearLane(net.minecraft.world.level.WorldGenLevel world,ChunkAccess chunk,StructureManager structures) {
+        if(world.getLevel().getChunkSource().getGenerator() instanceof Continents g && g.layout==46) return;
         var origin=chunk.getPos();
         int x0=origin.getMinBlockX(),z0=origin.getMinBlockZ();
         var window=Mainstem.window(world.getLevel().getChunkSource().randomState().sampler(),x0,z0,true,layout(world.getLevel().getChunkSource().getGenerator()));

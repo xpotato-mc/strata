@@ -33,11 +33,16 @@ final class Continents extends NoiseBasedChunkGenerator {
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
             com.mojang.serialization.Codec.intRange(1,45).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
+    private static final MapCodec<Continents> INTEGRATED=RecordCodecBuilder.mapCodec(b->b.group(
+            BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
+            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base)
+    ).apply(b,(source,settings)->new Continents(source,settings,46)));
     static void register(IEventBus bus) {
         var registry=DeferredRegister.create(Registries.CHUNK_GENERATOR,"strata");
         registry.register("continents",()->FORMAT);
         registry.register("river_lab_v17",()->RiverLab.FORMAT);
         registry.register("river_overworld",()->RiverOverworld.FORMAT);
+        registry.register("watershed_continents",()->INTEGRATED);
         registry.register(bus);
     }
     final Holder<NoiseGeneratorSettings> base;
@@ -47,7 +52,27 @@ final class Continents extends NoiseBasedChunkGenerator {
         this.base=settings;
         this.layout=layout;
     }
-    @Override protected MapCodec<? extends ChunkGenerator> codec() { return FORMAT; }
+    @Override protected MapCodec<? extends ChunkGenerator> codec() { return layout==46?INTEGRATED:FORMAT; }
+
+    private volatile IntegratedAtlas integrated;
+    private volatile long worldSeed;
+    @Override public net.minecraft.world.level.chunk.ChunkGeneratorStructureState createState(
+            net.minecraft.core.HolderLookup<net.minecraft.world.level.levelgen.structure.StructureSet> sets,
+            RandomState state,long seed) {
+        if(layout==46) {
+            worldSeed=seed;
+            integrated=null;
+        }
+        return super.createState(sets,state,seed);
+    }
+    private synchronized IntegratedAtlas atlas(RandomState state) {
+        if(integrated==null || integrated.owner!=state)
+            integrated=new IntegratedAtlas(state,getSeaLevel()-1,worldSeed);
+        return integrated;
+    }
+    RiverReservation reservation(RandomState state) {
+        return layout==46?atlas(state).reservation:null;
+    }
     private final ThreadLocal<java.lang.ref.WeakReference<Landform>> grids=new ThreadLocal<>();
     private Landform queryGrid(RandomState state,int x,int z) {
         var ref=grids.get();
@@ -60,6 +85,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     }
 
     private Landform.Shape sampleProfile(RandomState state,int x,int z,int ground) {
+        if(layout==46) return atlas(state).shape(x,z);
         var raw=Landform.single(state.sampler(),x,z);
         return profile(state,x,z,ground,layout>=2?Landform.network(raw):raw,raw);
     }
@@ -68,6 +94,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     }
     private Landform.Shape profile(RandomState state,int x,int z,int ground,Landform.Point p,Landform.Point raw) {
         int sea=getSeaLevel()-1;
+        if(layout==46) return atlas(state).shape(x,z);
         if(layout>=35) return queryGrid(state,x,z).column(x&15,z&15,ground,sea);
         var s=layout>=4?Erosion.shape(p,ground,sea,null,state.sampler(),x,z,layout>=16)
                 :Landform.shape(p,ground,sea,layout>=2);
@@ -112,6 +139,7 @@ final class Continents extends NoiseBasedChunkGenerator {
         return false;
     }
     @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {
+        if(layout==46) return atlas(state).tile(x,z).blocks().height(x,z,type);
         int original=super.getBaseHeight(x,z,type,world,state);
         var raw=Landform.single(state.sampler(),x,z);
         var point=layout>=35?queryGrid(state,x,z).at(x&15,z&15):layout>=2?Landform.network(raw):raw;
@@ -133,6 +161,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     }
 
     @Override public NoiseColumn getBaseColumn(int x,int z,LevelHeightAccessor world,RandomState state) {
+        if(layout==46) return atlas(state).column(x,z,world,super.getBaseColumn(x,z,world,state));
         var column=super.getBaseColumn(x,z,world,state);
         int top=world.getMaxBuildHeight()-1;
         while(top>=world.getMinBuildHeight() && column.getBlock(top).isAir()) top--;
@@ -226,7 +255,7 @@ final class Continents extends NoiseBasedChunkGenerator {
             BiomeManager biomes,StructureManager structures,ChunkAccess chunk,
             net.minecraft.world.level.levelgen.GenerationStep.Carving step) {
         super.applyCarvers(world,seed,state,biomes,structures,chunk,step);
-        if(layout>=38 && step==net.minecraft.world.level.levelgen.GenerationStep.Carving.AIR)
+        if(layout!=46 && layout>=38 && step==net.minecraft.world.level.levelgen.GenerationStep.Carving.AIR)
             TerrainIntegrity.inlet(chunk,queryGrid(state,chunk.getPos().getMinBlockX(),chunk.getPos().getMinBlockZ()),getSeaLevel()-1);
         if(layout>=34 && step==net.minecraft.world.level.levelgen.GenerationStep.Carving.AIR)
             MonumentShelf.build(world,chunk,layout<36);
@@ -234,7 +263,7 @@ final class Continents extends NoiseBasedChunkGenerator {
 
     @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel w,ChunkAccess chunk,StructureManager structures) {
         if(layout>=35) LooseRock.clean(w,chunk);
-        if(layout>=36) TerrainIntegrity.anchorShallows(chunk,getSeaLevel()-1);
+        if(layout!=46 && layout>=36) TerrainIntegrity.anchorShallows(chunk,getSeaLevel()-1);
         // Excavate after carvers but before local ore decoration. Never skip vanilla features.
         // The first participating chunk handles the complete 2x2 footprint.
         boolean enabled=layout>=20 && RiverNavigation.caverns() && RiverNavigation.groundwater();
@@ -249,8 +278,8 @@ final class Continents extends NoiseBasedChunkGenerator {
             return;
         if(layout>=24 && RiverNavigation.caverns() && getBiomeSource() instanceof TropicalShelf shelf && shelf.caves.isPresent())
             CaveFeatures.decorate(chunk,w.getSeed(),shelf.caves.get());
-        if(layout>=18) groundwater(chunk,w.getLevel().getChunkSource().randomState(),RiverNavigation.groundwater());
-        if(layout>=14 && RiverNavigation.SPRINGS.get() && chunk.getAllReferences().isEmpty())
+        if(layout!=46 && layout>=18) groundwater(chunk,w.getLevel().getChunkSource().randomState(),RiverNavigation.groundwater());
+        if(layout!=46 && layout>=14 && RiverNavigation.SPRINGS.get() && chunk.getAllReferences().isEmpty())
             Springs.surface(w,chunk.getPos());
         if(layout>=13 && RiverNavigation.outcrops() && chunk.getAllReferences().isEmpty())
             Prospect.expose(w,chunk.getPos());
@@ -279,6 +308,12 @@ final class Continents extends NoiseBasedChunkGenerator {
 
     @Override public void buildSurface(ChunkAccess chunk,WorldGenerationContext context,RandomState state,
             StructureManager structures,BiomeManager biomes,Registry<Biome> registry,Blender blender) {
+        if(layout==46) {
+            var a=atlas(state);
+            a.surface(chunk,getBiomeSource(),registry);
+            super.buildSurface(chunk,context,state,structures,biomes,registry,blender);
+            return;
+        }
         var origin=chunk.getPos();
         int x0=origin.getMinBlockX(),z0=origin.getMinBlockZ();
         Landform grid=new Landform(state.sampler(),x0,z0,layout);
