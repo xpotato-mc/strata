@@ -14,7 +14,7 @@ abstract class ReceiveMixin {
   LevelChunk c=(LevelChunk)(Object)this;
   var d=ref.get();
   if(d==null){
-   d=new HeightBands.Decode();ref.set(d);
+   d=new HeightBands.Decode();d.client=true;ref.set(d);
    d.allowed=c.getLevel().isClientSide && HeightBands.target(c.getLevel()) && !Boolean.getBoolean("strata.height.noClient");
   }
   int i=d.index++;

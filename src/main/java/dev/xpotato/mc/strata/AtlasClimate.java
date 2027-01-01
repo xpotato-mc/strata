@@ -4,6 +4,19 @@ import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
 final class AtlasClimate {
+    // Only cold pages in a tall RandomState use these helpers. Never submit
+    // chunk tasks or acquire the atlas lock from a worker.
+    static final int HELPERS=Math.clamp(Integer.getInteger("strata.climateWorkers",
+        Runtime.getRuntime().availableProcessors()/3),0,2);
+    private static final java.util.concurrent.ExecutorService WORKERS=workers();
+    private static java.util.concurrent.ExecutorService workers(){
+        var pool=new java.util.concurrent.ThreadPoolExecutor(2,2,15,java.util.concurrent.TimeUnit.SECONDS,
+            new java.util.concurrent.ArrayBlockingQueue<>(8),
+            Thread.ofPlatform().daemon().name("Strata climate ",0).factory(),
+            new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
+        pool.allowCoreThreadTimeOut(true);
+        return pool;
+    }
     static WaterAtlas.Climate[] sample(Climate.Sampler sampler,int w) {
         return sample(sampler,0,0,w);
     }
@@ -12,7 +25,12 @@ final class AtlasClimate {
     }
     private static WaterAtlas.Climate[] sample(Climate.Sampler sampler,int x,int z,int w,Integer sea) {
         var input=new WaterAtlas.Climate[w*w];
-        for(int i=0;i<input.length;i++) {
+        fill(sampler,x,z,w,sea,input,0,input.length);
+        return input;
+    }
+    private static void fill(Climate.Sampler sampler,int x,int z,int w,Integer sea,
+                             WaterAtlas.Climate[] input,int from,int end){
+        for(int i=from;i<end;i++) {
             if(Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
             var c=new DensityFunction.SinglePointContext(x+(i%w-w/2)*64,64,z+(i/w-w/2)*64);
             double coast=sampler.continentalness().compute(c),erosion=sampler.erosion().compute(c);
@@ -25,7 +43,21 @@ final class AtlasClimate {
                 input[i]=new WaterAtlas.Climate(coast,erosion,rain,y);
             }
         }
-        return input;
+    }
+
+    static WaterAtlas.Climate[] page(Climate.Sampler sampler,int x,int z,int w,Integer sea,boolean tall){
+        if(!tall || HELPERS==0)return sample(sampler,x,z,w,sea);
+        var result=new WaterAtlas.Climate[w*w];
+        var jobs=new java.util.concurrent.CompletableFuture<?>[HELPERS];
+        int split=result.length/(HELPERS+1);
+        for(int i=0;i<HELPERS;i++){
+            int start=split*i;
+            jobs[i]=java.util.concurrent.CompletableFuture.runAsync(
+                ()->fill(sampler,x,z,w,sea,result,start,start+split),WORKERS);
+        }
+        fill(sampler,x,z,w,sea,result,split*HELPERS,result.length);
+        for(var job:jobs)job.join();
+        return result;
     }
 
     /** Bound retained samples per world. Noise is a pure function of position.
@@ -58,7 +90,7 @@ final class AtlasClimate {
                         int cols=Math.min(N-ix,w-dx);
                         long key=((long)px<<32)|(pz&0xffffffffL);
                         var page=pages.computeIfAbsent(key,k->{
-                            var a=AtlasClimate.sample(sampler,(px*N+N/2)*64,(pz*N+N/2)*64,N,sea);
+                            var a=page(sampler,(px*N+N/2)*64,(pz*N+N/2)*64,N,sea,relief!=null);
                             if(relief!=null)for(int j=0;j<a.length;j++){
                                 var p=a[j];
                                 double lift=relief.mountain((px*N+j%N)*64,(pz*N+j/N)*64,p.continent());

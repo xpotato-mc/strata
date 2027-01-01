@@ -34,6 +34,9 @@ public final class HeightTests {
         var state=RandomState.create(g.generatorSettings().value(),reg.registryOrThrow(Registries.NOISE).asLookup(),seed);
         g.createState(reg.registryOrThrow(Registries.STRUCTURE_SET).asLookup(),state,seed);
 
+        var parallel=AtlasClimate.page(state.sampler(),-2048,2048,32,62,true);
+        var serial=AtlasClimate.page(state.sampler(),-2048,2048,32,62,false);
+        h.assertTrue(java.util.Arrays.equals(parallel,serial),"climate worker mismatch");
         var slab=new net.minecraft.world.level.NoiseColumn(90,new net.minecraft.world.level.block.state.BlockState[]{
                 Blocks.AIR.defaultBlockState(),Blocks.STONE.defaultBlockState(),Blocks.STONE.defaultBlockState(),
                 Blocks.DIRT.defaultBlockState(),Blocks.GRASS_BLOCK.defaultBlockState()});
@@ -76,6 +79,12 @@ public final class HeightTests {
         var site=new ProtoChunk(new ChunkPos(0,0),UpgradeData.EMPTY,bounds,registry,null);
         var shapes=new Landform.Shape[256];
         java.util.Arrays.fill(shapes,new Landform.Shape(Landform.Kind.BASE,90,90));
+        var mask=site.getOrCreateCarvingMask(GenerationStep.Carving.AIR);
+        shapes[0]=new Landform.Shape(Landform.Kind.SEA,-153,62);
+        Continents.sealSea(mask,shapes,true);
+        for(int y=-155;y<=62;y++)h.assertTrue(mask.get(0,y,0),"trench breach "+y);
+        h.assertTrue(!mask.get(0,-156,0)&&!mask.get(1,-68,0),"overbroad trench guard");
+        shapes[0]=new Landform.Shape(Landform.Kind.BASE,90,90);
         shapes[7+16*8]=new Landform.Shape(Landform.Kind.RIVER,86,89);
         var box=new net.minecraft.world.level.levelgen.structure.BoundingBox(5,101,5,11,108,11);
         var road=new VillageGround.Foot(box,Integer.MIN_VALUE);
@@ -100,6 +109,14 @@ public final class HeightTests {
         h.assertTrue(shapes[0].floor()==90 && shapes[8*16+3].floor()>90 && shapes[8*16+3].floor()<100,"slope");
         System.out.println("VILLAGE27_OK");
         // Exercise first writes on distinct wrappers using the same two templates.
+        var decode=new HeightBands.Decode();decode.client=true;
+        var packet=new net.minecraft.world.level.chunk.LevelChunkSection(registry);
+        var received=HeightBands.receive(packet,decode);
+        var repeated=HeightBands.duplicate(received);
+        h.assertTrue(HeightBands.canRepeat(received) && received.getBiomes()==packet.getBiomes()
+                && repeated.getBiomes() instanceof net.minecraft.world.level.chunk.PalettedContainer<?>
+                && repeated.getBiomes()!=received.getBiomes(),"native client palette");
+        System.out.println("NATIVE28_OK");
         var initial=new net.minecraft.world.level.chunk.LevelChunkSection(registry).getBiomes();
         var wrappers=new HeightBands.Uniform[128];
         for(int i=0;i<128;i++)wrappers[i]=new HeightBands.Uniform((i&1)==0,initial);
@@ -134,6 +151,13 @@ public final class HeightTests {
             h.assertTrue(back.getBlockState(at)==c.getBlockState(at)&&back.getNoiseBiome(0,y>>2,0).equals(c.getNoiseBiome(0,y>>2,0)),"roundtrip "+y);
         }
         System.out.println("LIVE26 READBACK_OK");
+        var site28=DeepStrata.site(live.getSeed(),0,0,true);
+        var supply=DeepStrata.local(site28,3,site28.y(),-3);
+        live.getChunk(supply.getX()>>4,supply.getZ()>>4);
+        h.assertTrue(live.getBlockEntity(supply) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity cache
+                && net.minecraft.world.level.storage.loot.BuiltInLootTables.ABANDONED_MINESHAFT.equals(cache.getLootTable()),
+                "missing deep supplies");
+        System.out.println("SUPPLY28_OK");
         h.succeed();
     }
 }

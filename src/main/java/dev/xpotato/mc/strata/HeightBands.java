@@ -259,6 +259,7 @@ public abstract class HeightBands extends NoiseBasedChunkGenerator {
  }
  public static final class Decode {
   public Shared shared;
+  public boolean client;
   public int pos,index,len;
   public LevelChunkSection previous;
 
@@ -270,11 +271,19 @@ public abstract class HeightBands extends NoiseBasedChunkGenerator {
   var state=raw.getBlockState(0,0,0);
   if(!eligible(state)||raw.isRandomlyTicking()||raw.hasOnlyAir()!=state.isAir()||raw.maybeHas(v->v!=state))return raw;
   var b=raw.getBiomes();
+  // Sodium clones a native palette through its PalettedContainer extension.
+  // Only the server may expose the Shared wrapper.
+  if(d.client)return b instanceof PalettedContainer<?> ? new Uniform(state,b) : raw;
   if(d.shared==null||!same(d.shared,b)){d.shared=new Shared(b);d.shared.ready=true;}
   return new Uniform(state,d.shared);
  }
  public static LevelChunkSection duplicate(LevelChunkSection src){
-  return new Uniform(src.getBlockState(0,0,0),src.getBiomes());
+  var b=src.getBiomes();
+  if(b instanceof PalettedContainer<?>){
+   @SuppressWarnings("unchecked") var nativePalette=(PalettedContainer<Holder<Biome>>)b;
+   b=nativePalette.copy();
+  }
+  return new Uniform(src.getBlockState(0,0,0),b);
  }
  public static boolean canRepeat(LevelChunkSection s){return s instanceof Uniform u&&u.detached==null;}
  public static void compact(LevelChunk c){

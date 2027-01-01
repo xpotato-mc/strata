@@ -310,6 +310,7 @@ final class Continents extends HeightBands {
         if(tall && !chunk.getAllReferences().isEmpty())
             VillageGround.ground(chunk,VillageGround.sites(chunk.getPos(),structures));
         super.applyBiomeDecoration(w,chunk,structures);
+        if(tall)DeepStrata.supplies(w,chunk,w.getSeed());
         if(layout==46) {
             var origin=chunk.getPos();
             var plan=atlas(w.getLevel().getChunkSource().randomState());
@@ -480,8 +481,7 @@ final class Continents extends HeightBands {
         if(grid.cataract!=null) grid.cataract.green(chunk,shapes,x0,z0);
         if(layout>=38 && chunk instanceof net.minecraft.world.level.chunk.ProtoChunk coastalChunk) {
             var mask=coastalChunk.getOrCreateCarvingMask(net.minecraft.world.level.levelgen.GenerationStep.Carving.AIR);
-            for(int i=0;i<256;i++) if(shapes[i].kind()==Landform.Kind.SEA && shapes[i].form()==Erosion.Form.SHELF)
-                for(int y=shapes[i].floor()-2;y<=shapes[i].water();y++) mask.set(i&15,y,i>>4);
+            sealSea(mask,shapes,tall);
         }
         if(layout>=34 && finish && chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto)
             TerrainIntegrity.seal(proto,shapes,getSeaLevel()-1,layout>=45);
@@ -492,5 +492,15 @@ final class Continents extends HeightBands {
         if(layout>=33) SmallIslands.clean(chunk,this,state);
         else if(layout>=32) TerrainIntegrity.clean(chunk,this,state);
     }
-}
 
+    static void sealSea(net.minecraft.world.level.chunk.CarvingMask mask,Landform.Shape[] shapes,boolean tall){
+        for(int i=0;i<256;i++){
+            var sea=shapes[i];
+            // The vanilla aquifer assumes lava below its fixed datum.
+            // A trench is already open water, including below that datum.
+            if(sea.kind()!=Landform.Kind.SEA || (sea.form()!=Erosion.Form.SHELF
+                    && !(tall && sea.floor()<0)))continue;
+            for(int y=sea.floor()-2;y<=sea.water();y++)mask.set(i&15,y,i>>4);
+        }
+    }
+}
