@@ -56,6 +56,12 @@ final class WaterFootprint {
         double u=(x&7)/8.,v=(z&7)/8.;
         double d=(1-v)*((1-u)*dist[i]+u*dist[i+1])+v*((1-u)*dist[i+N]+u*dist[i+N+1]);
         double a=Math.clamp((d-1)/(LIMIT-1),0,1);
+        // Break up square distance contours within the transition only.
+        // The kernel and the untouched exterior retain their exact weights.
+        if(a>0 && a<1) {
+            double warp=.29*RiverNoise.sample(x,z,32,8537)+.11*RiverNoise.sample(x,z,12,8539);
+            a+=warp*a*(1-a);
+        }
         return a*a*(3-2*a);
     }
 }

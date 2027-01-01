@@ -372,12 +372,26 @@ final class AtlasTerrain {
         }
         shoulders=adjusted;
     }
-    private boolean plainBank(Pos p,Set<Pos> reserved) {
+    boolean plainBank(Pos p,Set<Pos> reserved) {
         return !water.containsKey(p) && plan.surface().contains(p.x(),p.z()) &&
                 !reserved.contains(p) && !protectedBed(p) && !gravelFlat.columns.containsKey(p) &&
                 !bankRelief.columns.containsKey(p) && !braid.bars.containsKey(p) && !floodplain.columns.containsKey(p);
     }
+    private boolean coast;
+    private Map<Pos,Integer> slopes=Map.of(),notches=Map.of();
+    void addShelves(Map<Pos,RiverScale.Cell> fill) {water.putAll(fill);}
+    void finishSection(Map<Pos,Integer> depths,Map<Pos,Integer> cuts,Map<Pos,Integer> overhangs) {
+        pools.putAll(depths);
+        coast=true;
+        slopes=cuts;
+        notches=overhangs;
+    }
+    int notch(Pos p){return notches.getOrDefault(p,Integer.MIN_VALUE);}
     Column column(int x,int z) {
+        if(!slopes.isEmpty()) {
+            var cut=slopes.get(new Pos(x,z));
+            if(cut!=null)return new Column(cut,cut,false);
+        }
         if(!oases.banks.isEmpty()) {
             var y=oases.banks.get(new Pos(x,z));
             if(y!=null)return new Column(y,y,false);
@@ -391,10 +405,15 @@ final class AtlasTerrain {
         if(c.bed()>plan.sea()) {
             if(c.top()!=c.bed())return c;
             int h=plan.surface().landHeight(x,z,plan.sea(),rollingLand?hillRoom(x,z):0);
+            if(coast && c.bed()<=plan.sea()+7)h=plan.surface().coastalHeight(x,z,plan.sea(),h);
             if(h==c.bed() || plan.surface().height(x,z)!=c.bed() || !shoreRoom(x,z))return c;
             return new Column(h,h,false);
         }
         int h=shore.adjust(x,z,c.bed());
+        if(coast && h==plan.sea() && h==c.bed() && c.top()==h && shoreRoom(x,z)) {
+            int dry=plan.surface().coastalHeight(x,z,h,h);
+            return new Column(dry,dry,false);
+        }
         return h==c.bed()?c:new Column(h,plan.sea(),false);
     }
     Column baseColumn(int x,int z) {

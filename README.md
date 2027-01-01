@@ -8,7 +8,7 @@ Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を�
 
 ## 0.64.0 の試し方
 
-- **新水系の統合試験（0.64.0-alpha.24）**　[NeoForge 用 JAR を直接ダウンロード](https://github.com/xpotato-mc/strata/releases/download/v0.64.0-alpha.24/strata-neoforge-1.21.1-0.64.0-alpha.24.jar)し、専用環境の mods に入れる。新規作成で「Strata 大陸と深海・新水系（実験用）」を選ぶ。alpha.23 から湧水・河口地形が変わるため、既存セーブでは試さないこと。既存の「大陸と深海」は生成規則45のまま。「Strata 河川試験 V17（実験用）」は構造物と通常装飾を省いた比較用。[統合状況と残作業](docs/hydrology-v17/release-064.md)
+- **新水系の統合試験（0.64.0-alpha.25）**　[NeoForge 用 JAR を直接ダウンロード](https://github.com/xpotato-mc/strata/releases/download/v0.64.0-alpha.25/strata-neoforge-1.21.1-0.64.0-alpha.25.jar)し、専用環境の mods に入れる。新規作成で「Strata 大陸と深海・新水系（実験用）」を選ぶ。alpha.24 から河床・河岸が変わるため、既存セーブでは試さないこと。既存の「大陸と深海」は生成規則45のまま。「Strata 河川試験 V17（実験用）」は構造物と通常装飾を省いた比較用。[統合状況と残作業](docs/hydrology-v17/release-064.md)
 - **公開済みの地形試遊版**　[0.64.0-alpha.3 の配布ページ](https://github.com/xpotato-mc/strata/releases/tag/v0.64.0-alpha.3)にある試遊 ZIP の mods と saves を専用のゲームディレクトリに展開する。V17 は含まれない。開発版との併用や既存セーブの上書きは避ける。[同じ版の操作方法](https://github.com/xpotato-mc/strata/blob/v0.64.0-alpha.3/tools/trial/README.md)
 
 [バイオームと水系の検査](tools/reach-038.md)

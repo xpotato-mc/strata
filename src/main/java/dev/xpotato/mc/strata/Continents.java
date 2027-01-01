@@ -271,7 +271,11 @@ final class Continents extends NoiseBasedChunkGenerator {
         boolean enabled=layout>=20 && RiverNavigation.caverns() && RiverNavigation.groundwater();
         boolean gallery=enabled && KarstGallery.generate(w,chunk);
         super.applyBiomeDecoration(w,chunk,structures);
-        if(layout>=41) RiverOverworld.clearLane(w,chunk,structures);
+        if(layout==46) {
+            var origin=chunk.getPos();
+            var plan=atlas(w.getLevel().getChunkSource().randomState());
+            RiverSeal.restore(chunk,plan.tile(origin.getMinBlockX(),origin.getMinBlockZ()),structures);
+        } else if(layout>=41) RiverOverworld.clearLane(w,chunk,structures);
         if(enabled) KarstGallery.skylight(w,chunk,gallery);
         if(gallery) return;
         // A successful cavity owns this structure-free chunk's remaining geology pass.
@@ -424,7 +428,10 @@ final class Continents extends NoiseBasedChunkGenerator {
         }
         if(layout>=34 && finish && chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto)
             TerrainIntegrity.seal(proto,shapes,getSeaLevel()-1,layout>=45);
-        if(layout==46)return;
+        if(layout==46) {
+            if(chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto)RiverSeal.protect(proto,tile);
+            return;
+        }
         if(layout>=33) SmallIslands.clean(chunk,this,state);
         else if(layout>=32) TerrainIntegrity.clean(chunk,this,state);
     }

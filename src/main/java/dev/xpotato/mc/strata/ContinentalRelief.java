@@ -35,6 +35,19 @@ final class ContinentalRelief {
     }
     boolean contains(int x,int z) {x-=originX;z-=originZ;int r=w/2*64;return x>=-r && x<=r && z>=-r && z<=r;}
     int height(int x,int z) {return (int)Math.round(plane(x,z));}
+    // Warp the continuous survey before rounding. At the beach a single
+    // rounded step can otherwise trace an entire 64-block triangle edge.
+    int coastalHeight(int x,int z,int sea,int base) {
+        if(base<sea || base>sea+7 || !contains(x-12,z-12) || !contains(x+12,z+12))return base;
+        double u=.8*x+.6*z,v=.8*z-.6*x;
+        double dx=9*RiverNoise.sample(u,v,21,8519)+2*RiverNoise.sample(x,z,6,8521);
+        double dz=9*RiverNoise.sample(u,v,23,8527)+2*RiverNoise.sample(x,z,7,8529);
+        double y=plane(x,z),shifted=plane(x+(int)Math.round(dx),z+(int)Math.round(dz));
+        double coast=.68*RiverNoise.sample(u,v,17,8531)+.24*RiverNoise.sample(x,z,6,8533);
+        double weight=Math.clamp((sea+7.5-y)/4,0,1);
+        double delta=weight*(Math.clamp(shifted-y,-.65,.65)+coast);
+        return Math.max(sea,base+Math.clamp((int)Math.round(y+delta)-(int)Math.round(y),-1,1));
+    }
     private double plane(int x,int z) {
         x-=originX;z-=originZ;
         int r=w/2*64;

@@ -40,7 +40,7 @@ final class IntegratedAtlas {
             t.terrain().headwaters((a,y,b)->biomes==null?SpringBowls.Style.MEADOW:
                     SpringBowls.climate(biomes.getNoiseBiome(a>>2,y>>2,b>>2,owner.sampler())
                             .unwrapKey().map(k->k.location().getPath()).orElse("plains")));
-            t.terrain().taperBanks(t.terrain().oases.banks.keySet());
+            new RiverSection(t.terrain());
             t.terrain().axis.clear();
             var blocks=new AtlasBlocks(t.terrain(),seed);
             return new Tile(t,blocks,new WaterFootprint(t,blocks));

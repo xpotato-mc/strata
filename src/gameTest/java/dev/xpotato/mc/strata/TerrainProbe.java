@@ -104,6 +104,33 @@ final class TerrainProbe {
         return chunk;
     }
 
+    static void checkSeal(GameTestHelper h,Continents g,RandomState state,int x,int z) {
+        var level=h.getLevel();
+        var tile=g.atlas(state).tile(x,z);
+        var chunk=run(h,g,state,x,z,Landform.Kind.BASE);
+        var structures=new StructureManager(level,level.getServer().getWorldData().worldGenOptions(),null) {
+            @Override public List<StructureStart> startsForStructure(ChunkPos p,Predicate<Structure> f) {
+                return List.of();
+            }
+        };
+        BlockPos hole=null,ice=null;
+        for(int i=0;i<256;i++) {
+            int a=(x&~15)+(i&15),b=(z&~15)+(i>>4);
+            var c=tile.w().column(a,b);
+            if(!c.river())continue;
+            var p=new BlockPos(a,c.top(),b);
+            if(!chunk.getBlockState(p).is(Blocks.WATER))continue;
+            if(hole==null)hole=p;
+            else {ice=p;break;}
+        }
+        h.assertTrue(hole!=null && ice!=null,"missing samples near "+x+","+z);
+        chunk.setBlockState(hole,Blocks.AIR.defaultBlockState(),false);
+        chunk.setBlockState(ice,Blocks.ICE.defaultBlockState(),false);
+        RiverSeal.restore(chunk,tile,structures);
+        h.assertTrue(chunk.getBlockState(hole).is(Blocks.WATER) && chunk.getBlockState(ice).is(Blocks.ICE),
+                "failed selective water restoration");
+    }
+
     static void contacts(GameTestHelper h, RandomState state) {
         var level=h.getLevel();
         var reg=level.registryAccess().registryOrThrow(Registries.BIOME);

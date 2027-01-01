@@ -103,4 +103,39 @@ public final class WatershedSpawnTests {
         }
         h.succeed();
     }
+
+    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=2400)
+    public static void bankSections(GameTestHelper h) {
+        var reg=h.getLevel().registryAccess();
+        var g=(Continents)reg.registryOrThrow(Registries.WORLD_PRESET)
+                .get(ResourceLocation.parse("strata:watershed_continents")).overworld().orElseThrow().generator();
+        long seed=8820207447823036703L;
+        var state=RandomState.create(g.generatorSettings().value(),reg.registryOrThrow(Registries.NOISE).asLookup(),seed);
+        g.createState(reg.registryOrThrow(Registries.STRUCTURE_SET).asLookup(),state,seed);
+        var tile=g.atlas(state).tile(281,-635);
+        var w=tile.w();
+        int asymmetric=0,wall=0;
+        for(int z=-675;z<=-545;z++) {
+            int lo=245,hi=350;
+            while(lo<hi && !w.column(lo,z).river())lo++;
+            while(hi>lo && !w.column(hi,z).river())hi--;
+            h.assertTrue(hi-lo>=9,"pinched section "+z);
+            int diff=0;
+            for(int x=lo;x<=hi;x++) {
+                var c=w.column(x,z);var b=w.column(lo+hi-x,z);
+                h.assertTrue(c.river() && c.bed()<c.top(),"dry rib "+x+" "+z);
+                diff+=Math.abs((c.top()-c.bed())-(b.top()-b.bed()));
+            }
+            if(diff>=hi-lo)asymmetric++;
+            if(w.column(lo-1,z).bed()>=w.column(lo,z).top()+2)wall++;
+            if(w.column(hi+1,z).bed()>=w.column(hi,z).top()+2)wall++;
+        }
+        System.out.println("BANK25 offCentre="+asymmetric+" walls="+wall);
+        h.assertTrue(asymmetric>35 && wall<130,"uniform trapezoidal channel");
+        h.assertTrue(w.column(281,-635).top()==66 && w.column(282,-629).top()==65,"altered step");
+        TerrainProbe.checkSeal(h,g,state,281,-635);
+        TerrainProbe.checkSeal(h,g,state,114,-1030);
+        TerrainProbe.checkSeal(h,g,state,592,-2078);
+        h.succeed();
+    }
 }

@@ -100,6 +100,10 @@ final class AtlasBlocks {
             else b=(y<0?Blocks.DEEPSLATE:Blocks.STONE).defaultBlockState();
             blocks[y-low]=b;
         }
+        int notch=terrain.notch(p);
+        if(!c.river() && notch>low && notch<c.bed() && blocks[notch-low+1].blocksMotion()
+                && !(blocks[notch-low+1].getBlock() instanceof net.minecraft.world.level.block.FallingBlock))
+            blocks[notch-low]=Blocks.AIR.defaultBlockState();
         var overlay=banks.cover.get(p);
         if(overlay!=null)for(var e:overlay.entrySet()) {
             if(e.getKey()<=high && c.river())throw new IllegalStateException("covered water "+p);
