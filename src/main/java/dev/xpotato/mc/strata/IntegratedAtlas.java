@@ -26,7 +26,7 @@ final class IntegratedAtlas {
         this.sea=sea;
         this.seed=seed;
         owner=state;
-        atlas=new RegionalAtlas(AtlasClimate.cached(state.sampler(),sea),sea,true,true,true);
+        atlas=new RegionalAtlas(AtlasClimate.cached(state.sampler(),sea),sea,true,true,true,true);
         reservation=new RiverReservation((x,z)->tile(x,z).w.column(x,z));
     }
     private final Map<Long,Tile> cache=new LinkedHashMap<>(16,.75f,true) {

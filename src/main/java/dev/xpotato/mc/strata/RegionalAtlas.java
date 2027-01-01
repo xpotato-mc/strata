@@ -44,7 +44,7 @@ final class RegionalAtlas {
     private final ClimateSource climate;
     private final int sea;
     private final Highlands mountains;
-    private final boolean curves,lakeRouting;
+    private final boolean curves,lakeRouting,lowland;
     private final Map<Pos,Region> cache=new LinkedHashMap<>(64,.75f,true) {
         protected boolean removeEldestEntry(Map.Entry<Pos,Region> e) {return size()>49;}
     };
@@ -56,6 +56,10 @@ final class RegionalAtlas {
         this(climate,sea,highlands,curves,false);
     }
     RegionalAtlas(ClimateSource climate,int sea,boolean highlands,boolean curves,boolean lakeRouting) {
+        this(climate,sea,highlands,curves,lakeRouting,false);
+    }
+    RegionalAtlas(ClimateSource climate,int sea,boolean highlands,boolean curves,boolean lakeRouting,boolean lowland) {
+        this.lowland=lowland;
         this.lakeRouting=lakeRouting;
         this.curves=curves;
         this.climate=climate;this.sea=sea;mountains=highlands?new Highlands(climate,sea):null;
@@ -173,7 +177,7 @@ final class RegionalAtlas {
         Collections.sort(springs);
         var graph=new ValleyNetwork.Result(pts,springs,0,0,0);
         var mesh=new ContinentalRelief(w,grid,graph,box.x,box.z);
-        var terrain=new AtlasTerrain(new AtlasTerrain.Mesh(sea,graph,mesh),box::near,mountains,curves,lakeRouting);
+        var terrain=new AtlasTerrain(new AtlasTerrain.Mesh(sea,graph,mesh),box::near,mountains,curves,lakeRouting,lowland);
         terrain.rollingLand=lakeRouting;
         if(mountains!=null) links.replaceAll((p,l)->{
             if(!l.spring()) return l;

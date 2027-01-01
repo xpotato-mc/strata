@@ -136,6 +136,27 @@ public final class WatershedSpawnTests {
         TerrainProbe.checkSeal(h,g,state,281,-635);
         TerrainProbe.checkSeal(h,g,state,114,-1030);
         TerrainProbe.checkSeal(h,g,state,592,-2078);
+        var diagonal=g.atlas(state).tile(-1870,329).w().terrain();
+        int isolated=0,painted=0;
+        for(var p:diagonal.bankRelief.columns.keySet()) {
+            if(Math.abs(p.x()+1870)>180 || Math.abs(p.z()-329)>160)continue;
+            painted++;
+            boolean joined=false;
+            for(int k=0;k<4;k++)
+                if(diagonal.bankRelief.columns.containsKey(AtlasTerrain.side(p,k)))joined=true;
+            if(!joined)isolated++;
+        }
+        int min=999,max=-999;
+        for(int z=336;z<=480;z+=8) {
+            int x=-1536-z,sum=0,n=0;
+            for(int i=x-36;i<=x+36;i++)if(diagonal.cell(new OutletSurvey.Pos(i,z))!=null) {
+                sum+=i-x;n++;
+            }
+            h.assertTrue(n>0,"missing diagonal channel");
+            min=Math.min(min,sum/n);max=Math.max(max,sum/n);
+        }
+        System.out.println("DIAGONAL25 painted="+painted+" isolated="+isolated+" spread="+(max-min));
+        h.assertTrue(painted>50 && isolated==0 && max-min>=10,"checkerboard or straight reach");
         h.succeed();
     }
 }

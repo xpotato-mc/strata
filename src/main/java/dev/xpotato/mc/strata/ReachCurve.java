@@ -35,6 +35,36 @@ final class ReachCurve {
                 fixed.add(j);fixed.add(b);
             }
         }
+        // Before falling back to a straight lattice for a whole drainage
+        // tree, route only gentle uninterrupted diagonals. Leave difficult
+        // reaches exactly on their original path for the stage solver.
+        if(strength<0) {
+            for(int i:edges) {
+                var a=node(i);var b=node(a.next());
+                int dx=Integer.signum(b.x()-a.x()),dz=Integer.signum(b.z()-a.z());
+                var path=new ArrayList<Pos>();
+                boolean diagonal=dx!=0 && dz!=0;
+                double start=diagonal?room(i):0,end=diagonal?room(a.next()):0;
+                for(int k=0;k<=64;k++) {
+                    var base=ValleyGrade.at(a,b,k);
+                    double f=k/64.;
+                    double gain=start+(end-start)*f*f*(3-2*f);
+                    double phase=(a.distance()+(b.distance()-a.distance())*f)*.034;
+                    int off=gain>0?(int)Math.round(7*gain*Math.sin(phase+.9*RiverNoise.sample(base.x(),base.z(),144,625))):0;
+                    var q=new Pos(base.x()-dz*off,base.z()+dx*off);
+                    if(!path.isEmpty()) {
+                        var last=path.getLast();
+                        int sx=q.x()-last.x(),sz=q.z()-last.z();
+                        int steps=Math.max(Math.abs(sx),Math.abs(sz));
+                        for(int step=1;step<steps;step++)
+                            path.add(new Pos(last.x()+Math.round((float)sx*step/steps),last.z()+Math.round((float)sz*step/steps)));
+                    }
+                    if(k<64)path.add(q);
+                }
+                lines.put(i,path);
+            }
+            return;
+        }
         var controls=new HashMap<Integer,D>();
         for(int i:edges) {
             var a=node(i);

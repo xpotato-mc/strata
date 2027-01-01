@@ -48,10 +48,31 @@ final class BankRelief {
                         var p=line.get(i+j);
                         var cell=t.cell(p);
                         if(cell==null || cell.kind()==RiverScale.Kind.STREAM)continue;
-                        transect(t,p,cell.y(),-dz*side,dx*side,cut,1.0-Math.abs((double)j/(length+1)));
+                        double weight=1.0-Math.abs((double)j/(length+1));
+                        transect(t,p,cell.y(),-dz*side,dx*side,cut,weight);
+                        // A diagonal step along the lane and a diagonal step
+                        // across it cover only one parity of the block grid.
+                        if(t.lowland && j<length) {
+                            var next=line.get(i+j+1);
+                            if(p.x()!=next.x() && p.z()!=next.z()) {
+                                var elbow=new Pos(p.x(),next.z());
+                                var join=t.cell(elbow);
+                                if(join!=null && join.y()==cell.y())
+                                    transect(t,elbow,cell.y(),-dz*side,dx*side,cut,weight);
+                            }
+                        }
                     }
                 }
             }
+        }
+        if(t.lowland) {
+            var single=new ArrayList<Pos>();
+            for(var p:columns.keySet()) {
+                boolean joined=false;
+                for(int k=0;k<4;k++)if(columns.containsKey(AtlasTerrain.side(p,k)))joined=true;
+                if(!joined)single.add(p);
+            }
+            for(var p:single) {columns.remove(p);kinds.remove(p);}
         }
     }
 

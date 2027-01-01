@@ -180,6 +180,11 @@ final class AtlasTerrain {
         this(p,include,mountains,curves,false);
     }
     AtlasTerrain(Mesh p,java.util.function.BiPredicate<Integer,Integer> include,Highlands mountains,boolean curves,boolean varied) {
+        this(p,include,mountains,curves,varied,false);
+    }
+    final boolean lowland;
+    AtlasTerrain(Mesh p,java.util.function.BiPredicate<Integer,Integer> include,Highlands mountains,boolean curves,boolean varied,boolean lowland) {
+        this.lowland=lowland;
         this.curves=curves;this.mountains=mountains;
         plan=p;
         var graph=p.network();
@@ -199,12 +204,12 @@ final class AtlasTerrain {
             if(!in) continue;
             chosen+=group.size();
             RiverScale.Shape shape=null;
-            for(double strength:curves?new double[]{1,.70,.42,.22,0}:new double[]{0}) {
+            for(double strength:lowland?new double[]{1,.70,.42,.22,-1,0}:curves?new double[]{1,.70,.42,.22,0}:new double[]{0}) {
                 var curve=strength==0?null:new ReachCurve(graph,group,p.surface(),mountains,strength);
                 if(curve!=null && !curve.simple())continue;
                 var tree=new ValleyTree(graph,group,p.surface(),p.sea(),curve);
                 if(!tree.inside()) {if(curve==null)boundary+=group.size();continue;}
-                var base=curve==null?tree.solve(0,0).or(()->tree.solve(1,1)):tree.solve(1,1);
+                var base=curve==null || strength<0?tree.solve(0,0).or(()->tree.solve(1,1)):tree.solve(1,1);
                 if(base.isEmpty()) {if(curve==null)rejected+=group.size();continue;}
                 var candidate=RiverScale.shape(graph,group,classes,p.surface(),base.get().water(),mountains,curve,curves,varied,p.sea());
                 if(!valid(candidate,group,e.getKey())) {if(curve==null)failures+=group.size();continue;}
