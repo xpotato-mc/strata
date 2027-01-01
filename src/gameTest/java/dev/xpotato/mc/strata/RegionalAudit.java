@@ -227,6 +227,22 @@ public final class RegionalAudit {
                 if(t.cell(n)==null && !t.braid.bars.containsKey(n))throw new AssertionError("bar attached "+p);
             }
         }
+        for(var p:t.braid.trains)if(w.box().contains(p))System.out.printf("TRAIN,%s,%d,%d%n",seed,p.x(),p.z());
+        for(var e:t.braid.dimensions.entrySet())if(w.box().contains(e.getKey())) {
+            var v=e.getValue();
+            System.out.printf("SHOAL,%s,%d,%d,%d,%d,%d%n",seed,e.getKey().x(),e.getKey().z(),v.width(),v.length(),v.breadth());
+        }
+        int flats=0;
+        for(var e:t.gravelFlat.columns.entrySet())if(w.box().contains(e.getKey())) {
+            var p=e.getKey();flats++;
+            if(t.cell(p)!=null || t.braid.bars.containsKey(p) || t.bankRelief.columns.containsKey(p) ||
+               t.floodplain.columns.containsKey(p) || e.getValue().bed()!=e.getValue().top())throw new AssertionError("wet apron "+p);
+            for(int k=0;k<4;k++) {
+                var c=t.cell(AtlasTerrain.side(p,k));
+                if(c!=null && c.y()>e.getValue().bed())throw new AssertionError("apron spill "+p);
+            }
+        }
+        System.out.println("FLAT,"+seed+","+flats);
         int[] kinds=new int[4];
         for(var e:t.bankRelief.kinds.entrySet()) {
             var p=e.getKey();if(!w.box().contains(p))continue;

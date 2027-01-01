@@ -23,6 +23,7 @@ final class AtlasTerrain {
     final Floodplain floodplain;
     final Braid braid;
     final BankRelief bankRelief;
+    final GravelFlat gravelFlat;
     final List<Highlands.Ridge> gorges=new ArrayList<>();
     final List<SideSpring> springs=new ArrayList<>();
     private final Map<Pos,Integer> sideFalls=new HashMap<>();
@@ -220,6 +221,7 @@ final class AtlasTerrain {
         braid=new Braid(this,water);
         floodplain=new Floodplain(this);
         bankRelief=new BankRelief(this);
+        gravelFlat=new GravelFlat(this);
         stats=new Stats(chosen,admitted,boundary,rejected,trees,water.size(),failures);
     }
     void write(java.nio.file.Path file) throws java.io.IOException {
@@ -242,6 +244,10 @@ final class AtlasTerrain {
     Set<Pos> positions() {return Collections.unmodifiableSet(water.keySet());}
     Column column(int x,int z) {
         var pos=new Pos(x,z);
+        if(gravelFlat!=null) {
+            var flat=gravelFlat.columns.get(pos);
+            if(flat!=null)return flat;
+        }
         if(bankRelief!=null) {
             var bank=bankRelief.columns.get(pos);
             if(bank!=null)return bank;

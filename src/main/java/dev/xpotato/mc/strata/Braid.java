@@ -10,6 +10,9 @@ final class Braid {
     final Map<Pos,AtlasTerrain.Column> bars=new HashMap<>();
     final List<Pos> sites=new ArrayList<>();
     final List<Pos> triples=new ArrayList<>();
+    record Shape(int width,int length,int breadth) {}
+    final Map<Pos,Shape> dimensions=new HashMap<>();
+    final List<Pos> trains=new ArrayList<>();
     final List<Split> splits=new ArrayList<>();
 
     Braid(AtlasTerrain t,Map<Pos,Cell> water) {
@@ -31,32 +34,60 @@ final class Braid {
             int dx=b.x()-a.x(),dz=b.z()-a.z();
             boolean east=Math.abs(dx)>=Math.abs(dz);
             var frame=new Frame(m,east?Integer.signum(dx):0,east?0:Integer.signum(dz));
-            int radius=9+Math.floorMod(tag/13,6);
-            Pos[] axis=new Pos[2*radius+1];
-            for(int k=-21;k<=21;k++) {
-                var p=k<0?before.get(before.size()+k):after.get(k);
-                int u=frame.u(p);
-                if(Math.abs(u)<=radius)axis[u+radius]=p;
-            }
-            int sign=Math.floorMod(tag/31,2)*2-1;
-            // On broad reaches two independent arms can share the same main
-            // channel. Offset the second island so the pair is not a mirror.
-            if(!open(t,water,n,frame,axis,c,sign,tag)) {
-                open(t,water,n,frame,axis,c,-sign,tag);
-            } else if(c.kind()==Kind.GREAT && radius>=11) {
-                int trim=1+Math.floorMod(tag/29,2);
-                int shift=(6+Math.floorMod(tag/23,3))*(tag%2==0?1:-1);
-                var staggered=new Frame(frame.at(shift,0),frame.dx(),frame.dz());
-                int span=radius-trim;
-                var branch=new Pos[2*span+1];
-                for(int k=-21;k<=21;k++) {
-                    var p=k<0?before.get(before.size()+k):after.get(k);
-                    int u=staggered.u(p);
-                    if(Math.abs(u)<=span)branch[u+span]=p;
+            if(dx==0 && dz==0)continue;
+            // Median of five wetted spans projected onto the channel normal.
+            int[] spans=new int[5];
+            for(int k=-2;k<=2;k++) {
+                var p=k<0?before.get(before.size()+k*3):after.get(k*3);
+                int size=1;
+                for(int sign:new int[]{-1,1})for(int v=1;v<=12;v++) {
+                    var w=t.cell(frame.at(frame.u(p),frame.v(p)+sign*v));
+                    if(w==null || w.kind()!=c.kind())break;
+                    size++;
                 }
-                if(open(t,water,n,staggered,branch,c,-sign,tag+47))triples.add(m);
+                spans[k+2]=(int)Math.round(size*Math.max(Math.abs(dx),Math.abs(dz))/Math.hypot(dx,dz));
             }
+            Arrays.sort(spans);
+            int width=Math.clamp(spans[2],3,15);
+            int radius=Math.clamp(4+width+width/2+Math.floorMod(tag/13,3),9,20);
+            int sign=Math.floorMod(tag/31,2)*2-1;
+            int dir=tag%2==0?1:-1;
+            int start=splits.size(),main=0;
+            for(int r=radius;r>=9 && main==0;r-=2) {
+                if(place(t,water,n,frame,before,after,c,sign,tag,width,0,r))main=r;
+                else if(place(t,water,n,frame,before,after,c,-sign,tag,width,0,r)){
+                    main=r;sign=-sign;
+                }
+            }
+            if(main==0)continue;
+            if(c.kind()!=Kind.GREAT && width<7)continue;
+            // Offset bars return separately to the trunk, with a wet gap.
+            int gap=2+Math.floorMod(tag/37,3);
+            int shortR=Math.clamp(5+width/2,7,10);
+            boolean left=place(t,water,n,frame,before,after,c,-sign,tag+47,width,
+                    dir*(shortR+gap),shortR);
+            int tail=Math.max(7,shortR-1);
+            boolean right=place(t,water,n,frame,before,after,c,-sign,tag+73,width,
+                    -dir*(tail+gap),tail);
+            if(!left && !right) {
+                int shift=dir*(5+Math.floorMod(tag/23,4));
+                place(t,water,n,frame,before,after,c,-sign,tag+47,width,shift,Math.max(7,main-4));
+            }
+            if(splits.size()>start+1)triples.add(m);
+            if(left && right)trains.add(m);
         }
+    }
+
+    private boolean place(AtlasTerrain t,Map<Pos,Cell> water,ValleyNetwork.Point n,Frame frame,
+                          List<Pos> before,List<Pos> after,Cell c,int sign,int tag,int width,int shift,int radius) {
+        var local=new Frame(frame.at(shift,0),frame.dx(),frame.dz());
+        Pos[] axis=new Pos[2*radius+1];
+        for(int k=-Math.min(before.size(),29);k<Math.min(after.size(),30);k++) {
+            var p=k<0?before.get(before.size()+k):after.get(k);
+            int u=local.u(p);
+            if(Math.abs(u)<=radius)axis[u+radius]=p;
+        }
+        return open(t,water,n,local,axis,c,sign,tag,width);
     }
 
     private record Frame(Pos m,int dx,int dz) {
@@ -66,9 +97,10 @@ final class Braid {
     }
 
     private boolean open(AtlasTerrain t,Map<Pos,Cell> water,ValleyNetwork.Point owner,
-                         Frame f,Pos[] axis,Cell c,int side,int tag) {
+                         Frame f,Pos[] axis,Cell c,int side,int tag,int width) {
         int y=c.y(),r=axis.length/2;
-        int rise=4+Math.floorMod(tag/19,4);
+        int rise=Math.clamp(3+width/3+Math.floorMod(tag/19,3),4,Math.min(7,r/2+1));
+        int maxBreadth=0,head=r,tail=r;
         var arm=new LinkedHashSet<Pos>();
         var bar=new HashMap<Pos,AtlasTerrain.Column>();
         var bank=new HashSet<Pos>();
@@ -88,10 +120,22 @@ final class Braid {
             if(i==0)inlet=rim;
             if(i==2*r)outlet=rim;
             double f0=(double)i/(2*r);
-            double skew=(.16+.18*Math.floorMod(tag,11)/10.0)*(tag%2==0?1:-1);
-            double lobes=rise+1.3*RiverNoise.sample(rim.x(),rim.z(),7,191+side);
-            int gap=Math.max(0,(int)Math.round(lobes*Math.sin(Math.PI*f0)*(1+skew*(2*f0-1)))-1);
-            int lo=edge+gap,hi=lo+(c.kind()==Kind.GREAT?3:2);
+            // Broad head, tapering tail and independently variable side arm.
+            double skew=.34+.32*Math.floorMod(tag/11,9)/8.0;
+            double lobes=rise+1.4*RiverNoise.sample(rim.x(),rim.z(),6,191+side);
+            double profile=Math.sin(Math.PI*f0)*(1+skew*(1-2*f0));
+            int tip=Math.min(i,2*r-i);
+            int gap=tip==0?0:Math.max(tip>2?1:0,(int)Math.round(lobes*profile-.32));
+            // A one-block-wide diagonal corner can isolate a tip. Start the
+            // bar one row later rather than leaving detached grains in water.
+            if(tip<=2 && gap<=1)gap=0;
+            if(gap>0){head=Math.min(head,i);tail=Math.max(tail,i);}
+            int extra=(int)Math.round(1.6+.14*width*Math.sin(Math.PI*f0)
+                    +.8*RiverNoise.sample(rim.x(),rim.z(),5,440+side));
+            int lo=edge+gap,hi=lo+Math.clamp(extra,tip<=3?2:1,4);
+            if(i>0 && hi<prevLo && prevLo-hi<=2)hi=prevLo;
+            if(i>0 && lo>prevHi && lo-prevHi<=2 && gap>lo-prevHi)lo=prevHi;
+            maxBreadth=Math.max(maxBreadth,lo-edge);
             if(i>0 && (lo>prevHi || hi<prevLo))return false;
             prevLo=lo;prevHi=hi;
             for(int v=edge;v<=hi;v++) {
@@ -103,9 +147,9 @@ final class Braid {
                 if(dry.top()!=dry.bed() || dry.bed()<y || dry.bed()>y+4)return false;
                 if(v>=lo)arm.add(q);
                 else {
-                    int h=y+(v>edge && v<lo-1 && Math.abs(u)<r*.6?1:0);
+                    int h=y+(v>edge && v<lo-1 && f0<.73+.13*RiverNoise.sample(q.x(),q.z(),7,776)?1:0);
                     bar.put(q,new AtlasTerrain.Column(h,h,false));
-                    if(i==r && v==edge+gap/2)island=q;
+                    if(i==r && v==edge+(lo-edge)/2)island=q;
                 }
             }
         }
@@ -135,6 +179,7 @@ final class Braid {
         }
         if(reached.size()!=bar.size())return false;
         for(var p:arm)water.put(p,new Cell(y,c.kind(),Form.WIDE));
+        dimensions.put(island,new Shape(width,tail-head+1,maxBreadth));
         bars.putAll(bar);sites.add(island);
         splits.add(new Split(inlet,outlet,island,y,Set.copyOf(arm)));
         return true;

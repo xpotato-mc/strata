@@ -122,6 +122,23 @@ final class AtlasBlockAudit {
                 }
                 break;
             }
+            int flats=0,groups=0;
+            for(var p:reference.terrain().braid.trains) {
+                if(reference.box().distance(p.x(),p.z())>reference.box().radius()-48)continue;
+                for(int dx=-16;dx<=16;dx+=16)for(int dz=-16;dz<=16;dz+=16) {
+                    var q=new ChunkPos((p.x()+dx)>>4,(p.z()+dz)>>4);
+                    hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
+                }
+                groups++;
+                break;
+            }
+            for(var p:reference.terrain().gravelFlat.columns.keySet()) {
+                if(reference.box().distance(p.x(),p.z())>reference.box().radius()-24)continue;
+                var q=new ChunkPos(p.x()>>4,p.z()>>4);
+                hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
+                if(++flats==2)break;
+            }
+            System.out.printf("SHOALPROBE,%d,%d,%d%n",seed,groups,flats);
             int islands=0;
             for(var split:reference.terrain().braid.splits) {
                 var p=split.island();
