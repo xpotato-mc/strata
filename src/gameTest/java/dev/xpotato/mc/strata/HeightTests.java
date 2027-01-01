@@ -160,4 +160,46 @@ public final class HeightTests {
         System.out.println("SUPPLY28_OK");
         h.succeed();
     }
+
+    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=1200)
+    public static void lowlandBanks29(GameTestHelper h){
+        var reg=h.getLevel().registryAccess();
+        var g=(Continents)reg.registryOrThrow(Registries.WORLD_PRESET)
+                .get(ResourceLocation.parse("strata:tall_watershed")).overworld().orElseThrow().generator();
+        long seed=1284863595303955787L;
+        var state=RandomState.create(g.generatorSettings().value(),reg.registryOrThrow(Registries.NOISE).asLookup(),seed);
+        var atlas=new IntegratedAtlas(state,62,seed,g.getBiomeSource(),true);
+        int lo=100,hi=0;
+        for(int x=1445;x<=1452;x++){
+            var c=atlas.shape(x,-2136);
+            h.assertTrue(c.kind()==Landform.Kind.RIVER && c.wet(),"dry divider at "+x);
+            lo=Math.min(lo,c.water());hi=Math.max(hi,c.water());
+        }
+        h.assertTrue(hi-lo<=1,"abrupt water step");
+        for(int center:new int[]{1024,2048}){
+            var tile=atlas.tile(center,-2048);
+            var t=tile.w().terrain();
+            int edges=0,walls=0,longest=0;
+            for(var p:t.positions()){
+                var a=t.cell(p);
+                if(a.y()>76 || tile.w().box().distance(p.x(),p.z())>490)continue;
+                for(int k=0;k<4;k++){
+                    var q=AtlasTerrain.side(p,k);
+                    var c=t.column(q.x(),q.z());
+                    if(c.river()||c.bed()!=c.top())continue;
+                    edges++;
+                    if(c.top()>=a.y()+2)walls++;
+                    int n=1;
+                    for(;n<32;n++){
+                        var o=new OutletSurvey.Pos(p.x()+(k%2==0?0:n),p.z()+(k%2==0?n:0));
+                        if(t.cell(o)==null||t.cell(AtlasTerrain.side(o,k))!=null)break;
+                    }
+                    longest=Math.max(longest,n);
+                }
+            }
+            System.out.println("BANKS29 "+center+" edges="+edges+" walls="+walls+" straight="+longest);
+            h.assertTrue(edges>100 && walls*20<edges && longest<30,"sparse channel, steep or straight banks "+center);
+        }
+        h.succeed();
+    }
 }

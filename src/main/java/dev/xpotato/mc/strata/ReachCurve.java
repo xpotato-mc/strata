@@ -25,6 +25,9 @@ final class ReachCurve {
         return r!=null && Math.abs(r.v(x,z))<310 && r.u(x,z)>-300 && r.u(x,z)<376;
     }
     ReachCurve(ValleyNetwork.Result g,List<Integer> sources,ContinentalRelief relief,Highlands mountains,double strength) {
+        this(g,sources,relief,mountains,strength,Integer.MIN_VALUE);
+    }
+    ReachCurve(ValleyNetwork.Result g,List<Integer> sources,ContinentalRelief relief,Highlands mountains,double strength,int sea) {
         graph=g;this.relief=relief;this.mountains=mountains;this.strength=strength;
         var edges=new TreeSet<Integer>();
         fixed.addAll(sources);
@@ -118,6 +121,21 @@ final class ReachCurve {
         }
         for(int i:edges) {
             var samples=sections.get(i);var end=samples[4];
+            // Preserve shared junctions and outlet anchors. Vary the walk
+            // between them before validating the whole drainage tree.
+            var a=node(i);var b=node(a.next());
+            if(a.stage()<=sea+6 && Math.abs(a.stage()-b.stage())<=2 &&
+                    !rocky(a.x(),a.z()) && !rocky(b.x(),b.z())){
+                double dx=end.x-samples[0].x,dz=end.z-samples[0].z;
+                double len=Math.max(1,Math.hypot(dx,dz));
+                double n=RiverNoise.sample(a.x(),a.z(),83,2957);
+                double bend=Math.copySign(4+Math.min(5,8*Math.abs(n)),n)*strength;
+                for(int k=1;k<4;k++){
+                    var v=samples[k];
+                    double offset=bend*(k==2?1:.48)+strength*RiverNoise.sample((int)v.x,(int)v.z,26,2958);
+                    samples[k]=new D(v.x-dz/len*offset,v.z+dx/len*offset);
+                }
+            }
             var path=new ArrayList<Pos>();
             for(int k=0;k<4;k++) {
                 var u=samples[k];var v=samples[k+1];

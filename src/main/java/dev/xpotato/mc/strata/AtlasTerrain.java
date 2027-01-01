@@ -184,6 +184,9 @@ final class AtlasTerrain {
     }
     final boolean lowland;
     AtlasTerrain(Mesh p,java.util.function.BiPredicate<Integer,Integer> include,Highlands mountains,boolean curves,boolean varied,boolean lowland) {
+        this(p,include,mountains,curves,varied,lowland,false);
+    }
+    AtlasTerrain(Mesh p,java.util.function.BiPredicate<Integer,Integer> include,Highlands mountains,boolean curves,boolean varied,boolean lowland,boolean tall) {
         this.lowland=lowland;
         this.curves=curves;this.mountains=mountains;
         plan=p;
@@ -205,7 +208,7 @@ final class AtlasTerrain {
             chosen+=group.size();
             RiverScale.Shape shape=null;
             for(double strength:lowland?new double[]{1,.70,.42,.22,-1,0}:curves?new double[]{1,.70,.42,.22,0}:new double[]{0}) {
-                var curve=strength==0?null:new ReachCurve(graph,group,p.surface(),mountains,strength);
+                var curve=strength==0?null:new ReachCurve(graph,group,p.surface(),mountains,strength,tall?p.sea():Integer.MIN_VALUE);
                 if(curve!=null && !curve.simple())continue;
                 var tree=new ValleyTree(graph,group,p.surface(),p.sea(),curve);
                 if(!tree.inside()) {if(curve==null)boundary+=group.size();continue;}

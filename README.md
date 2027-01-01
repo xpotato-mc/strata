@@ -2,11 +2,13 @@
 
 Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を入れずに動く森林・地形拡張の開発版。
 
-新規の主対象は「Strata 大陸と深海」（strata:continents、生成規則 45）。大陸・深海・地域材・内陸集落・沿岸集落に、広域の本流と支流、村の再配置、航路保護を組み合わせる。既存の生成規則 38～40 はそのまま読み込む。通常ワールドの設定は維持する。
-
-新規ワールドでは「ワールドタイプ」から「Strata 大陸と深海」を選択する。農村では小麦・ニンジン・ジャガイモを栽培し、主道から用水路を渡る農道が延びる。
+新規ワールドでは「Strata 大陸と深海・新水系（高度拡張）」を選択してください。Strata が選択画面に追加するのはこの設定だけです。旧設定はセーブ読み込み用に残しています。高度の変換や生成済み地形の修復は行いません。
 
 ## 0.64.0 の試し方
+
+- **高度拡張（0.64.0-alpha.29）**　[NeoForge 用 JAR](https://github.com/xpotato-mc/strata/releases/download/v0.64.0-alpha.29/strata-neoforge-1.21.1-0.64.0-alpha.29.jar) を専用環境の mods に入れ、新規ワールドで試してください。河岸と流路の生成が変わるため、旧版との境界に段差が生じる可能性があります。
+
+### 過去の試験版
 
 - **高度拡張試験（0.64.0-alpha.28）**　[NeoForge 用 JAR](https://github.com/xpotato-mc/strata/releases/download/v0.64.0-alpha.28/strata-neoforge-1.21.1-0.64.0-alpha.28.jar) を新規「Strata 大陸と深海・新水系（高度拡張）」で使用。原鉱を含む大鉱脈、地下水路、縦坑と物資樽を追加し、海溝内の溶岩を修正。[試験方法](docs/hydrology-v17/underground-28.md)
 - **a27 セーブの復帰用**　Sodium の描画クラッシュには、ゲームを終了してバックアップを取り、a27 を [a27.1](https://github.com/xpotato-mc/strata/releases/download/v0.64.0-alpha.27.1/strata-neoforge-1.21.1-0.64.0-alpha.27.1.jar) に差し替えます。[a27 の地形仕様](docs/hydrology-v17/extended-27.md)

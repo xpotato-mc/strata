@@ -70,6 +70,7 @@ final class AtlasClimate {
     }
     static RegionalAtlas.ClimateSource cached(Climate.Sampler sampler,Integer sea,TallRelief relief) {
         return new RegionalAtlas.ClimateSource() {
+            public boolean tall(){return relief!=null;}
             private static final int N=32;
             private final java.util.Map<Long,WaterAtlas.Climate[]> pages=
                     new java.util.LinkedHashMap<>(1024,.75f,true) {

@@ -7,7 +7,7 @@ import static dev.xpotato.mc.strata.OutletSurvey.Pos;
 /** Per-world survey. Absolute outlet ownership is independent of the request.
  * An owner may route across its borders. Never clip a tributary to a window. */
 final class RegionalAtlas {
-    interface ClimateSource { WaterAtlas.Climate[] sample(int x,int z,int width); }
+    interface ClimateSource { WaterAtlas.Climate[] sample(int x,int z,int width); default boolean tall(){return false;} }
     static final int TILE=8192, STEP=64, WIDTH=257, LIMIT=TILE-3*STEP;
     record Box(int x,int z,int radius) {
         Box {
@@ -177,7 +177,7 @@ final class RegionalAtlas {
         Collections.sort(springs);
         var graph=new ValleyNetwork.Result(pts,springs,0,0,0);
         var mesh=new ContinentalRelief(w,grid,graph,box.x,box.z);
-        var terrain=new AtlasTerrain(new AtlasTerrain.Mesh(sea,graph,mesh),box::near,mountains,curves,lakeRouting,lowland);
+        var terrain=new AtlasTerrain(new AtlasTerrain.Mesh(sea,graph,mesh),box::near,mountains,curves,lakeRouting,lowland,climate.tall());
         terrain.rollingLand=lakeRouting;
         if(mountains!=null) links.replaceAll((p,l)->{
             if(!l.spring()) return l;

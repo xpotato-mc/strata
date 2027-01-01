@@ -14,7 +14,10 @@ final class RiverSection {
     private final Map<Pos,Integer> depths=new HashMap<>(),slopes=new HashMap<>();
     private final Map<Pos,Integer> notches=new HashMap<>();
 
-    RiverSection(AtlasTerrain terrain) {
+    private final boolean tall;
+    RiverSection(AtlasTerrain terrain) {this(terrain,false);}
+    RiverSection(AtlasTerrain terrain,boolean tall) {
+        this.tall=tall;
         t=terrain;
         // Keep the original terminal reach under Estuary ownership. The
         // frame extends one survey edge inland of every active mouth tile.
@@ -24,13 +27,14 @@ final class RiverSection {
         closeGaps(true);
         t.taperBanks(t.oases.banks.keySet());
         for(var p:t.positions())if(ordinary(p))profile(p);
+        if(tall)LowBanks.grade(t,slopes,notches);
         t.finishSection(depths,slopes,notches);
     }
     private void closeGaps(boolean isolated) {
         var fill=new HashMap<Pos,Cell>();
         for(var p:t.positions()) {
             var c=t.cell(p);
-            if((!isolated && c.form()!=Form.WIDE) || c.y()<=t.plan.sea() || !ordinary(p))continue;
+            if((!isolated && c.form()!=Form.WIDE && !(tall && c.form()==Form.CHANNEL && c.y()<=t.plan.sea()+14)) || c.y()<=t.plan.sea() || !ordinary(p))continue;
             for(int k=0;k<4;k++) {
                 Pos q=side(p,k);
                 if(t.cell(q)!=null || t.protectedBed(q))continue;
@@ -38,7 +42,10 @@ final class RiverSection {
                     if(t.oases.banks.containsKey(q) || t.braid.bars.containsKey(q)
                             || t.floodplain.columns.containsKey(q) || t.gravelFlat.columns.containsKey(q))continue;
                     if(t.cell(side(q,(k+1)%4))==null || t.cell(side(q,(k+3)%4))==null)continue;
-                } else if(!dry(q))continue;
+                } else if(!dry(q) && !(tall && c.y()<=t.plan.sea()+14
+                        && t.plan.surface().contains(q.x(),q.z()) && !t.oases.banks.containsKey(q)
+                        && !t.braid.bars.containsKey(q) && !t.floodplain.columns.containsKey(q)
+                        && !t.gravelFlat.columns.containsKey(q)))continue;
                 Pos end=side(q,k);
                 if(!ordinary(end) || Math.abs(t.cell(end).y()-c.y())>1)continue;
                 // Only close a one-column seam between already connected
@@ -76,7 +83,7 @@ final class RiverSection {
 
     private boolean ordinary(Pos p) {
         var c=t.cell(p);
-        return c!=null && (c.kind()!=Kind.STREAM || c.form()==Form.WIDE)
+        return c!=null && (c.kind()!=Kind.STREAM || c.form()==Form.WIDE || (tall && c.form()==Form.CHANNEL && c.y()<=t.plan.sea()+14))
                 && !branches.contains(p) && !t.protectedBed(p)
                 && c.form()!=Form.SPRING && c.form()!=Form.ROCK_SPRING;
     }
@@ -127,7 +134,7 @@ final class RiverSection {
         int depth=(int)Math.round(1+(maximum-1)*reach*reach*(3-2*reach)+.42*RiverNoise.sample(x,z,5,8121));
         int old=stage-t.column(x,z).bed();
         if(c.kind()!=Kind.STREAM)depths.put(p,Math.clamp(depth,Math.max(c.form()==Form.WIDE?1:2,old-3),old+3));
-        if(left>0 && right>0)return;
+        if((tall && stage<=t.plan.sea()+14) || (left>0 && right>0))return;
         int dir=(acrossX?0:1)+(left==0?2:0);
         var edge=side(p,dir);
         if(!dry(edge))return;

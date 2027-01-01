@@ -35,7 +35,7 @@ assert (tall["min_y"],tall["height"],tall["logical_height"])==(-1024,2048,2048)
 normal = data("data/minecraft/tags/worldgen/world_preset/normal")
 assert not normal.get("replace",False)
 for name in ("continents","watershed_continents","tall_watershed","river_lab_v17"):
-    assert normal["values"].count("strata:"+name)==1
+    assert normal["values"]==["strata:tall_watershed"]
     assert all(lang["generator.strata."+name] for lang in langs)
 caves = source["biome_source"]["caves"]
 assert set(caves)=={"limestone","crystal","lake","volcanic","fungal"}
