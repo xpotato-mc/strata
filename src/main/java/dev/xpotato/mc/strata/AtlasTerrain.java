@@ -282,6 +282,12 @@ final class AtlasTerrain {
     Column column(int x,int z) {
         var c=baseColumn(x,z);
         if(shore==null || c.river())return c;
+        if(c.bed()>plan.sea()) {
+            if(c.top()!=c.bed())return c;
+            int h=plan.surface().landHeight(x,z,plan.sea());
+            if(h==c.bed() || plan.surface().height(x,z)!=c.bed() || !shoreRoom(x,z))return c;
+            return new Column(h,h,false);
+        }
         int h=shore.adjust(x,z,c.bed());
         return h==c.bed()?c:new Column(h,plan.sea(),false);
     }

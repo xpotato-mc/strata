@@ -6,6 +6,50 @@ import static dev.xpotato.mc.strata.OutletSurvey.Pos;
 
 public final class RegionalAudit {
     private static final boolean CURVES=Boolean.getBoolean("strata.curves");
+    // Count overlapping 16-column contour runs on dry ground, in four directions.
+    private static void upland(String seed,RegionalAtlas.Window a,RegionalAtlas.Window b) {
+        var t=a.terrain();int sea=t.plan.sea(),land=0,changes=0;
+        int n=96;int[][] beds=new int[2][n*n];
+        int[] runs=new int[2],ledges=new int[2],steep=new int[2];
+        for(int z=-3072;z<=3072;z+=768)for(int x=-3072;x<=3072;x+=768) {
+            for(int j=0;j<n;j++)for(int i=0;i<n;i++) {
+                int u=x+i-48,v=z+j-48,k=j*n+i;
+                var original=t.baseColumn(u,v);var c=t.column(u,v);
+                beds[0][k]=beds[1][k]=0;
+                if(original.river() || original.bed()<=sea || original.bed()!=original.top())continue;
+                if(c.river() || c.bed()!=c.top() || c.bed()<=sea || Math.abs(c.bed()-original.bed())>2 ||
+                        !c.equals(b.column(u,v)))throw new AssertionError("dry surface "+u+","+v);
+                land++;beds[0][k]=original.bed();beds[1][k]=c.bed();
+                if(!original.equals(c)) {
+                    if(!t.shoreRoom(u,v) || (u%64==0 && v%64==0))throw new AssertionError("anchor");
+                    changes++;
+                }
+            }
+            for(int mode=0;mode<2;mode++) {
+                var h=beds[mode];
+                for(int j=1;j<n-1;j++)for(int i=1;i<n-1;i++) {
+                    int k=j*n+i;
+                    if(h[k]==0)continue;
+                    for(int side:new int[]{1,n}) {
+                        int diff=h[k+side]-h[k];
+                        if(h[k+side]==0 || diff==0)continue;
+                        ledges[mode]++;
+                        if(Math.abs(diff)>=3)steep[mode]++;
+                        int along=side==1?n:1;
+                        if((along==1?i:j)+15>=n-1)continue;
+                        for(int slope=-1;slope<=1;slope++) {
+                            int end=(along==1?j:i)+15*slope;
+                            if(end<1 || end>=n-1)continue;
+                            int stride=along+slope*side,r=1;
+                            while(r<16 && h[k+r*stride]==h[k] && h[k+r*stride+side]==h[k+side])r++;
+                            if(r==16)runs[mode]++;
+                        }
+                    }
+                }
+            }
+        }
+        System.out.printf("LAND,%s,%d,%d,%d,%d,%d,%d,%d,%d%n",seed,land,changes,ledges[0],ledges[1],runs[0],runs[1],steep[0],steep[1]);
+    }
     // Sample a fixed square at the origin plus dispersed shoreline windows.
     // Count horizontal/vertical lengths and both diagonal orientations.
     private static void coast(String seed,RegionalAtlas.Window wide,RegionalAtlas.Window shifted) {
@@ -20,7 +64,7 @@ public final class RegionalAudit {
                 int px=x+i-64,pz=z+j-64;
                 var raw=t.baseColumn(px,pz);var col=t.column(px,pz);
                 if(!col.equals(shifted.column(px,pz)))throw new AssertionError("shore seam "+px+","+pz);
-                if(!col.equals(raw)) {
+                if(!col.equals(raw) && raw.bed()<=sea) {
                     if(raw.river() || !t.shoreRoom(px,pz) || col.top()!=sea || raw.top()!=sea ||
                             Math.abs(raw.bed()-col.bed())!=1)throw new AssertionError("shore level");
                     changed++;
@@ -114,7 +158,7 @@ public final class RegionalAudit {
         compare(wide,other.window(new RegionalAtlas.Box(0,0,6144)),core);
         var shifted=other.window(new RegionalAtlas.Box(1024,-1024,6144));
         int shared=compare(wide,shifted,core);
-        if(CURVES)coast(seed,wide,shifted);
+        if(CURVES){coast(seed,wide,shifted);upland(seed,wide,shifted);}
         if(System.getProperty("strata.regional.map")!=null && seed.equals("4993134318917478869"))
             map(wide,Path.of(System.getProperty("strata.regional.map")));
         int cross=0,longest=0;

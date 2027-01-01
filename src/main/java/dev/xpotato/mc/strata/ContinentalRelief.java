@@ -34,7 +34,8 @@ final class ContinentalRelief {
         return a!=null && b!=null && (a.next()==j || b.next()==i);
     }
     boolean contains(int x,int z) {x-=originX;z-=originZ;int r=w/2*64;return x>=-r && x<=r && z>=-r && z<=r;}
-    int height(int x,int z) {
+    int height(int x,int z) {return (int)Math.round(plane(x,z));}
+    private double plane(int x,int z) {
         x-=originX;z-=originZ;
         int r=w/2*64;
         if(x< -r || z< -r || x>r || z>r) throw new IllegalArgumentException("outside survey");
@@ -45,6 +46,27 @@ final class ContinentalRelief {
         double y;
         if(diagonal[i]) y=u>=v?(1-u)*a+(u-v)*b+v*d:(1-v)*a+(v-u)*c+u*d;
         else y=u+v<=1?(1-u-v)*a+u*b+v*c:(1-v)*b+(1-u)*c+(u+v-1)*d;
-        return (int)Math.round(y);
+        return y;
+    }
+
+    // A separate rendering of the same drainage mesh. Preserve vertices and
+    // the sea contour, and do not feed the rounded result back into routing.
+    int landHeight(int x,int z,int sea) {
+        double y=plane(x,z);
+        int base=(int)Math.round(y);
+        if(base<=sea || !contains(x-16,z-16) || !contains(x+16,z+16))return base;
+        int dx=Math.floorMod(x-originX,64),dz=Math.floorMod(z-originZ,64);
+        double weight=Math.min(1,Math.hypot(Math.min(dx,64-dx),Math.min(dz,64-dz))/18.);
+        if(weight==0)return base;
+        // Smooth triangle junctions with an axial stencil. The local gradient
+        // turns continuous horizontal displacement into an elevation change.
+        double west=plane(x-16,z),east=plane(x+16,z);
+        double north=plane(x,z-16),south=plane(x,z+16);
+        double mean=(west+east+north+south)*.25;
+        double wx=6*RiverNoise.sample(x,z,37,929)+1.9*RiverNoise.sample(x,z,13,930);
+        double wz=6*RiverNoise.sample(x,z,37,931)+1.9*RiverNoise.sample(x,z,13,932);
+        double change=.72*(mean-y)+(wx*(east-west)+wz*(south-north))/32;
+        double limit=1.45*weight*Math.clamp((y-sea-.5)/3,0,1);
+        return Math.max(sea+1,(int)Math.round(y+limit*change/(1.45+Math.abs(change))));
     }
 }
