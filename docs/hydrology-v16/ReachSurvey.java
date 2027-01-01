@@ -51,11 +51,17 @@ public final class ReachSurvey {
             var cell=wide.terrain().cell(new Pos(x,z));
             if(cell==null) continue;
             boolean narrow=false,fall=false;
+            int plunge=0;
             for(int k=8;k<=56;k++){
                 var v=wide.terrain().cell(new Pos(a.x()+dx*k/64,a.z()+dz*k/64));
                 if(v==null)continue;
                 switch(v.form()){
-                    case FALL -> {fall=true;narrow=true;}
+                    case FALL -> {
+                        fall=true;narrow=true;
+                        var below=wide.terrain().cell(new Pos(a.x()+dx*(k+1)/64,a.z()+dz*(k+1)/64));
+                        if(below==null) throw new AssertionError("missing receiving column");
+                        plunge=Math.max(plunge,v.y()-below.y());
+                    }
                     case NARROWS,RAPID,TORRENT -> narrow=true;
                     default -> {}
                 }
@@ -68,12 +74,12 @@ public final class ReachSurvey {
                 int score=Math.min(bank(raw,w,xx,zz,nx,nz,1,3),bank(raw,w,xx,zz,-nx,-nz,1,3));
                 if(score>best){best=score;offset=side*64;}
             }
-            System.out.printf("%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%s,%d,%d,%d,%d%n",seed,x,z,dx,dz,
-                e.getValue().stage(),drop,l,r,far,cell.kind(),narrow?1:0,fall?1:0,best,offset);
+            System.out.printf("%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%s,%d,%d,%d,%d,%d%n",seed,x,z,dx,dz,
+                e.getValue().stage(),drop,l,r,far,cell.kind(),narrow?1:0,fall?1:0,best,offset,plunge);
         }
     }
     public static void main(String[] args)throws Exception {
-        System.out.println("seed,x,z,dx,dz,stage,drop,left,right,far,kind,narrow,fall,best,offset");
+        System.out.println("seed,x,z,dx,dz,stage,drop,left,right,far,kind,narrow,fall,best,offset,plunge");
         for(String path:args)run(Path.of(path));
     }
 }
