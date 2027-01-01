@@ -14,7 +14,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("strata")
 @PrefixGameTestTemplate(false)
 public final class HydrologySurvey {
-    @GameTest(templateNamespace="strata",template="channel")
+    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=320)
     public static void sampleHydrology(GameTestHelper h) throws Exception {
         if("1".equals(System.getenv("STRATA_STREAM_TEST"))) { StreamSectionTest.torrent(h);return; }
         if ("1".equals(System.getenv("STRATA_HYDROLOGY"))) {
@@ -255,6 +255,7 @@ public final class HydrologySurvey {
                     }));
                 }
                 for(var job:jobs) job.get();
+                if(regions && "1".equals(System.getenv("STRATA_GORGES"))) {FallTest.replay(h);return;}
             }
         }
         h.succeed();

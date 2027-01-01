@@ -36,16 +36,21 @@ final class RegionalAtlas {
     private record Region(List<Tree> trees,Map<Pos,Tree> index,int clipped) {}
     private final ClimateSource climate;
     private final int sea;
+    private final Highlands mountains;
     private final Map<Pos,Region> cache=new LinkedHashMap<>(64,.75f,true) {
         protected boolean removeEldestEntry(Map.Entry<Pos,Region> e) {return size()>49;}
     };
-    RegionalAtlas(ClimateSource climate,int sea) {this.climate=climate;this.sea=sea;}
+    RegionalAtlas(ClimateSource climate,int sea) {this(climate,sea,false);}
+    RegionalAtlas(ClimateSource climate,int sea,boolean highlands) {
+        this.climate=climate;this.sea=sea;mountains=highlands?new Highlands(climate,sea):null;
+    }
     private Region region(int x,int z) {
         return cache.computeIfAbsent(new Pos(x,z),this::plan);
     }
     private Region plan(Pos center) {
         if(Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
-        var g=WaterAtlas.create(WIDTH,sea,climate.sample(center.x(),center.z(),WIDTH)).network();
+        var g=WaterAtlas.create(WIDTH,sea,climate.sample(center.x(),center.z(),WIDTH),
+                mountains==null?null:mountains.gates(center.x(),center.z(),WIDTH)).network();
         var trees=new ArrayList<Tree>();
         var index=new HashMap<Pos,Tree>();
         int clipped=0;
@@ -148,7 +153,13 @@ final class RegionalAtlas {
         Collections.sort(springs);
         var graph=new ValleyNetwork.Result(pts,springs,0,0,0);
         var mesh=new ContinentalRelief(w,grid,graph,box.x,box.z);
-        var terrain=new AtlasTerrain(new AtlasTerrain.Mesh(sea,graph,mesh),box::near);
+        var terrain=new AtlasTerrain(new AtlasTerrain.Mesh(sea,graph,mesh),box::near,mountains);
+        if(mountains!=null) links.replaceAll((p,l)->{
+            if(!l.spring()) return l;
+            var ridge=mountains.at(p.x(),p.z());
+            if(ridge==null || ridge.x()!=p.x() || ridge.z()!=p.z()) return l;
+            return new Link(l.next,l.stage+ridge.lift(),l.flow,l.floor+ridge.lift(),true);
+        });
         return new Window(box,terrain,Map.copyOf(links),candidates,blocked,clipped);
     }
     private static int id(Pos p,Box b,int w) {

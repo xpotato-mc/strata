@@ -13,6 +13,24 @@ final class AtlasTerrain {
     private final Map<Pos,RiverScale.Cell> water=new HashMap<>();
     private static final int[] D={1,0,-1,0,1};
     final Stats stats;
+    private final Highlands mountains;
+    private final Map<Pos,Integer> falling=new HashMap<>(),pools=new HashMap<>();
+    int fallingTop(int x,int z) {return falling.getOrDefault(new Pos(x,z),Integer.MIN_VALUE);}
+    Set<Pos> drops() {return Collections.unmodifiableSet(falling.keySet());}
+    private void waterfall(Highlands.Ridge r) {
+        for(int v=-1;v<=1;v++) {
+            var lip=r.at(r.lip(),v);
+            var foot=r.at(r.lip()+1,v);
+            int top=water.get(lip).y();
+            if(top-water.get(foot).y()<r.lift()) throw new IllegalStateException("lost drop");
+            falling.put(foot,top);
+            if(v!=0) for(int k=3;k<=12;k++) for(int j=2;j<=5;j++) {
+                var q=r.at(r.lip()+k,j*v);
+                if(water.containsKey(q)) pools.put(q,Math.max(2,6-j-Math.abs(k-7)/2));
+            }
+            for(int k=1;k<=9;k++) pools.put(r.at(r.lip()+k,v),2+Math.min(4,Math.min(k,10-k))-(v==0?0:1));
+        }
+    }
     static Pos side(Pos p,int k) {return new Pos(p.x()+D[k],p.z()+D[k+1]);}
     private boolean flows(Map<Pos,RiverScale.Cell> cells,List<Pos> starts,int sign) {
         var seen=new HashSet<>(starts);
@@ -65,6 +83,10 @@ final class AtlasTerrain {
         this(new Mesh(p.sea(),p.network(),p.surface()),(x,z)->Math.max(Math.abs(x),Math.abs(z))<=4224);
     }
     AtlasTerrain(Mesh p,java.util.function.BiPredicate<Integer,Integer> include) {
+        this(p,include,null);
+    }
+    AtlasTerrain(Mesh p,java.util.function.BiPredicate<Integer,Integer> include,Highlands mountains) {
+        this.mountains=mountains;
         plan=p;
         var graph=p.network();
         var classes=RiverScale.classify(graph);
@@ -86,9 +108,14 @@ final class AtlasTerrain {
             if(!tree.inside()) {boundary+=group.size();continue;}
             var base=tree.solve(0,0).or(()->tree.solve(1,1));
             if(base.isEmpty()) {rejected+=group.size();continue;}
-            var shape=RiverScale.shape(graph,group,classes,p.surface(),base.get().water());
+            var shape=RiverScale.shape(graph,group,classes,p.surface(),base.get().water(),mountains);
             if(!valid(shape,group,e.getKey())) {failures+=group.size();continue;}
             water.putAll(shape.water());admitted+=group.size();trees++;
+            if(mountains!=null) for(int source:group) {
+                var a=graph.points().get(source);
+                var r=mountains.at(a.x(),a.z());
+                if(r!=null && r.x()==a.x() && r.z()==a.z()) waterfall(r);
+            }
         }
         stats=new Stats(chosen,admitted,boundary,rejected,trees,water.size(),failures);
     }
@@ -113,11 +140,17 @@ final class AtlasTerrain {
     Column column(int x,int z) {
         var pos=new Pos(x,z);
         var cell=water.get(pos);
-        if(cell!=null) return new Column(cell.y()-2,cell.y(),true);
+        if(cell!=null) return new Column(cell.y()-pools.getOrDefault(pos,2),cell.y(),true);
         int h=plan.surface().height(x,z);
         if(h<plan.sea()) return new Column(h,plan.sea(),false);
+        if(mountains!=null) {
+            var r=mountains.at(x,z);
+            if(r!=null) h+=Math.min(r.raising(x,z),Math.max(0,(h-plan.sea())*12));
+        }
         for(int k=0;k<4;k++) {
-            var b=water.get(side(pos,k));
+            var neighbor=side(pos,k);
+            var b=water.get(neighbor);
+            if(b!=null && !falling.isEmpty()) h=Math.max(h,falling.getOrDefault(neighbor,Integer.MIN_VALUE));
             if(b!=null) h=Math.max(h,b.y());
         }
         return new Column(h,h,false);

@@ -18,6 +18,9 @@ final class AtlasBlocks {
         cavity=new SimplexNoise(RandomSource.create(seed^0x61b16e54L));
         table=new SimplexNoise(RandomSource.create(seed^0x728139a5L));
     }
+    static BlockState curtain(boolean top) {
+        return Blocks.WATER.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL,top?1:8);
+    }
     void fill(ProtoChunk chunk) {
         for(var section:chunk.getSections()) if(!section.hasOnlyAir())
             throw new IllegalArgumentException("First writer requires a fresh chunk");
@@ -26,11 +29,13 @@ final class AtlasBlocks {
         for(int i=0;i<256;i++) {
             int x=chunk.getPos().getMinBlockX()+(i&15),z=chunk.getPos().getMinBlockZ()+(i>>4);
             var c=terrain.column(x,z);
-            if(c.bed()<low+5 || c.top()>=chunk.getMaxBuildHeight()) throw new IllegalArgumentException("world height");
+            int high=Math.max(c.top(),terrain.fallingTop(x,z));
+            if(c.bed()<low+5 || high>=chunk.getMaxBuildHeight()) throw new IllegalArgumentException("world height");
             int aquifer=-18+(int)Math.round(12*table.getValue(x/180.0,z/180.0));
-            for(int y=low;y<=c.top();y++) {
+            for(int y=low;y<=high;y++) {
                 BlockState b;
                 if(y==low) b=Blocks.BEDROCK.defaultBlockState();
+                else if(y>c.top()) b=curtain(y==high);
                 else if(y>c.bed()) b=Blocks.WATER.defaultBlockState();
                 else if(y<=c.bed()-12 && y<32 && y>low+5 && cavity.getValue(x/42.0,y/23.0,z/42.0)>.56) {
                     if(y>aquifer) continue;

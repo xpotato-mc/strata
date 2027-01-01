@@ -5,10 +5,11 @@ import java.nio.file.*;
 import static dev.xpotato.mc.strata.OutletSurvey.Pos;
 
 public final class RegionalAudit {
+    private static final boolean GORGES=Boolean.getBoolean("strata.gorges");
     private static int compare(RegionalAtlas.Window a,RegionalAtlas.Window b,RegionalAtlas.Box core) {
         int shared=0;
         for(var p:a.terrain().positions()) if(core.contains(p)) {
-            if(!a.terrain().cell(p).equals(b.terrain().cell(p))) throw new AssertionError("water "+p);
+            if(!a.terrain().cell(p).equals(b.terrain().cell(p)) || a.terrain().fallingTop(p.x(),p.z())!=b.terrain().fallingTop(p.x(),p.z())) throw new AssertionError("water "+p);
             shared++;
             for(int i=0;i<4;i++) {
                 var n=AtlasTerrain.side(p,i);
@@ -44,8 +45,9 @@ public final class RegionalAudit {
             for(int j=0;j<n;j++) System.arraycopy(c,(dz+j)*w+dx,out,j*n,n);
             return out;
         };
-        var wide=new RegionalAtlas(climate,62).window(new RegionalAtlas.Box(0,0,8192));
-        var other=new RegionalAtlas(climate,62);
+        var wide=new RegionalAtlas(climate,62,GORGES).window(new RegionalAtlas.Box(0,0,8192));
+        if(GORGES) measure(seed,wide,new Highlands(climate,62));
+        var other=new RegionalAtlas(climate,62,GORGES);
         var corner=new RegionalAtlas.Box(-4096,4096,512);
         var small=other.window(corner);
         compare(wide,small,corner);
@@ -103,8 +105,49 @@ public final class RegionalAudit {
         }
         javax.imageio.ImageIO.write(image,"png",path.toFile());
     }
+    private static void measure(String seed,RegionalAtlas.Window wide,Highlands field) {
+        var terrain=wide.terrain();
+        int count=0;
+        for(var p:terrain.drops()) {
+            if(!wide.box().contains(p)) continue;
+            var ridge=field.at(p.x(),p.z());
+            if(ridge.v(p.x(),p.z())!=0) continue;
+            var base=terrain.column(p.x(),p.z());
+            if(seed.equals("3153243115628326228") && System.getProperty("strata.gorge.view")!=null) {
+                try {GorgeView.draw(terrain,ridge,new File(System.getProperty("strata.gorge.view")));}
+                catch(IOException ex) {throw new UncheckedIOException(ex);}
+            }
+            int top=terrain.fallingTop(p.x(),p.z());
+            int height=top-base.top();
+            if(height<16 || terrain.cell(p).kind()!=RiverScale.Kind.STREAM) throw new AssertionError("cascade");
+            for(int sign:new int[]{-1,1}) {
+                var q=ridge.at(ridge.lip()+1,2*sign);
+                if(terrain.column(q.x(),q.z()).bed()<top) throw new AssertionError("bank "+q);
+            }
+            for(int k=0;k<60;k++) {
+                var a=ridge.at(k,0);var b=ridge.at(k+1,0);
+                int drop=terrain.cell(a).y()-terrain.cell(b).y();
+                if(drop<0 || (drop>1)!=(k==ridge.lip())) throw new AssertionError("profile "+a);
+            }
+            var grade=GorgeProfile.classify((u,v)->{
+                var q=ridge.at(u,v);
+                var col=terrain.column(q.x(),q.z());
+                return col.river()?col.top():col.bed();
+            });
+            System.out.printf("FALL16,%s,%d,%d,%d,%d,%d,%s%n",seed,p.x(),p.z(),top,base.top(),height,grade);
+            count++;
+        }
+        System.out.println("COUNT16,"+seed+","+count);
+    }
     private static int owner(int i) {return Math.floorDiv(i+4096,8192);}
     public static void main(String[] args) throws Exception {
+        if(GORGES) {
+            if(GorgeProfile.classify((u,v)->0)!=GorgeProfile.Kind.OPEN ||
+               GorgeProfile.classify((u,v)->Math.max(0,v))!=GorgeProfile.Kind.OPEN ||
+               GorgeProfile.classify((u,v)->Math.abs(v)<12?0:48)!=GorgeProfile.Kind.DEEP ||
+               GorgeProfile.sill((u,v)->120-u/4,31) ||
+               !GorgeProfile.sill((u,v)->u<=31?90:66,31)) throw new AssertionError("terrain controls");
+        }
         if(args.length==0) throw new AssertionError("missing climate");
         for(String f:args) run(Path.of(f));
     }

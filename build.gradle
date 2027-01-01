@@ -17,7 +17,7 @@ sourceSets {
     atlas {}
     gameTest {
         if (spawnSurvey) java.include '**/SpawnSurvey.java'
-        else if (hydroSurvey) java.include '**/RegionalAudit.java', '**/AtlasReplay.java', '**/AtlasBlockAudit.java', '**/StreamSectionTest.java', '**/HydrologySurvey.java', '**/DrainageChecks.java', '**/DrainageAtlas.java', '**/ReliefAudit.java', '**/ValleyRelief.java', '**/BasinChecks.java', '**/BasinPreparation.java', '**/LandscapeEvolution.java', '**/EvolutionAudit.java', '**/BankAudit.java', '**/DryBasin.java', '**/StageTree.java', '**/JoinAudit.java', '**/ValleySearch.java', '**/SlopeSurvey.java'
+        else if (hydroSurvey) java.include '**/GorgeView.java', '**/FallTest.java', '**/RegionalAudit.java', '**/AtlasReplay.java', '**/AtlasBlockAudit.java', '**/StreamSectionTest.java', '**/HydrologySurvey.java', '**/DrainageChecks.java', '**/DrainageAtlas.java', '**/ReliefAudit.java', '**/ValleyRelief.java', '**/BasinChecks.java', '**/BasinPreparation.java', '**/LandscapeEvolution.java', '**/EvolutionAudit.java', '**/BankAudit.java', '**/DryBasin.java', '**/StageTree.java', '**/JoinAudit.java', '**/ValleySearch.java', '**/SlopeSurvey.java'
         else java.exclude '**/SpawnSurvey.java', '**/HydrologySurvey.java'
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
@@ -249,6 +249,8 @@ if (!spawnSurvey) {
         dependsOn 'checkDrainage'
         classpath = sourceSets.gameTest.output.classesDirs + sourceSets.main.output.classesDirs
         mainClass = 'dev.xpotato.mc.strata.RegionalAudit'
+        if (project.hasProperty('gorges')) systemProperty 'strata.gorges', 'true'
+        if (project.hasProperty('gorgeView')) systemProperty 'strata.gorge.view', project.property('gorgeView')
         if (project.hasProperty('regionalMap')) systemProperty 'strata.regional.map', project.property('regionalMap')
         doFirst {
             def grids = fileTree('build/hydro-survey/hydrology').matching { include '*.climate15' }.files

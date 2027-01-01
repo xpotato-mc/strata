@@ -46,7 +46,7 @@ final class ValleyNetwork {
         }
     }
     private boolean dry(int i) {return i>=0 && !land[i].wet() && land[i].ground()>=sea;}
-    private List<Integer> grow(int relief) {
+    private List<Integer> grow(int relief,Highlands.Gates gates) {
         var q=new PriorityQueue<>(Comparator.comparingInt(Front::cost).thenComparingInt(Front::i));
         var order=new ArrayList<Integer>();
         for(int i=ocean.nextSetBit(0);i>=0;i=ocean.nextSetBit(i+1)) {
@@ -59,7 +59,7 @@ final class ValleyNetwork {
             order.add(i);
             for(int k=0;k<8;k++) {
                 int j=adjacent(i,k);
-                if(!dry(j)) continue;
+                if(!dry(j) || (gates!=null && !gates.allows(j,i))) continue;
                 if(k>=4 && (ocean.get(i) || !dry(i+DX[k]) || !dry(i+DZ[k]*w))) continue;
                 if(k>=4 && (next[i+DX[k]]==i+DZ[k]*w || next[i+DZ[k]*w]==i+DX[k])) continue;
                 int h=land[j].ground();
@@ -114,16 +114,19 @@ final class ValleyNetwork {
         return true;
     }
     Result solve(int relief) {return solve(relief,1024);}
-    Result solve(int relief,int minimum) {
+    Result solve(int relief,int minimum) {return solve(relief,minimum,null);}
+    Result solve(int relief,int minimum,Highlands.Gates gates) {
         if(minimum<512) throw new IllegalArgumentException("short river");
         if(relief<0 || relief>8 || !ocean.isEmpty()) throw new IllegalArgumentException();
         oceans();
-        var order=grow(relief);
+        var order=grow(relief,gates);
         var candidates=new ArrayList<Integer>();
         int wet=0;
         for(int i=0;i<n;i++) {
             if(land[i].wet()) wet++;
-            if(dist[i]>=minimum && stage[i]>=sea+8 && flow[i]>=36 && i%w>0 && i%w<w-1 && i/w>0 && i/w<w-1)
+            boolean spring=gates!=null && gates.head()[i];
+            if(spring && (dist[i]>=1024 || flow[i]>=500)) continue;
+            if(dist[i]>=minimum && stage[i]>=sea+8 && (flow[i]>=36 || spring) && i%w>0 && i%w<w-1 && i/w>0 && i/w<w-1)
                 candidates.add(i);
         }
         candidates.sort(Comparator.<Integer>comparingInt(i->dist[i]+4*(stage[i]-sea)).reversed().thenComparingInt(i->i));

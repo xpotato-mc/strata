@@ -12,8 +12,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("strata")
 @PrefixGameTestTemplate(false)
 public final class StreamSectionTest {
-    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=140)
+    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=320)
     public static void streamDrop(GameTestHelper h) {
+        if("1".equals(System.getenv("STRATA_GORGES"))) {FallTest.run(h);return;}
         var world=h.getLevel();
         var origin=h.absolutePos(new BlockPos(0,0,0));
         for(int z:new int[]{1,5}) {

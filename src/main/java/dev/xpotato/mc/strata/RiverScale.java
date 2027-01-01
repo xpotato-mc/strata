@@ -62,6 +62,10 @@ final class RiverScale {
     }
     static Shape shape(ValleyNetwork.Result network,List<Integer> sources,Map<Integer,Reach> classes,
                        ContinentalRelief surface,Map<Pos,Integer> existing) {
+        return shape(network,sources,classes,surface,existing,null);
+    }
+    static Shape shape(ValleyNetwork.Result network,List<Integer> sources,Map<Integer,Reach> classes,
+                       ContinentalRelief surface,Map<Pos,Integer> existing,Highlands mountains) {
         var s=new RiverScale(surface,existing);
         var edges=new TreeSet<Integer>();
         for(int source:sources) {
@@ -82,8 +86,17 @@ final class RiverScale {
             var a=network.points().get(j);var b=network.points().get(a.next());
             if(!straight(a,b) || b.next()<0) continue;
             var r=classes.get(j);
+            if(mountains!=null && a.spring()) {
+                var ridge=mountains.at(a.x(),a.z());
+                if(ridge!=null && a.x()==ridge.x() && a.z()==ridge.z()) {
+                    if(r.kind!=Kind.STREAM || b.x()-a.x()!=ridge.dx()*64 || b.z()-a.z()!=ridge.dz()*64)
+                        throw new IllegalStateException("invalid waterfall edge");
+                    s.bench(ridge);
+                    continue;
+                }
+            }
             if(r.kind==Kind.GREAT) s.widen(a,b);
-            if(r.kind==Kind.STREAM && r.drop>=4) s.gorge(a,b,r);
+            if(mountains==null && r.kind==Kind.STREAM && r.drop>=4) s.gorge(a,b,r);
         }
         for(int j:sources) {
             var a=network.points().get(j);
@@ -109,6 +122,31 @@ final class RiverScale {
     }
     // Use a supported shelf at the existing water level. Never raise the
     // centreline or the existing surface to obtain a wider section.
+    private void bench(Highlands.Ridge ridge) {
+        // The graph is solved in coordinates relative to the rock bench.
+        // Only the spring edge has a discontinuous datum. Keep all three lanes.
+        for(int u=-1;u<59;u++) for(int v=-1;v<=1;v++) {
+            var p=ridge.at(u,v);
+            var old=Objects.requireNonNull(water.get(p));
+            int rise=ridge.raising(p.x(),p.z());
+            if(rise!=(u<=ridge.lip()?ridge.lift():0)) throw new IllegalStateException("bench clearance");
+            if(u==ridge.lip()) lips.add(p);
+            water.put(p,new Cell(old.y+rise,Kind.STREAM,u==ridge.lip()?Form.FALL:Form.CHANNEL));
+        }
+        // Widen only below the rock shoulders. Mirror each bank lane so the
+        // extension inherits its exact longitudinal supply and drainage.
+        for(int i=3;i<=12;i++) for(int sign:new int[]{-1,1}) {
+            int u=ridge.lip()+i;
+            int radius=2+Math.min(3,Math.min(i-3,12-i));
+            if(sign<0 && radius>2) radius--;
+            var lane=water.get(ridge.at(u,sign));
+            for(int v=2;v<=radius;v++) {
+                var p=ridge.at(u,sign*v);
+                if(ridge.raising(p.x(),p.z())>0 || h(p)<lane.y-1 || h(p)>lane.y+2) break;
+                water.put(p,lane);
+            }
+        }
+    }
     private void widen(ValleyNetwork.Point a,ValleyNetwork.Point b) {
         // Stagger the two shelves, so the channel does not expand in
         // lockstep every time it crosses a grid cell.

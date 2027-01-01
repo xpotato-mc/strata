@@ -34,6 +34,9 @@ final class WaterAtlas {
         return height;
     }
     static Plan create(int w,int sea,Climate[] climate) {
+        return create(w,sea,climate,null);
+    }
+    static Plan create(int w,int sea,Climate[] climate,Highlands.Gates gates) {
         int[] height=heights(w,sea,climate);
         int n=height.length;
         // Only connected components with a deep marine core
@@ -60,7 +63,7 @@ final class WaterAtlas {
         }
         Sample[] grid=new Sample[n];
         for(int i=0;i<n;i++) grid[i]=new Sample(height[i],climate[i].rain,basins[i]!=Basin.LAND,basins[i]==Basin.OCEAN);
-        var graph=new ValleyNetwork(w,sea,grid).solve(4,512);
+        var graph=new ValleyNetwork(w,sea,grid).solve(4,512,gates);
         if(graph.marine()!=Arrays.stream(basins).filter(b->b==Basin.OCEAN).count()) throw new IllegalStateException("marine mask");
         return new Plan(w,sea,grid,basins,graph,new ContinentalRelief(w,grid,graph),lakes);
     }

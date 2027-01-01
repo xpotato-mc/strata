@@ -40,11 +40,12 @@ public final class DrainageStartup {
         worker=Thread.ofPlatform().daemon().name("Strata drainage preview").start(()->{
             long start=System.nanoTime();
             try {
-                if(Boolean.getBoolean("strata.hydrology.regionalPreview")) {
+                boolean gorges=Boolean.getBoolean("strata.hydrology.gorgePreview");
+                if(gorges || Boolean.getBoolean("strata.hydrology.regionalPreview")) {
                     var sampler=RandomState.create(settings.value(),noises,seed).sampler();
-                    var atlas=new RegionalAtlas(AtlasClimate.cached(sampler),sea);
+                    var atlas=new RegionalAtlas(AtlasClimate.cached(sampler),sea,gorges);
                     var survey=atlas.window(new RegionalAtlas.Box(0,0,4096));
-                    survey.terrain().write(path.resolveSibling("continental-v15-regional.csv"));
+                    survey.terrain().write(path.resolveSibling(gorges?"continental-v16-gorges.csv":"continental-v15-regional.csv"));
                     LOG.info("Strata regional preview: {} competing trees excluded, {}",
                             survey.blocked(),survey.terrain().stats);
                     return;

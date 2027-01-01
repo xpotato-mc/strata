@@ -17,11 +17,14 @@ final class AtlasBlockAudit {
         for(int i=0;i<256;i++) {
             int x=at.getMinBlockX()+(i&15),z=at.getMinBlockZ()+(i>>4);
             var c=terrain.column(x,z);
+            int high=Math.max(c.top(),terrain.fallingTop(x,z));
             if(chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z)!=c.bed() ||
-               chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x,z)!=c.top()) throw new AssertionError("height "+at);
-            for(int y=bounds.getMinBuildHeight();y<=c.top()+1;y++) {
+               chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x,z)!=high) throw new AssertionError("height "+at);
+            for(int y=bounds.getMinBuildHeight();y<=high+1;y++) {
                 var state=chunk.getBlockState(pos.set(x,y,z));
-                if(y>c.bed() && y<=c.top() && !state.getFluidState().is(Fluids.WATER))
+                if(y>c.top() && y<=high && (!state.getFluidState().is(net.minecraft.tags.FluidTags.WATER) || state.getFluidState().isSource()))
+                    throw new AssertionError("water curtain "+pos+" "+state);
+                if(y>c.bed() && y<=c.top() && !state.getFluidState().is(net.minecraft.tags.FluidTags.WATER))
                     throw new AssertionError("water "+pos);
                 if(y<=c.bed() && y>c.bed()-12 && !state.blocksMotion()) throw new AssertionError("roof "+pos);
                 hash=31*hash+net.minecraft.world.level.block.Block.getId(state);
@@ -57,8 +60,9 @@ final class AtlasBlockAudit {
 
     static void regional(long seed,RegionalAtlas.ClimateSource source,int sea,LevelHeightAccessor bounds,Registry<Biome> biomes) {
         // Pick real river crossings on the two tile boundaries closest to spawn.
-        var atlas=new RegionalAtlas(source,sea);
-        var reference=atlas.window(new RegionalAtlas.Box(0,0,4608));
+        boolean mountains="1".equals(System.getenv("STRATA_GORGES"));
+        var atlas=new RegionalAtlas(source,sea,mountains);
+        var reference=atlas.window(new RegionalAtlas.Box(0,0,mountains?8192:4608));
         var crossings=new TreeMap<String,ChunkPos>();
         for(var p:reference.terrain().positions()) {
             if(Math.max(Math.abs(p.x()),Math.abs(p.z()))>=4480) continue;
@@ -75,17 +79,32 @@ final class AtlasBlockAudit {
                 hashes.put(q,generate(writer,reference.terrain(),q,bounds,biomes));
             }
         }
+        int walls=0;
+        for(var p:reference.terrain().drops()) {
+            if(!reference.box().contains(p)) continue;
+            walls++;
+            var ridge=new Highlands(source,sea).at(p.x(),p.z());
+            if(ridge.v(p.x(),p.z())==0) FallTest.capture(seed,ridge,reference.terrain());
+            for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) {
+                var q=new ChunkPos((p.x()+i)>>4,(p.z()+j)>>4);
+                hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
+            }
+        }
         if(hashes.isEmpty()) {
             var q=new ChunkPos(-24,55);
             hashes.put(q,generate(writer,reference.terrain(),q,bounds,biomes));
         }
-        var independent=new RegionalAtlas(source,sea);
+        var independent=new RegionalAtlas(source,sea,mountains);
         for(var q:hashes.reversed().keySet()) {
             int x=Math.floorDiv(q.getMinBlockX(),512)*512+256;
             int z=Math.floorDiv(q.getMinBlockZ(),512)*512+256;
             var local=independent.window(new RegionalAtlas.Box(x,z,256));
             var actual=generate(new AtlasBlocks(local.terrain(),seed),local.terrain(),q,bounds,biomes);
             if(hashes.get(q)!=actual) throw new AssertionError("regional seam "+q);
+        }
+        if(mountains) {
+            System.out.printf("BLOCK16,%d,%d,%d,%d%n",seed,crossings.size(),hashes.size(),walls);
+            return;
         }
         System.out.printf("BLOCK15,%d,%d,%d%n",seed,crossings.size(),hashes.size());
     }
