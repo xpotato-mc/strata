@@ -36,7 +36,26 @@ final class FallTest {
     }
 
     private record Sample(long seed,int x,int z,int drop,int[][] bed,int[][] stage,int[][] high) {}
-    private static Sample sample,pair,rock;
+    private static Sample sample,pair,rock,side;
+    private static int length;
+    static void sideSample(long seed,AtlasTerrain terrain) {
+        if(side!=null)return;
+        for(var s:terrain.springs) {
+            if(s.drop()<16 || s.path().size()>13)continue;
+            int dx=s.foot().x()-s.source().x(),dz=s.foot().z()-s.source().z();
+            int[][] bed=new int[19][17],stage=new int[19][17],high=new int[19][17];
+            for(int i=0;i<19;i++)for(int j=0;j<17;j++) {
+                int x=s.source().x()+dx*(i-3)-dz*(j-8),z=s.source().z()+dz*(i-3)+dx*(j-8);
+                var c=terrain.column(x,z);
+                bed[i][j]=c.bed()-s.stage()+9;
+                stage[i][j]=c.top()-s.stage()+9;
+                high[i][j]=Math.max(c.top(),terrain.fallingTop(x,z))-s.stage()+9;
+            }
+            side=new Sample(seed,s.source().x(),s.source().z(),s.drop(),bed,stage,high);
+            length=s.path().size();
+            break;
+        }
+    }
     static void capture(long seed,Highlands.Ridge r,AtlasTerrain terrain) {
         if(rock==null)for(var b:terrain.splits) {
             if(!b.center().equals(r.at(b.u(),b.v())) || b.radius()<2 || Math.abs(b.v())>2)continue;
@@ -77,12 +96,16 @@ final class FallTest {
     static void replay(GameTestHelper h) {
         var s=java.util.Objects.requireNonNull(sample,"no generated waterfall");
         var second=pair;
+        var lateral=side;
+        side=null;
         var fork=rock;
         sample=null;pair=null;rock=null;
         var o=h.absolutePos(new BlockPos(0,0,0));
         if("1".equals(System.getenv("STRATA_CURVES")))java.util.Objects.requireNonNull(second,"no pair");
         if("1".equals(System.getenv("STRATA_CURVES")))java.util.Objects.requireNonNull(fork,"no boulder");
         if(fork!=null)place(h,o.above(160),fork);
+        if("1".equals(System.getenv("STRATA_CURVES")))java.util.Objects.requireNonNull(lateral,"no tributary");
+        if(lateral!=null)place(h,o.above(220),lateral);
         place(h,o,s);
         if(second!=null)place(h,o.above(80),second);
         for(int delay:new int[]{200,1200})h.runAfterDelay(delay,()->{
@@ -98,6 +121,20 @@ final class FallTest {
                     if(j==8 && i>6 && i<12)h.assertTrue(!wet && h.getLevel().getFluidState(p.above()).isEmpty(),"submerged rock");
                 }
                 System.out.printf("FORK,%d,%d,%d,%d%n",fork.seed,fork.x,fork.z,delay);
+            }
+            if(lateral!=null) {
+                var p=o.above(220);
+                for(int i=3;i<=3+length;i++)
+                    h.assertTrue(h.getLevel().getFluidState(p.offset(i,lateral.stage[i][8],8)).isSource(),"tributary dry "+i);
+                for(int y=10;y<=9+lateral.drop;y++) {
+                    var f=h.getLevel().getFluidState(p.offset(4,y,8));
+                    h.assertTrue(f.is(net.minecraft.tags.FluidTags.WATER) && !f.isSource(),"side fall "+y);
+                }
+                for(int i=3;i<3+length-1;i++)for(int j:new int[]{7,9}) {
+                    var q=p.offset(i,lateral.bed[i][j]+1,j);
+                    h.assertTrue(h.getLevel().getFluidState(q).isEmpty(),"spill "+q);
+                }
+                System.out.printf("SIDE,%d,%d,%d,%d,%d%n",lateral.seed,lateral.x,lateral.z,lateral.drop,delay);
             }
             if(delay==1200)h.succeed();
         });

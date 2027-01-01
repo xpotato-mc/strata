@@ -19,7 +19,25 @@ final class AtlasTerrain {
     final Stats stats;
     private final Highlands mountains;
     private final Map<Pos,Integer> falling=new HashMap<>(),pools=new HashMap<>();
-    int fallingTop(int x,int z) {return falling.getOrDefault(new Pos(x,z),Integer.MIN_VALUE);}
+    final List<Highlands.Ridge> gorges=new ArrayList<>();
+    final List<SideSpring> springs=new ArrayList<>();
+    private final Map<Pos,Integer> sideFalls=new HashMap<>();
+    int fallingTop(int x,int z) {
+        var p=new Pos(x,z);
+        return falling.getOrDefault(p,sideFalls.getOrDefault(p,Integer.MIN_VALUE));
+    }
+    private void addSpring(Highlands.Ridge r,boolean high) {
+        var s=SideSpring.find(this,r,high);
+        if(s==null)return;
+        springs.add(s);
+        for(var q:s.path()) {
+            boolean head=q.equals(s.source());
+            water.put(q,new RiverScale.Cell(s.stage()+(head?s.drop():0),RiverScale.Kind.STREAM,
+                    head?RiverScale.Form.ROCK_SPRING:RiverScale.Form.CHANNEL));
+            pools.put(q,q.equals(s.foot()) && high?3:1);
+        }
+        if(high)sideFalls.put(s.foot(),s.stage()+s.drop());
+    }
     Set<Pos> drops() {return Collections.unmodifiableSet(falling.keySet());}
     final Map<Pos,Integer> rocks=new HashMap<>();
     final List<Torrent.Split> splits=new ArrayList<>();
@@ -39,6 +57,7 @@ final class AtlasTerrain {
     }
     private void waterfall(Highlands.Ridge r,boolean varied) {
         if(varied) {
+            gorges.add(r);
             if(r.lowerLift()>0) plunge(r,r.lip(),r.footLip()-r.lip()-2,true);
             plunge(r,r.footLip(),r.poolLength(),false);
             return;
@@ -188,6 +207,10 @@ final class AtlasTerrain {
                 var r=mountains.at(a.x(),a.z());
                 if(r!=null && r.x()==a.x() && r.z()==a.z()) waterfall(r,curves);
             }
+        }
+        for(var r:gorges) {
+            addSpring(r,true);
+            addSpring(r,false);
         }
         stats=new Stats(chosen,admitted,boundary,rejected,trees,water.size(),failures);
     }

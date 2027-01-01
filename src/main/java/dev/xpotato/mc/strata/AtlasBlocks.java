@@ -12,9 +12,11 @@ import java.util.EnumSet;
 /** Experimental first writer. Never called as a repair pass on an existing chunk. */
 final class AtlasBlocks {
     private final AtlasTerrain terrain;
+    final GorgeBanks banks;
     private final SimplexNoise cavity,table;
     AtlasBlocks(AtlasTerrain terrain,long seed) {
         this.terrain=terrain;
+        banks=new GorgeBanks(terrain,seed);
         cavity=new SimplexNoise(RandomSource.create(seed^0x61b16e54L));
         table=new SimplexNoise(RandomSource.create(seed^0x728139a5L));
     }
@@ -36,6 +38,11 @@ final class AtlasBlocks {
 
     int height(int x,int z,Heightmap.Types type) {
         var c=terrain.column(x,z);
+        if(!banks.cover.isEmpty()) {
+            var overlay=banks.cover.get(new OutletSurvey.Pos(x,z));
+            if(overlay!=null)for(var e:overlay.descendingMap().entrySet())
+                if(e.getKey()>=c.bed() && type.isOpaque().test(e.getValue()))return e.getKey()+1;
+        }
         return 1+(type.isOpaque().test(Blocks.WATER.defaultBlockState())?Math.max(c.top(),terrain.fallingTop(x,z)):c.bed());
     }
     BlockState[] column(int x,int z,net.minecraft.world.level.LevelHeightAccessor chunk) {
@@ -45,6 +52,8 @@ final class AtlasBlocks {
         var c=terrain.column(x,z);
         int high=Math.max(c.top(),terrain.fallingTop(x,z));
         if(c.bed()<low+5 || high>=chunk.getMaxBuildHeight()) throw new IllegalArgumentException("world height");
+        var p=new OutletSurvey.Pos(x,z);
+        var face=banks.faces.get(p);
         boolean rock=!terrain.rocks.isEmpty() && terrain.rocks.containsKey(new OutletSurvey.Pos(x,z));
         int aquifer=-18+(int)Math.round(12*table.getValue(x/180.0,z/180.0));
         for(int y=low;y<=high;y++) {
@@ -55,7 +64,8 @@ final class AtlasBlocks {
             else if(y<=c.bed()-12 && y<32 && y>low+5 && cavity.getValue(x/42.0,y/23.0,z/42.0)>.56) {
                 if(y>aquifer) continue;
                 b=Blocks.WATER.defaultBlockState();
-            } else if(rock && y>=c.bed()-6)b=Blocks.ANDESITE.defaultBlockState();
+            } else if(face!=null && c.bed()-y<face.depth())b=face.layer(y,c.bed()-y);
+            else if(rock && y>=c.bed()-6)b=Blocks.ANDESITE.defaultBlockState();
             else if(terrain.curved() && y==c.bed()) {
                 boolean sand=c.river() && terrain.cell(new OutletSurvey.Pos(x,z)).form()==RiverScale.Form.INNER;
                 b=(sand?Blocks.SAND:c.river()?Blocks.GRAVEL:c.bed()<c.top()?Blocks.SAND:
@@ -63,6 +73,11 @@ final class AtlasBlocks {
             } else if(terrain.curved() && y>c.bed()-4 && c.bed()<=115) b=Blocks.DIRT.defaultBlockState();
             else b=(y<0?Blocks.DEEPSLATE:Blocks.STONE).defaultBlockState();
             blocks[y-low]=b;
+        }
+        var overlay=banks.cover.get(p);
+        if(overlay!=null)for(var e:overlay.entrySet()) {
+            if(e.getKey()<=high && c.river())throw new IllegalStateException("covered water "+p);
+            blocks[e.getKey()-low]=e.getValue();
         }
         return blocks;
     }

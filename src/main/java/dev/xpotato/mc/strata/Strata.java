@@ -61,12 +61,14 @@ public final class Strata {
     static final Supplier<Block> DEAD=BLOCKS.register("dead_branch",()->new TreeDetail(TreeDetail.Kind.DEAD));
     static final Supplier<Block> HOLLOW=BLOCKS.register("tree_hollow",Hollow::new);
     static final Supplier<Block> NEST=BLOCKS.register("twig_nest",TwigNest::new);
+    static final Supplier<Block> PEBBLES=BLOCKS.register("river_pebbles",RiverPebbles::new);
     static final Supplier<Item> ACORN=ITEMS.registerSimpleItem("acorn");
     public Strata(IEventBus bus,ModContainer mod) {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FlowSurvey::commands);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FlowSurvey::tick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FlowSurvey::stop);
         ITEMS.registerSimpleBlockItem("peat",PEAT);
+        ITEMS.registerSimpleBlockItem("river_pebbles",PEBBLES);
         ITEMS.registerSimpleBlockItem("floating_mat",MAT);
         ITEMS.registerSimpleBlockItem("thin_branch",TWIG);
         ITEMS.registerSimpleBlockItem("dead_branch",DEAD);
@@ -118,6 +120,7 @@ public final class Strata {
                 e.accept(PEAT.get()); e.accept(MAT.get());
                 e.accept(SHELLS.get()); e.accept(DRIFTWOOD.get()); e.accept(EELGRASS.get());
                 e.accept(LITTER.get()); e.accept(MAPLE.get()); e.accept(GINKGO.get());
+                e.accept(PEBBLES.get());
                 for(var plant:WildPlants.PLANTS.values()) e.accept(plant.get());
                 for(var wood:RegionalTrees.WOODS.values()) {
                     e.accept(wood.log().get()); e.accept(wood.leaves().get()); e.accept(wood.sapling().get());

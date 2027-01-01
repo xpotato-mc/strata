@@ -18,10 +18,12 @@ final class AtlasBlockAudit {
             int x=at.getMinBlockX()+(i&15),z=at.getMinBlockZ()+(i>>4);
             var c=terrain.column(x,z);
             int high=Math.max(c.top(),terrain.fallingTop(x,z));
-            if(chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z)!=c.bed() ||
-               chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x,z)!=high) throw new AssertionError("height "+at);
-            for(int y=bounds.getMinBuildHeight();y<=high+1;y++) {
+            var column=writer.column(x,z,bounds);
+            if(chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z)+1!=writer.height(x,z,Heightmap.Types.OCEAN_FLOOR_WG) ||
+               chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x,z)+1!=writer.height(x,z,Heightmap.Types.WORLD_SURFACE_WG)) throw new AssertionError("height "+at);
+            for(int y=bounds.getMinBuildHeight();y<=Math.max(high+1,writer.height(x,z,Heightmap.Types.WORLD_SURFACE_WG));y++) {
                 var state=chunk.getBlockState(pos.set(x,y,z));
+                if(state!=column[y-bounds.getMinBuildHeight()])throw new AssertionError("column "+pos);
                 if(y>c.top() && y<=high && (!state.getFluidState().is(net.minecraft.tags.FluidTags.WATER) || state.getFluidState().isSource()))
                     throw new AssertionError("water curtain "+pos+" "+state);
                 if(y>c.bed() && y<=c.top() && !state.getFluidState().is(net.minecraft.tags.FluidTags.WATER))
@@ -96,6 +98,31 @@ final class AtlasBlockAudit {
             if(!reference.box().contains(p))continue;
             var q=new ChunkPos(p.x()>>4,p.z()>>4);
             hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
+        }
+        if(curves) {
+            var banks=writer.banks;
+            FallTest.sideSample(seed,reference.terrain());
+            if(seed==3153243115628326228L || seed==-3846172975890130645L) {
+                if(banks.stones==0 || banks.trees==0 || banks.moss==0)throw new AssertionError("missing bank cover");
+                var r=reference.terrain().gorges.stream().filter(v->v.valley()!=Highlands.Valley.TROUGH).findFirst().orElseThrow();
+                BankView.draw(writer,reference.terrain(),bounds,r,seed);
+            }
+            System.out.printf("BANKS,%d,%d,%d,%d,%d,%d%n",seed,banks.trees,banks.logs,banks.stones,banks.moss,banks.faces.size());
+            var kinds=new HashSet<net.minecraft.world.level.block.Block>();
+            for(var e:banks.cover.entrySet()) {
+                var p=e.getKey();
+                if(!reference.box().contains(p))continue;
+                for(var b:e.getValue().values())if(kinds.add(b.getBlock())) {
+                    var q=new ChunkPos(p.x()>>4,p.z()>>4);
+                    hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
+                }
+            }
+            for(var s:reference.terrain().springs) {
+                var p=s.source();
+                if(!reference.box().contains(p))continue;
+                var q=new ChunkPos(p.x()>>4,p.z()>>4);
+                hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
+            }
         }
         if(hashes.isEmpty()) {
             var q=new ChunkPos(-24,55);

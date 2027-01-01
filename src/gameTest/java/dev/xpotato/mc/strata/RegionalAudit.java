@@ -109,6 +109,34 @@ public final class RegionalAudit {
     }
     private static void measure(String seed,RegionalAtlas.Window wide,Highlands field) {
         var terrain=wide.terrain();
+        for(var s:terrain.springs) {
+            var cells=new java.util.HashSet<>(s.path());
+            int y=s.stage()+s.drop(),contacts=0;
+            if(s.drop()!=0 && s.drop()<16)throw new AssertionError("short fall");
+            if(!s.source().equals(s.path().getFirst()) || !s.foot().equals(s.path().get(1)))
+                throw new AssertionError("spring origin");
+            var prev=s.source();
+            for(var q:s.path()) {
+                if(Math.abs(prev.x()-q.x())+Math.abs(prev.z()-q.z())>1)throw new AssertionError("gap");
+                var c=terrain.column(q.x(),q.z());
+                if(!c.river() || c.top()!=y || c.bed()>=y)throw new AssertionError("tributary profile "+q);
+                if(q.equals(s.foot()) && s.drop()>0 && terrain.fallingTop(q.x(),q.z())!=s.stage()+s.drop())
+                    throw new AssertionError("curtain");
+                for(int k=0;k<4;k++) {
+                    var n=AtlasTerrain.side(q,k);
+                    if(cells.contains(n))continue;
+                    var bank=terrain.column(n.x(),n.z());
+                    if(bank.river()) {
+                        if(!n.equals(s.join()) || bank.top()!=s.stage())throw new AssertionError("unexpected join");
+                        contacts++;
+                    } else if(bank.bed()<y)throw new AssertionError("low bank "+q);
+                }
+                prev=q;y=s.stage();
+            }
+            if(contacts!=1)throw new AssertionError("join count");
+            if(wide.box().contains(s.source()))System.out.printf("FEEDER,%s,%d,%d,%d,%d,%d,%d,%d%n",
+                    seed,s.source().x(),s.source().z(),s.stage()+s.drop(),s.join().x(),s.join().z(),s.drop(),s.path().size());
+        }
         int count=0;
         for(var p:terrain.drops()) {
             if(!wide.box().contains(p)) continue;
