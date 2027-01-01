@@ -69,7 +69,7 @@ final class Floodplain {
         for(var p:basin.keySet())for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++) {
             var q=new Pos(p.x()+x,p.z()+z);
             if(area.containsKey(q))continue;
-            if(t.cell(q)!=null || t.fans.material(q)!=null || t.rocks.containsKey(q) ||
+            if(t.cell(q)!=null || t.braid.bars.containsKey(q) || t.fans.material(q)!=null || t.rocks.containsKey(q) ||
                     !t.plan.surface().contains(q.x(),q.z()))return false;
             var c=t.column(q.x(),q.z());
             if(c.river() || c.top()!=c.bed() || c.top()<y || c.top()>y+4)return false;

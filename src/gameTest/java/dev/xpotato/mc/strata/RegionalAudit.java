@@ -196,6 +196,57 @@ public final class RegionalAudit {
                     seed,intake.x(),intake.z(),end.x(),end.z(),link.kind(),link.flow(),link.diverted(),path.size()-1);
         }
     }
+    private static void bars(String seed,RegionalAtlas.Window w) {
+        var t=w.terrain();int count=0,length=0;
+        for(var split:t.braid.splits) {
+            if(!w.box().contains(split.island()))continue;
+            var arm=new java.util.HashSet<>(split.branch());
+            var todo=new java.util.ArrayDeque<Pos>();todo.add(split.inlet());
+            boolean joined=false;
+            while(!todo.isEmpty()) {
+                var p=todo.remove();
+                var c=t.column(p.x(),p.z());
+                if(!c.river() || c.top()!=split.stage() || c.bed()>=c.top())
+                    throw new AssertionError("blocked side arm "+p);
+                for(int k=0;k<4;k++) {
+                    var n=AtlasTerrain.side(p,k);
+                    if(arm.remove(n))todo.add(n);
+                    if(n.equals(split.outlet()))joined=true;
+                    var b=t.column(n.x(),n.z());
+                    if(!b.river() && b.bed()<c.top())throw new AssertionError("arm spill "+n);
+                }
+            }
+            if(!joined || !arm.isEmpty() || !t.braid.bars.containsKey(split.island()) ||
+                    t.cell(split.outlet()).y()!=split.stage())throw new AssertionError("split "+split.island());
+            count++;length+=split.branch().size();
+        }
+        for(var p:t.braid.bars.keySet()) {
+            if(t.cell(p)!=null || t.floodplain.columns.containsKey(p))throw new AssertionError("flooded bar "+p);
+            for(int k=0;k<4;k++) {
+                var n=AtlasTerrain.side(p,k);
+                if(t.cell(n)==null && !t.braid.bars.containsKey(n))throw new AssertionError("bar attached "+p);
+            }
+        }
+        int[] kinds=new int[4];
+        for(var e:t.bankRelief.kinds.entrySet()) {
+            var p=e.getKey();if(!w.box().contains(p))continue;
+            if(t.cell(p)!=null || t.floodplain.columns.containsKey(p) || t.braid.bars.containsKey(p)
+                    || t.fans.material(p)!=null)throw new AssertionError("bank overlap "+p);
+            int h=t.column(p.x(),p.z()).bed();
+            for(int k=0;k<4;k++) {
+                var n=t.cell(AtlasTerrain.side(p,k));
+                if(n!=null && n.y()>h)throw new AssertionError("low bank "+p);
+            }
+            kinds[e.getValue().ordinal()]++;
+        }
+        var triples=t.braid.triples.stream().filter(w.box()::contains).toList();
+        for(var p:triples) {
+            var c=t.column(p.x(),p.z());
+            if(!c.river() || c.top()-c.bed()<2)throw new AssertionError("lost primary lane "+p);
+        }
+        System.out.println("TRIPLE,"+seed+","+triples.size()+","+(triples.isEmpty()?"":triples.getFirst()));
+        System.out.printf("BAR,%s,%d,%d,%d,%d,%d,%d%n",seed,count,length,kinds[0],kinds[1],kinds[2],kinds[3]);
+    }
     private static void plains(String seed,RegionalAtlas.Window w) {
         var t=w.terrain();
         int lakes=0,wet=0,marsh=0;
@@ -231,7 +282,7 @@ public final class RegionalAudit {
     }
     private static void measure(String seed,RegionalAtlas.Window wide,Highlands field) {
         if(CURVES)fans(seed,wide);
-        if(CURVES)plains(seed,wide);
+        if(CURVES){plains(seed,wide);bars(seed,wide);}
         var terrain=wide.terrain();
         for(var s:terrain.springs) {
             var cells=new java.util.HashSet<>(s.path());

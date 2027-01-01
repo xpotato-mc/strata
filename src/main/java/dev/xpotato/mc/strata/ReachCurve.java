@@ -66,6 +66,24 @@ final class ReachCurve {
             }
             sections=next;
         }
+        // Ease only tight bends across reach boundaries. Fixed anchors and the
+        // straight sections at gorges and mouths must keep their coordinates.
+        for(int pass=0;pass<4;pass++) {
+            var next=new TreeMap<Integer,D[]>();
+            for(int i:edges) {
+                var q=sections.get(i);var r=q.clone();int dest=node(i).next();
+                if(fixed.contains(i) && fixed.contains(dest)){next.put(i,r);continue;}
+                var prev=fixed.contains(i)?null:sections.get(prior.get(i));
+                var post=fixed.contains(dest)?null:sections.get(dest);
+                if(prev!=null)r[0]=ease(prev[2],q[0],q[2]);
+                if(post!=null)r[4]=ease(q[2],q[4],post[2]);
+                if(prev!=null)r[1]=ease(prev[3],q[1],q[3]);
+                r[2]=ease(q[0],q[2],q[4]);
+                if(post!=null)r[3]=ease(q[1],q[3],post[1]);
+                next.put(i,r);
+            }
+            sections=next;
+        }
         for(int i:edges) {
             var samples=sections.get(i);var end=samples[4];
             var path=new ArrayList<Pos>();
@@ -82,6 +100,11 @@ final class ReachCurve {
             if(!path.isEmpty() && path.getLast().equals(tail)) path.removeLast();
             lines.put(i,path);
         }
+    }
+    private static D ease(D a,D b,D c) {
+        double x=b.x-a.x,z=b.z-a.z,u=c.x-b.x,v=c.z-b.z;
+        double cosine=(x*u+z*v)/Math.max(1,Math.hypot(x,z)*Math.hypot(u,v));
+        return mix(b,mix(a,c,.5),Math.clamp((.82-cosine)*.56,0,.34));
     }
     private D round(D a,D b,D c) {
         return mix(b,mix(a,c,.5),.47*strength);

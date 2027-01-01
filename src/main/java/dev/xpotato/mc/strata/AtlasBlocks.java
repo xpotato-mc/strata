@@ -57,6 +57,8 @@ final class AtlasBlocks {
         var p=new OutletSurvey.Pos(x,z);
         var face=banks.faces.get(p);
         var deposit=terrain.fans.material(p);
+        var bank=terrain.bankRelief.kinds.get(p);
+        boolean bar=terrain.braid.bars.containsKey(p);
         boolean marsh=terrain.floodplain.columns.containsKey(p);
         boolean rock=!terrain.rocks.isEmpty() && terrain.rocks.containsKey(new OutletSurvey.Pos(x,z));
         int aquifer=-18+(int)Math.round(12*table.getValue(x/180.0,z/180.0));
@@ -65,6 +67,17 @@ final class AtlasBlocks {
             if(y==low) b=Blocks.BEDROCK.defaultBlockState();
             else if(y>c.top()) b=curtain(y==high);
             else if(y>c.bed()) b=Blocks.WATER.defaultBlockState();
+            else if(bar && y>=c.bed()-2)
+                b=(RiverNoise.sample(x,z,6,817)>.22?Blocks.GRAVEL:Blocks.SAND).defaultBlockState();
+            else if(bank!=null && y>=c.bed()-(bank==BankRelief.Kind.CLIFF?4:2)) {
+                double patch=RiverNoise.sample(x,z,5,819);
+                b=(switch(bank) {
+                    case CLIFF -> patch>.33?Blocks.ANDESITE:Blocks.STONE;
+                    case TALUS -> patch>.15?Blocks.COBBLESTONE:Blocks.GRAVEL;
+                    case LEVEE -> y<c.bed()?Blocks.DIRT:patch>.29?Blocks.COARSE_DIRT:Blocks.GRASS_BLOCK;
+                    case MARSH -> y<c.bed()?Blocks.CLAY:patch>-.18?Blocks.MUD:Blocks.GRASS_BLOCK;
+                }).defaultBlockState();
+            }
             else if(marsh && y==c.bed()) b=(c.bed()<c.top()?Blocks.CLAY:
                     RiverNoise.sample(x,z,5,321)>0?Blocks.MUD:Blocks.GRASS_BLOCK).defaultBlockState();
             else if(deposit!=null && c.bed()-y<deposit.depth())

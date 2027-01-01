@@ -114,6 +114,33 @@ final class AtlasBlockAudit {
             }
             for(var q:fans)hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
             System.out.printf("FANCHUNKS,%d,%d%n",seed,fans.size());
+            for(var p:reference.terrain().braid.triples) {
+                if(reference.box().distance(p.x(),p.z())>reference.box().radius()-48)continue;
+                for(int dx:new int[]{-10,10})for(int dz:new int[]{-10,10}) {
+                    var q=new ChunkPos((p.x()+dx)>>4,(p.z()+dz)>>4);
+                    hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
+                }
+                break;
+            }
+            int islands=0;
+            for(var split:reference.terrain().braid.splits) {
+                var p=split.island();
+                if(reference.box().distance(p.x(),p.z())>reference.box().radius()-48)continue;
+                for(var a:java.util.List.of(p,split.inlet(),split.outlet())) {
+                    var q=new ChunkPos(a.x()>>4,a.z()>>4);
+                    hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
+                }
+                if(++islands==2)break;
+            }
+            var types=java.util.EnumSet.noneOf(BankRelief.Kind.class);
+            for(var e:reference.terrain().bankRelief.kinds.entrySet()) {
+                var p=e.getKey();
+                if(reference.box().distance(p.x(),p.z())>reference.box().radius()-24 || !types.add(e.getValue()))continue;
+                var q=new ChunkPos(p.x()>>4,p.z()>>4);
+                hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
+                if(types.size()==4)break;
+            }
+            System.out.printf("BANKPROBE,%d,%d,%d%n",seed,islands,types.size());
             int tested=0;
             for(var p:reference.terrain().floodplain.lakes) {
                 if(reference.box().distance(p.x(),p.z())>reference.box().radius()-24)continue;

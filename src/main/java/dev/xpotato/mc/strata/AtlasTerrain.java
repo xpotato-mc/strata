@@ -21,6 +21,8 @@ final class AtlasTerrain {
     private final Map<Pos,Integer> falling=new HashMap<>(),pools=new HashMap<>();
     final FanPlan fans=new FanPlan();
     final Floodplain floodplain;
+    final Braid braid;
+    final BankRelief bankRelief;
     final List<Highlands.Ridge> gorges=new ArrayList<>();
     final List<SideSpring> springs=new ArrayList<>();
     private final Map<Pos,Integer> sideFalls=new HashMap<>();
@@ -215,7 +217,9 @@ final class AtlasTerrain {
             addSpring(r,false);
         }
         for(var r:gorges)fans.build(this,r,water);
+        braid=new Braid(this,water);
         floodplain=new Floodplain(this);
+        bankRelief=new BankRelief(this);
         stats=new Stats(chosen,admitted,boundary,rejected,trees,water.size(),failures);
     }
     void write(java.nio.file.Path file) throws java.io.IOException {
@@ -238,6 +242,14 @@ final class AtlasTerrain {
     Set<Pos> positions() {return Collections.unmodifiableSet(water.keySet());}
     Column column(int x,int z) {
         var pos=new Pos(x,z);
+        if(bankRelief!=null) {
+            var bank=bankRelief.columns.get(pos);
+            if(bank!=null)return bank;
+        }
+        if(braid!=null) {
+            var bar=braid.bars.get(pos);
+            if(bar!=null)return bar;
+        }
         if(floodplain!=null) {
             var terrace=floodplain.columns.get(pos);
             if(terrace!=null)return terrace;
