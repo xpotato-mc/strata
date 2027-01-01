@@ -70,19 +70,36 @@ final class RiverScale {
     }
     static Shape shape(ValleyNetwork.Result network,List<Integer> sources,Map<Integer,Reach> classes,
                        ContinentalRelief surface,Map<Pos,Integer> existing,Highlands mountains,ReachCurve curve,boolean varied) {
+        return shape(network,sources,classes,surface,existing,mountains,curve,varied,false,0);
+    }
+    static Shape shape(ValleyNetwork.Result network,List<Integer> sources,Map<Integer,Reach> classes,
+                       ContinentalRelief surface,Map<Pos,Integer> existing,Highlands mountains,ReachCurve curve,boolean varied,
+                       boolean variableWidth,int sea) {
         var s=new RiverScale(surface,existing);
         var edges=new TreeSet<Integer>();
         for(int source:sources) {
             for(int j=source;network.points().get(j).next()>=0;j=network.points().get(j).next()) edges.add(j);
         }
+        // A tributary earns its own width. The larger combined discharge applies
+        // below a junction, never retroactively to both approaching arms.
+        var incoming=new HashMap<Integer,Integer>();
+        Map<Pos,Margin> margins=variableWidth?new HashMap<>():null;
+        if(variableWidth) for(int j:edges) {
+            var a=network.points().get(j);
+            incoming.merge(a.next(),a.flow(),Math::max);
+        }
         for(int j:edges) {
             var a=network.points().get(j);var b=network.points().get(a.next());
             int len=curve==null?64:curve.line(j).size();
+            int before=incoming.getOrDefault(j,0);
+            boolean waterfall=variableWidth && mountains!=null && a.spring() && mountains.at(a.x(),a.z())!=null;
             for(int k=0;k<=len;k++) {
                 var p=curve==null?ValleyGrade.at(a,b,k):k<len?curve.line(j).get(k):new Pos(b.x(),b.z());
+                var margin=variableWidth && !waterfall?margin(a,b,classes.get(j),before,k,len):null;
                 for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++) {
                     var q=new Pos(p.x()+x,p.z()+z);
                     s.tag(q,classes.get(j).kind);
+                    if(margin!=null && existing.containsKey(q))margins.putIfAbsent(q,margin);
                     if((k<12 || k>len-12) && s.water.containsKey(q)) s.locked.add(q);
                 }
             }
@@ -100,7 +117,7 @@ final class RiverScale {
                     continue;
                 }
             }
-            if(curve==null && r.kind==Kind.GREAT) s.widen(a,b);
+            if(!variableWidth && curve==null && r.kind==Kind.GREAT) s.widen(a,b);
             if(mountains==null && r.kind==Kind.STREAM && r.drop>=4) s.gorge(a,b,r);
         }
         for(int j:sources) {
@@ -125,8 +142,8 @@ final class RiverScale {
         }
         if(curve!=null) {
             for(int edge:edges)s.bend(curve.line(edge));
-            s.shelves();
         }
+        if(curve!=null || variableWidth)s.shelves(margins,sea);
         return new Shape(Collections.unmodifiableMap(s.water),Set.copyOf(s.locked),Set.copyOf(s.lips));
     }
     // Use a supported shelf at the existing water level. Never raise the
@@ -210,34 +227,62 @@ final class RiverScale {
         }
     }
     private record Edge(Pos p,Form bank) {}
-    private void shelves() {
+    private record Margin(ValleyNetwork.Point from,ValleyNetwork.Point to,double width) {
+        boolean connected(Margin other) {
+            return other!=null && (from==other.from || from==other.to || to==other.from);
+        }
+    }
+    private static Margin margin(ValleyNetwork.Point a,ValleyNetwork.Point b,Reach r,int before,int k,int len) {
+        double blend=Math.min(1.,k/28.);
+        double discharge=before+(a.flow()-before)*blend;
+        double distance=r.longest-a.distance()+64.*k/len;
+        double gain=Math.min(1.,Math.max(0.,(distance-12)/100.));
+        double width=.48+Math.sqrt(Math.min(3200.,discharge)/130.)+Math.min(1.,distance/1300.);
+        return new Margin(a,b,gain*width);
+    }
+    private void shelves(Map<Pos,Margin> margins,int sea) {
         var frontier=new ArrayList<Edge>();
         for(var e:water.entrySet()) { var p=e.getKey();var c=e.getValue();
-            if(c.kind!=Kind.STREAM && c.form!=Form.SPRING && c.form!=Form.ROCK_SPRING)
+            if((margins==null?c.kind!=Kind.STREAM:margins.containsKey(p) && margins.get(p).width>0)
+                    && c.form!=Form.SPRING && c.form!=Form.ROCK_SPRING)
                 frontier.add(new Edge(p,c.form));
         }
-        for(int pass=0;pass<3;pass++) {
+        for(int pass=0;pass<(margins==null?3:7);pass++) {
             var next=new ArrayList<Edge>();
             for(var edge:frontier) {
                 var p=edge.p;
                 var c=water.get(p);
+                var margin=margins==null?null:margins.get(p);
                 for(int k=0;k<4;k++) {
                     var q=side(p,k);
                     if(water.containsKey(q) || !surface.contains(q.x()-1,q.z()-1)
-                            || !surface.contains(q.x()+1,q.z()+1) || h(q)<c.y || h(q)>c.y+2)continue;
+                            || !surface.contains(q.x()+1,q.z()+1) || h(q)<c.y-(margin!=null && c.y>sea+1?1:0) || h(q)>c.y+(margin==null?2:4))continue;
                     // Broad, shallow point bars on the inside, steep outer banks.
                     // The finer field breaks long parallel shorelines.
                     double bar=edge.bank==Form.INNER?.95:edge.bank==Form.OUTER?-.62:0;
-                    double budget=(c.kind==Kind.GREAT?2.1:1.04)+bar
-                            +1.25*RiverNoise.sample(q.x(),q.z(),21,913)
-                            +.68*RiverNoise.sample(q.x(),q.z(),5,977);
+                    double budget;
+                    if(margin==null) {
+                        budget=(c.kind==Kind.GREAT?2.1:1.04)+bar
+                                +1.25*RiverNoise.sample(q.x(),q.z(),21,913)
+                                +.68*RiverNoise.sample(q.x(),q.z(),5,977);
+                    } else {
+                        double reach=RiverNoise.sample(q.x(),q.z(),54,1409);
+                        double local=RiverNoise.sample(q.x(),q.z(),15,1523);
+                        double grain=RiverNoise.sample(q.x(),q.z(),5,977);
+                        budget=margin.width*(1+.66*reach)+bar+1.65*local+.45*grain;
+                    }
                     if(budget<=pass+.35)continue;
                     boolean safe=true;
                     for(int d=0;d<4;d++) {
                         var n=side(q,d);var other=water.get(n);
-                        if(other==null?h(n)<c.y:other.y!=c.y || other.kind==Kind.STREAM) safe=false;
+                        if(other==null?h(n)<c.y-(margin!=null && c.y>sea+1?1:0):other.y!=c.y ||
+                                (margin==null?other.kind==Kind.STREAM:!margin.connected(margins.get(n))))safe=false;
                     }
-                    if(safe) {water.put(q,new Cell(c.y,c.kind,Form.WIDE));next.add(new Edge(q,edge.bank));}
+                    if(safe) {
+                        water.put(q,new Cell(c.y,c.kind,Form.WIDE));
+                        if(margin!=null)margins.put(q,margin);
+                        next.add(new Edge(q,edge.bank));
+                    }
                 }
             }
             frontier=next;

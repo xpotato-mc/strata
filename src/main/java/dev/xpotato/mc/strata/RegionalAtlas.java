@@ -173,7 +173,8 @@ final class RegionalAtlas {
         Collections.sort(springs);
         var graph=new ValleyNetwork.Result(pts,springs,0,0,0);
         var mesh=new ContinentalRelief(w,grid,graph,box.x,box.z);
-        var terrain=new AtlasTerrain(new AtlasTerrain.Mesh(sea,graph,mesh),box::near,mountains,curves);
+        var terrain=new AtlasTerrain(new AtlasTerrain.Mesh(sea,graph,mesh),box::near,mountains,curves,lakeRouting);
+        terrain.rollingLand=lakeRouting;
         if(mountains!=null) links.replaceAll((p,l)->{
             if(!l.spring()) return l;
             var ridge=mountains.at(p.x(),p.z());

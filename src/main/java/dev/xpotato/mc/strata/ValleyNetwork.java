@@ -97,10 +97,10 @@ final class ValleyNetwork {
         }
         return order;
     }
-    private boolean accept(int source,int minimum) {
+    private boolean accept(int source,int minimum,int branch) {
         int i=source;
         while(!ocean.get(i) && !active.get(i)) i=next[i];
-        if(heads.get(i) || dist[source]-dist[i]<(ocean.get(i)?minimum:512)) return false;
+        if(heads.get(i) || dist[source]-dist[i]<(ocean.get(i)?minimum:branch)) return false;
         // Forbid a second river touching a selected reach except within
         // one grid cell of the declared confluence. This also rejects X crossings.
         for(int j=source;j!=i;j=next[j]) {
@@ -116,6 +116,9 @@ final class ValleyNetwork {
     Result solve(int relief) {return solve(relief,1024);}
     Result solve(int relief,int minimum) {return solve(relief,minimum,null);}
     Result solve(int relief,int minimum,Highlands.Gates gates) {
+        return solve(relief,minimum,gates,false);
+    }
+    Result solve(int relief,int minimum,Highlands.Gates gates,boolean feeders) {
         if(minimum<512) throw new IllegalArgumentException("short river");
         if(relief<0 || relief>8 || !ocean.isEmpty()) throw new IllegalArgumentException();
         oceans();
@@ -131,7 +134,27 @@ final class ValleyNetwork {
         }
         candidates.sort(Comparator.<Integer>comparingInt(i->dist[i]+4*(stage[i]-sea)).reversed().thenComparingInt(i->i));
         var sources=new ArrayList<Integer>();
-        for(int i:candidates) if(accept(i,minimum)) sources.add(i);
+        for(int i:candidates) if(accept(i,minimum,512)) sources.add(i);
+        if(feeders) {
+            // Short tributaries need an independent source, a land junction
+            // on the original network and the same crossing checks.
+            var primary=(BitSet)active.clone();
+            var occupied=new BitSet();
+            for(int i:candidates) {
+                if(active.get(i) || gates!=null && gates.head()[i])continue;
+                int j=i;
+                while(!active.get(j) && !ocean.get(j))j=next[j];
+                if(!primary.get(j) || ocean.get(j) || occupied.get(j) || dist[j]<192)continue;
+                if(accept(i,minimum,192)) {
+                    sources.add(i);
+                    occupied.set(j);
+                    for(int k=0;k<8;k++) {
+                        int p=adjacent(j,k);
+                        if(p>=0)occupied.set(p);
+                    }
+                }
+            }
+        }
         var points=new TreeMap<Integer,Point>();
         for(int i=active.nextSetBit(0);i>=0;i=active.nextSetBit(i+1)) {
             int h=land[i].ground();

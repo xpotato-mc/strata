@@ -5,6 +5,54 @@ import java.nio.file.*;
 import static dev.xpotato.mc.strata.OutletSurvey.Pos;
 
 public final class RegionalAudit {
+    // Reproduce the alpha.18 plains report. Count only land samples and
+    // incoming links actually inside the survey, not adjacent cached trees.
+    static void plainsReport(RegionalAtlas.Window view,boolean enforce) {
+        var t=view.terrain();
+        int x=-176,z=-1486,land=0,flat=0,range=0;
+        for(int i=x-256;i<x+256;i+=4)for(int j=z-256;j<z+256;j+=4) {
+            var c=t.column(i,j);
+            if(c.river() || c.bed()!=c.top())continue;
+            int lo=c.bed(),hi=lo;
+            for(int u=-16;u<=16;u+=8)for(int v=-16;v<=16;v+=8) {
+                var b=t.column(i+u,j+v);
+                if(b.river() || b.bed()!=b.top())continue;
+                lo=Math.min(lo,b.bed());hi=Math.max(hi,b.bed());
+            }
+            land++;if(hi-lo<=1)flat++;
+            range+=hi-lo;
+        }
+        var incoming=new java.util.HashMap<Pos,Integer>();
+        for(var l:view.links().values()) if(l.next()!=null && view.box().contains(l.next())
+                && view.links().get(l.next()).next()!=null)incoming.merge(l.next(),1,Integer::sum);
+        int joins=0,nearest=Integer.MAX_VALUE;
+        for(var e:incoming.entrySet())if(e.getValue()>1) {
+            joins++;
+            nearest=Math.min(nearest,(int)Math.round(Math.hypot(x-e.getKey().x(),z-e.getKey().z())));
+        }
+        // Shorter of two perpendicular grid spans, sampled on the centreline.
+        var widths=new java.util.ArrayList<Integer>();
+        for(var line:t.axis.values())for(var p:line)if(Math.hypot(x-p.x(),z-p.z())<=256) {
+            int width=81;
+            for(int d=0;d<2;d++) {
+                int len=1;
+                for(int sign:new int[]{-1,1})for(int k=1;k<=40;k++) {
+                    if(t.cell(new Pos(p.x()+sign*d*k,p.z()+sign*(1-d)*k))==null)break;
+                    len++;
+                }
+                width=Math.min(width,len);
+            }
+            widths.add(width);
+        }
+        widths.sort(Integer::compare);
+        if(land<1000 || widths.size()<100)throw new AssertionError("missing plains or channel");
+        int n=widths.size(),low=widths.get(n/10),high=widths.get(n*9/10);
+        System.out.println("PLAINS19 land="+land+" flat="+flat+" mean="+(double)range/land+
+                " joins="+joins+" nearest="+nearest+" widths="+n+" p10="+low+" median="+widths.get(n/2)+" p90="+high);
+        if(enforce && (flat*3>land || nearest>1100 || high-low<5 || widths.get(n/2)<6))
+            throw new AssertionError("flat land, sparse tributaries or uniform channel");
+    }
+
     private static final boolean CURVES=Boolean.getBoolean("strata.curves");
     // Count overlapping 16-column contour runs on dry ground, in four directions.
     private static void upland(String seed,RegionalAtlas.Window a,RegionalAtlas.Window b) {
@@ -17,7 +65,7 @@ public final class RegionalAudit {
                 var original=t.baseColumn(u,v);var c=t.column(u,v);
                 beds[0][k]=beds[1][k]=0;
                 if(original.river() || original.bed()<=sea || original.bed()!=original.top())continue;
-                if(c.river() || c.bed()!=c.top() || c.bed()<=sea || Math.abs(c.bed()-original.bed())>2 ||
+                if(c.river() || c.bed()!=c.top() || c.bed()<=sea || Math.abs(c.bed()-original.bed())>(t.rollingLand?8:2) ||
                         !c.equals(b.column(u,v)))throw new AssertionError("dry surface "+u+","+v);
                 land++;beds[0][k]=original.bed();beds[1][k]=c.bed();
                 if(!original.equals(c)) {
@@ -147,6 +195,8 @@ public final class RegionalAudit {
             return out;
         };
         var wide=new RegionalAtlas(climate,62,GORGES,CURVES,CURVES && Boolean.getBoolean("strata.lakes")).window(new RegionalAtlas.Box(0,0,8192));
+        if(CURVES && Boolean.getBoolean("strata.lakes") && seed.equals("7803732016140075732"))
+            plainsReport(new RegionalAtlas(climate,62,true,true,true).window(new RegionalAtlas.Box(0,0,4096)),true);
         if(CURVES) CurveAudit.run(seed,wide);
         if(CURVES) ShoalProfileAudit.run(seed,wide);
         if(GORGES) measure(seed,wide,new Highlands(climate,62));

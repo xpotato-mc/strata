@@ -51,7 +51,8 @@ final class ContinentalRelief {
 
     // A separate rendering of the same drainage mesh. Preserve vertices and
     // the sea contour, and do not feed the rounded result back into routing.
-    int landHeight(int x,int z,int sea) {
+    int landHeight(int x,int z,int sea) {return landHeight(x,z,sea,0);}
+    int landHeight(int x,int z,int sea,double room) {
         double y=plane(x,z);
         int base=(int)Math.round(y);
         if(base<=sea || !contains(x-16,z-16) || !contains(x+16,z+16))return base;
@@ -67,6 +68,18 @@ final class ContinentalRelief {
         double wz=6*RiverNoise.sample(x,z,37,931)+1.9*RiverNoise.sample(x,z,13,932);
         double change=.72*(mean-y)+(wx*(east-west)+wz*(south-north))/32;
         double limit=1.45*weight*Math.clamp((y-sea-.5)/3,0,1);
-        return Math.max(sea+1,(int)Math.round(y+limit*change/(1.45+Math.abs(change))));
+        double offset=limit*change/(1.45+Math.abs(change));
+        if(room>0) {
+            // Horizontal warping alone has no effect on a flat mesh. Distort
+            // the broad hills with oblique swales, then soften the foothills.
+            double a=.8*x+.6*z,b=.8*z-.6*x;
+            double tilt=RiverNoise.sample(a,b,67,1607);
+            double hills=6.5*RiverNoise.sample(x+13*tilt,z-9*tilt,91,1609)
+                    +3.6*RiverNoise.sample(a,b,36,1613)+1.7*RiverNoise.sample(x,z,16,1619);
+            double grade=Math.max(Math.abs(east-west),Math.abs(south-north))/32;
+            double inland=Math.clamp((y-sea-.5)/16,0,1);
+            offset+=room*weight*inland*Math.clamp(1.3-3*grade,0,1)*hills;
+        }
+        return Math.max(sea+1,(int)Math.round(y+Math.clamp(offset,-8,8)));
     }
 }

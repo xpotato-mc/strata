@@ -25,7 +25,7 @@ final class LakeDistricts {
         var grid=new DrainagePlan.Sample[h.length];
         for(int i=0;i<h.length;i++)
             grid[i]=new DrainagePlan.Sample(h[i],climate[i].rain(),h[i]<sea,district.cells[i]==district.ocean);
-        return new Survey(district,new ValleyNetwork(WIDTH,sea,grid).solve(4,512,gates));
+        return new Survey(district,new ValleyNetwork(WIDTH,sea,grid).solve(4,512,gates,true));
     }
 
     LakeDistricts(Pos center,int w,int sea,int[] h) {

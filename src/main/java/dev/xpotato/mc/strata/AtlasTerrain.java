@@ -166,6 +166,9 @@ final class AtlasTerrain {
         this(p,include,mountains,false);
     }
     AtlasTerrain(Mesh p,java.util.function.BiPredicate<Integer,Integer> include,Highlands mountains,boolean curves) {
+        this(p,include,mountains,curves,false);
+    }
+    AtlasTerrain(Mesh p,java.util.function.BiPredicate<Integer,Integer> include,Highlands mountains,boolean curves,boolean varied) {
         this.curves=curves;this.mountains=mountains;
         plan=p;
         var graph=p.network();
@@ -192,7 +195,7 @@ final class AtlasTerrain {
                 if(!tree.inside()) {if(curve==null)boundary+=group.size();continue;}
                 var base=curve==null?tree.solve(0,0).or(()->tree.solve(1,1)):tree.solve(1,1);
                 if(base.isEmpty()) {if(curve==null)rejected+=group.size();continue;}
-                var candidate=RiverScale.shape(graph,group,classes,p.surface(),base.get().water(),mountains,curve,curves);
+                var candidate=RiverScale.shape(graph,group,classes,p.surface(),base.get().water(),mountains,curve,curves,varied,p.sea());
                 if(!valid(candidate,group,e.getKey())) {if(curve==null)failures+=group.size();continue;}
                 shape=candidate;
                 if(curves) {
@@ -270,6 +273,42 @@ final class AtlasTerrain {
         }
         return depth;
     }
+    // Opt in after drainage and banks are finalized. Rasterize the union of
+    // protected footprints just once. Grid corners within 8 m stay at zero,
+    // then four more 8 m steps blend into the surrounding hills.
+    boolean rollingLand;
+    private volatile Map<Pos,Integer> clearance;
+    private synchronized Map<Pos,Integer> makeClearance() {
+        if(clearance!=null)return clearance;
+        var occupied=new HashSet<Pos>();
+        for(var cells:List.of(water.keySet(),falling.keySet(),sideFalls.keySet(),rocks.keySet(),
+                floodplain.columns.keySet(),gravelFlat.columns.keySet(),bankRelief.columns.keySet(),
+                braid.bars.keySet()))
+            for(var p:cells)occupied.add(new Pos(p.x()>>3,p.z()>>3));
+        var grid=new HashMap<Pos,Integer>();
+        for(var p:occupied)for(int i=-4;i<=5;i++)for(int j=-4;j<=5;j++) {
+            int d=Math.max(Math.max(-i,i-1),Math.max(-j,j-1));
+            grid.merge(new Pos(p.x()+i,p.z()+j),Math.max(0,d-1),Math::min);
+        }
+        return clearance=grid;
+    }
+    private double hillRoom(int x,int z) {
+        var g=clearance;
+        if(g==null)g=makeClearance();
+        int i=x>>3,j=z>>3;
+        double u=(x&7)/8.,v=(z&7)/8.;
+        double a=(1-u)*g.getOrDefault(new Pos(i,j),4)+u*g.getOrDefault(new Pos(i+1,j),4);
+        double b=(1-u)*g.getOrDefault(new Pos(i,j+1),4)+u*g.getOrDefault(new Pos(i+1,j+1),4);
+        double room=((1-v)*a+v*b)*.25;
+        // The ridge also owns the alluvial fan for 64 m beyond its toe.
+        var ridge=mountains==null?null:mountains.at(x,z);
+        if(ridge!=null) {
+            int along=ridge.u(x,z),across=Math.abs(ridge.v(x,z));
+            int outside=Math.max(Math.max(-240-along,along-384),across-256);
+            room=Math.min(room,Math.clamp(outside/32.,0,1));
+        }
+        return room;
+    }
     boolean shoreRoom(int x,int z) {
         for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++) {
             var p=new Pos(x+dx,z+dz);
@@ -284,7 +323,7 @@ final class AtlasTerrain {
         if(shore==null || c.river())return c;
         if(c.bed()>plan.sea()) {
             if(c.top()!=c.bed())return c;
-            int h=plan.surface().landHeight(x,z,plan.sea());
+            int h=plan.surface().landHeight(x,z,plan.sea(),rollingLand?hillRoom(x,z):0);
             if(h==c.bed() || plan.surface().height(x,z)!=c.bed() || !shoreRoom(x,z))return c;
             return new Column(h,h,false);
         }

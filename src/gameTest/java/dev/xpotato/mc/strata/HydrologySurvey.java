@@ -58,6 +58,10 @@ public final class HydrologySurvey {
                     seeds=java.util.Arrays.copyOf(seeds,seeds.length+1);
                     seeds[seeds.length-1]=98245673104321L;
                 }
+                if("1".equals(System.getenv("STRATA_REGIONAL_CLIMATE"))) {
+                    seeds=java.util.Arrays.copyOf(seeds,seeds.length+1);
+                    seeds[seeds.length-1]=7803732016140075732L;
+                }
                 for(long seed:seeds) {
                     jobs.add(workers.submit(()->{
                         var base=new NoiseBasedChunkGenerator(g.getBiomeSource(),settings);

@@ -60,4 +60,43 @@ public final class RiverReservationTests {
         System.out.println("WATERSHED_OK columns=512 wet="+wet);
         h.succeed();
     }
+
+    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=1200)
+    public static void watershedBiomeSurface(GameTestHelper h) {
+        var reg=h.getLevel().registryAccess();
+        var g=(Continents)reg.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET)
+                .get(net.minecraft.resources.ResourceLocation.parse("strata:watershed_continents"))
+                .overworld().orElseThrow().generator();
+        long seed=7803732016140075732L;
+        var state=net.minecraft.world.level.levelgen.RandomState.create(g.generatorSettings().value(),
+                reg.registryOrThrow(net.minecraft.core.registries.Registries.NOISE).asLookup(),seed);
+        var shelf=(TropicalShelf)g.getBiomeSource();
+        int desert=0,removed=0;
+        for(int x=640;x<=752;x+=16)for(int z=-4304;z<=-4192;z+=16) {
+            if(desert>=256 && (x!=688 || z!=-4256))continue;
+            if((x!=688 || z!=-4256) && !shelf.getNoiseBiome(x>>2,16,z>>2,state.sampler())
+                    .is(net.minecraft.world.level.biome.Biomes.DESERT))continue;
+            var chunk=TerrainProbe.run(h,g,state,x,z,Landform.Kind.BASE);
+            for(int i=0;i<256;i++) {
+                int u=x+(i&15),v=z+(i>>4);
+                var c=g.waterProfile(state,u,v,0);
+                if(c.wet() || !chunk.getNoiseBiome(u>>2,c.floor()>>2,v>>2)
+                        .is(net.minecraft.world.level.biome.Biomes.DESERT))continue;
+                var top=chunk.getBlockState(new BlockPos(u,c.floor(),v));
+                h.assertTrue(!top.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK),"grass in desert "+u+","+v);
+                if(top.is(net.minecraft.world.level.block.Blocks.SAND))desert++;
+            }
+        }
+        for(int x=-128;x<128 && removed<8;x+=2)for(int z=-448;z<-320 && removed<8;z+=2) {
+            if(!shelf.base.getNoiseBiome(x,16,z,state.sampler()).is(net.minecraft.tags.BiomeTags.IS_RIVER)
+                    || g.waterProfile(state,x*4,z*4,0).wet())continue;
+            var chunk=TerrainProbe.run(h,g,state,x*4,z*4,Landform.Kind.BASE);
+            for(int y=-12;y<72;y++)h.assertTrue(!chunk.getNoiseBiome(x,y,z).is(net.minecraft.tags.BiomeTags.IS_RIVER),
+                    "buried river in dry column "+x+","+y+","+z);
+            removed++;
+        }
+        System.out.println("BIOME19 desertSand="+desert+" formerRiver="+removed);
+        h.assertTrue(desert>=64 && removed>0,"missing desert or former river sample");
+        h.succeed();
+    }
 }

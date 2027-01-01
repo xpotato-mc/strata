@@ -66,8 +66,46 @@ final class TropicalShelf extends BiomeSource {
                 Stream.concat(inland.stream().flatMap(i->Stream.of(i.lake,i.stream,i.delta)),
                         Stream.concat(regions.stream().flatMap(Region::all),caves.stream().flatMap(CaveRegions::all))));
     }
+    // A buried vanilla river must not survive in the vertical biome palette.
+    // Reuse the nearest terrestrial climate instead of turning every former
+    // channel into plains. Query the nested source to avoid recursion.
+    private record Bank(int x,int z,Holder<Biome> biome) {}
+    private static final class Banks {
+        java.lang.ref.WeakReference<Climate.Sampler> owner=new java.lang.ref.WeakReference<>(null);
+        final Bank[] cache=new Bank[16];
+    }
+    private final ThreadLocal<Banks> banks=ThreadLocal.withInitial(Banks::new);
+    static boolean aquatic(Holder<Biome> b) {
+        return b.is(Biomes.RIVER) || b.is(Biomes.FROZEN_RIVER) || b.is(net.minecraft.tags.BiomeTags.IS_OCEAN)
+                || b.is(Region.DELTA) || b.is(Region.KELP) || b.is(Region.VENT);
+    }
+    Holder<Biome> bank(int x,int z,Climate.Sampler sampler) {
+        var b=banks.get();
+        if(b.owner.get()!=sampler) {
+            b.owner=new java.lang.ref.WeakReference<>(sampler);
+            java.util.Arrays.fill(b.cache,null);
+        }
+        int slot=(x&3)+4*(z&3);
+        var previous=b.cache[slot];
+        if(previous!=null && previous.x==x && previous.z==z)return previous.biome;
+        Holder<Biome> chosen=null;
+        search: for(int r=1;r<=64;r*=2)for(int i=0;i<8;i++) {
+            int dx=switch(i){case 0,4,5->r;case 1,6,7->-r;default->0;};
+            int dz=switch(i){case 2,4,6->r;case 3,5,7->-r;default->0;};
+            var other=base.getNoiseBiome(x+dx,16,z+dz,sampler);
+            if(aquatic(other) || other.is(Biomes.LUSH_CAVES) || other.is(Biomes.DRIPSTONE_CAVES)
+                    || other.is(Biomes.DEEP_DARK))continue;
+            chosen=other;
+            break search;
+        }
+        if(chosen==null)chosen=base.possibleBiomes().stream().filter(v->v.is(Biomes.PLAINS)).findFirst().orElseThrow();
+        b.cache[slot]=new Bank(x,z,chosen);
+        return chosen;
+    }
     @Override public Holder<Biome> getNoiseBiome(int x,int y,int z,Climate.Sampler sampler) {
         var original=base.getNoiseBiome(x,y,z,sampler);
+        if(layout==46 && (original.is(Biomes.RIVER) || original.is(Biomes.FROZEN_RIVER)))
+            original=bank(x,z,sampler);
         if(caves.isPresent() && y>=-12 && y<=8) {
             var cave=caves.get().choose(original,x,y,z,sampler);
             if(cave!=null) return cave;
