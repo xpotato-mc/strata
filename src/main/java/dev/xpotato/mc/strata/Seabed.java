@@ -10,19 +10,45 @@ import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 
 /** Survey the unmodified sea floor before creating structure references. */
 public final class Seabed {
+    private static final java.util.concurrent.ExecutorService SURVEYS=
+            new java.util.concurrent.ThreadPoolExecutor(0,2,15,java.util.concurrent.TimeUnit.SECONDS,
+                    new java.util.concurrent.SynchronousQueue<>(),
+                    Thread.ofPlatform().daemon().name("Strata seabed ",0).factory(),
+                    new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
+
     static StructureStart lower(Continents g,RandomState state,net.minecraft.world.level.LevelHeightAccessor world,StructureStart start) {
-        int shift=0,min=320;
-        var beds=new java.util.HashMap<Long,Integer>();
+        int min=320;
+        // One highest ceiling per distinct coordinate is sufficient for
+        // the maximum shift. Keep every original survey point.
+        var ceilings=new java.util.LinkedHashMap<Long,Integer>();
         for(var piece:start.getPieces()) {
             var q=piece.getBoundingBox();
             min=Math.min(min,q.minY());
             for(int x:new int[]{q.minX(),q.getCenter().getX(),q.maxX()})
-                for(int z:new int[]{q.minZ(),q.getCenter().getZ(),q.maxZ()}) {
-                    int bed=beds.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(x,z),
-                            k->g.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,state)-1);
-                    if(bed<g.getSeaLevel()-1) shift=Math.max(shift,q.maxY()+5-bed);
-                }
+                for(int z:new int[]{q.minZ(),q.getCenter().getZ(),q.maxZ()})
+                    ceilings.merge(net.minecraft.world.level.ChunkPos.asLong(x,z),q.maxY(),Math::max);
         }
+        var points=ceilings.keySet().toArray(Long[]::new);
+        int helpers=g.tall && points.length>=96?AtlasClimate.HELPERS:0;
+        var bounds=net.minecraft.world.level.LevelHeightAccessor.create(world.getMinBuildHeight(),world.getHeight());
+        var jobs=new java.util.ArrayList<java.util.concurrent.CompletableFuture<Integer>>();
+        // Never send a live chunk to workers, or queue work on a pool whose
+        // threads can be waiting for an atlas or climate page.
+        java.util.function.IntUnaryOperator batch=lane->{
+            int result=0;
+            for(int i=lane;i<points.length;i+=helpers+1){
+                long packed=points[i];
+                int bed=g.getBaseHeight((int)packed,(int)(packed>>32),Heightmap.Types.OCEAN_FLOOR_WG,bounds,state)-1;
+                if(bed<g.getSeaLevel()-1)result=Math.max(result,ceilings.get(packed)+5-bed);
+            }
+            return result;
+        };
+        for(int i=1;i<=helpers;i++){
+            int lane=i;
+            jobs.add(java.util.concurrent.CompletableFuture.supplyAsync(()->batch.applyAsInt(lane),SURVEYS));
+        }
+        int shift=batch.applyAsInt(0);
+        for(var job:jobs)shift=Math.max(shift,job.join());
         final int dy=-Math.min(shift,min-world.getMinBuildHeight()-10);
         if(dy>=0) return start;
         for(var piece:start.getPieces()) {

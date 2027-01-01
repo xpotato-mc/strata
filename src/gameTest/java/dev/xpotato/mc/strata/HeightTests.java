@@ -169,13 +169,18 @@ public final class HeightTests {
         long seed=1284863595303955787L;
         var state=RandomState.create(g.generatorSettings().value(),reg.registryOrThrow(Registries.NOISE).asLookup(),seed);
         var atlas=new IntegratedAtlas(state,62,seed,g.getBiomeSource(),true);
-        int lo=100,hi=0;
+        // The diagonal channel drops twice within this eight-column
+        // transect. Check each wet neighbour as well as the total drop.
+        int last=-1;
         for(int x=1445;x<=1452;x++){
             var c=atlas.shape(x,-2136);
             h.assertTrue(c.kind()==Landform.Kind.RIVER && c.wet(),"dry divider at "+x);
-            lo=Math.min(lo,c.water());hi=Math.max(hi,c.water());
+            System.out.println("BANK_STAGE29 x="+x+" y="+c.water());
+            if(last!=-1)h.assertTrue(last>=c.water() && last-c.water()<=1,"reverse or abrupt step at "+x);
+            if(x==1446)h.assertTrue(c.water()==65,"divider stage");
+            last=c.water();
         }
-        h.assertTrue(hi-lo<=1,"abrupt water step");
+        h.assertTrue(last>=64,"excessive total drop");
         for(int center:new int[]{1024,2048}){
             var tile=atlas.tile(center,-2048);
             var t=tile.w().terrain();

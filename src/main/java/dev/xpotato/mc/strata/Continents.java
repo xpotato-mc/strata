@@ -364,6 +364,7 @@ final class Continents extends HeightBands {
         var origin=chunk.getPos();
         int x0=origin.getMinBlockX(),z0=origin.getMinBlockZ();
         var tile=integration==null?null:integration.tile(x0,z0);
+        if(tall)integration.approach(x0,z0);
         Landform grid=new Landform(state.sampler(),x0,z0,layout);
         BlockPos.MutableBlockPos cursor=new BlockPos.MutableBlockPos();
         var starts=structures.startsForStructure(origin,s->s.terrainAdaptation()!=TerrainAdjustment.NONE);

@@ -52,9 +52,42 @@ final class IntegratedAtlas {
         recent.set(new Hit(key,new java.lang.ref.WeakReference<>(result)));
         return result;
     }
-    private synchronized Tile load(int x,int z) {
+    // Only real surface generation can signal an approach. Structure
+    // searches and height probes must never recursively schedule a survey.
+    private final Object survey=new Object();
+    private final java.util.concurrent.atomic.AtomicBoolean warming=new java.util.concurrent.atomic.AtomicBoolean();
+    private static final boolean LOOKAHEAD=!Boolean.getBoolean("strata.noLookahead")
+            && Runtime.getRuntime().availableProcessors()>=4;
+    void approach(int x,int z){
+        if(!LOOKAHEAD || warming.get())return;
+        int dx=Math.floorMod(x+512,1024)/16,dz=Math.floorMod(z+512,1024)/16;
+        if(dx>=10 && dx<=13)x-=1024;
+        else if(dx>=50 && dx<=53)x+=1024;
+        else if(dz>=10 && dz<=13)z-=1024;
+        else if(dz>=50 && dz<=53)z+=1024;
+        else return;
+        int a=x,b=z;
+        long key=ChunkPos.asLong(Math.floorDiv(a+512,1024),Math.floorDiv(b+512,1024));
+        synchronized(cache){if(cache.containsKey(key))return;}
+        if(!warming.compareAndSet(false,true))return;
+        Thread.ofPlatform().name("Strata approaching watershed").daemon().priority(Thread.MIN_PRIORITY).start(()->{
+            try {load(a,b);}
+            catch(RuntimeException ex){
+                // Discard failed speculation. Demand generation will retry
+                // synchronously and surface any persistent error.
+                System.getLogger("Strata").log(System.Logger.Level.WARNING,"Watershed prefetch failed",ex);
+            }
+            finally {warming.set(false);}
+        });
+    }
+    private Tile load(int x,int z) {
         int cx=Math.floorDiv(x+512,1024)*1024,cz=Math.floorDiv(z+512,1024)*1024;
-        return cache.computeIfAbsent(ChunkPos.asLong(cx,cz),key->{
+        long key=ChunkPos.asLong(cx,cz);
+        // Permit active tiles to be used during a cold survey. Publish a
+        // fully constructed tile once, with the original eight-entry bound.
+        synchronized(cache){var hit=cache.get(key);if(hit!=null)return hit;}
+        synchronized(survey){
+            synchronized(cache){var hit=cache.get(key);if(hit!=null)return hit;}
             var t=atlas.window(new RegionalAtlas.Box(cx,cz,WaterFootprint.RADIUS));
             t.terrain().estuaries();
             t.terrain().headwaters((a,y,b)->biomes==null?SpringBowls.Style.MEADOW:
@@ -63,8 +96,10 @@ final class IntegratedAtlas {
             new RiverSection(t.terrain(),relief!=null);
             t.terrain().axis.clear();
             var blocks=new AtlasBlocks(t.terrain(),seed);
-            return new Tile(t,blocks,new WaterFootprint(t,blocks,relief!=null));
-        });
+            var tile=new Tile(t,blocks,new WaterFootprint(t,blocks,relief!=null));
+            synchronized(cache){cache.put(key,tile);}
+            return tile;
+        }
     }
     Landform.Shape merge(int x,int z,Landform.Shape original) {
         var t=tile(x,z);
