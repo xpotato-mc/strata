@@ -6,9 +6,12 @@ Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を�
 
 新規ワールドでは「ワールドタイプ」から「Strata 大陸と深海」を選択する。農村では小麦・ニンジン・ジャガイモを栽培し、主道から用水路を渡る農道が延びる。
 
-**[地形試遊版 0.64.0-alpha.4 をダウンロード](https://github.com/xpotato-mc/strata/releases/download/v0.64.0-alpha.4/Strata-Terrain-Trial-1.21.1-0.64.0-alpha.4.zip)**
+## 0.64.0 の試し方
 
-新規の NeoForge 環境に ZIP の mods と saves を展開し、水面の段差修正は「Waterline」、本流・水車小屋・廃坑入口は「Basin 42」、入り江の再現地点は「Inlet」、各種の村・洋館・前哨基地は「Terrain Trial 42」、イグルー・古代都市・難破船などは「Vanilla Tour 42」を開く。T で地点名を選択できる。[導入と操作方法](tools/trial/README.md)・[バイオームと水系の検査](tools/reach-038.md)
+- **開発ブランチの河川試験**　[alpha.17 のビルド結果](https://github.com/xpotato-mc/strata/actions/runs/53112291285)から strata-neoforge-1.21.1 を取得し、展開した JAR を専用環境の mods に置く。新規作成で「Strata 河川試験 V17（実験用）」を選ぶ。村などの構造物と通常の装飾は無効。大陸と深海は従来の生成規則45を使う。[統合状況と残作業](docs/hydrology-v17/release-064.md)
+- **公開済みの地形試遊版**　[0.64.0-alpha.3 の配布ページ](https://github.com/xpotato-mc/strata/releases/tag/v0.64.0-alpha.3)にある試遊 ZIP の mods と saves を専用のゲームディレクトリに展開する。V17 は含まれない。開発版との併用や既存セーブの上書きは避ける。[同じ版の操作方法](https://github.com/xpotato-mc/strata/blob/v0.64.0-alpha.3/tools/trial/README.md)
+
+[バイオームと水系の検査](tools/reach-038.md)
 
 [深海と試練の間の高さ調査](tools/chamber-clearance.md)
 
