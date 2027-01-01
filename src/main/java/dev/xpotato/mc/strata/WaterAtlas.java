@@ -3,10 +3,13 @@ package dev.xpotato.mc.strata;
 import java.util.*;
 import static dev.xpotato.mc.strata.DrainagePlan.Sample;
 
-/** Plan the land and the water table from climate alone. Input arrays
+/** Plan the land and the water table on a shared terrain lattice. Input arrays
  * are row-major samples on a 64-block lattice. No noise column heights. */
 final class WaterAtlas {
-    record Climate(double continent,double erosion,int rain) {}
+    record Climate(double continent,double erosion,int rain,int elevation) {
+        Climate(double continent,double erosion,int rain){this(continent,erosion,rain,Integer.MIN_VALUE);}
+        boolean hasTerrain(){return elevation!=Integer.MIN_VALUE;}
+    }
     enum Basin { LAND, OCEAN, LAKE }
     record Plan(int width,int sea,Sample[] grid,Basin[] basins,ValleyNetwork.Result network,
                 ContinentalRelief surface,int lakes) {}
@@ -19,17 +22,25 @@ final class WaterAtlas {
         int[] height=new int[n];
         for(int i=0;i<n;i++) {
             int x=i%w,z=i/w;
-            double coast=0,erosion=0;
+            double coast=0,erosion=0,elevation=0;
             for(int dx=-1;dx<=1;dx++) for(int dz=-1;dz<=1;dz++) {
                 var a=climate[Math.clamp(x+dx,0,w-1)+w*Math.clamp(z+dz,0,w-1)];
                 double weight=(dx==0?2:1)*(dz==0?2:1)/16.0;
-                coast+=a.continent*weight;erosion+=a.erosion*weight;
+                elevation+=a.elevation*weight;coast+=a.continent*weight;erosion+=a.erosion*weight;
             }
             double c=coast*.75+climate[i].continent*.25+.20;
             double ridge=ramp((.24-erosion)/.8)*ramp(c/.52);
             double land=30*c+86*ridge;
             double shelf=52*c-77*ramp((-c-.12)/.55);
-            height[i]=sea+(int)Math.round(Math.clamp(c>=0?land:shelf,-110,160));
+            double relative=c>=0?land:shelf;
+            if(climate[i].hasTerrain()) {
+                // Preserve marine cores and exclude old inland valleys from the sea.
+                double nativeY=.68*elevation+.32*climate[i].elevation;
+                double weight=.70*ramp((c+.16)/.32);
+                relative+=weight*(nativeY-sea-relative);
+                if(c>.08)relative=Math.max(1,relative);
+            }
+            height[i]=sea+(int)Math.round(Math.clamp(relative,-110,160));
         }
         return height;
     }

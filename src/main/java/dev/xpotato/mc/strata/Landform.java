@@ -183,6 +183,20 @@ final class Landform {
         }
         return layout>=39?Mainstem.at(climate,a,b,layout>=40).cross(a,b):null;
     }
+    // Raise only depressions in the old inland drainage. A broad, shallow
+    // valley is still useful; retain its low centre and let the natural
+    // slopes take over wherever they are higher than this local minimum.
+    static int dryValleyFloor(Point p,int x,int z,int sea) {
+        double inland=ramp(-.11,.07,p.coast);
+        double valley=ramp(.19,.06,Math.abs(p.valley));
+        double flank=ramp(.015,.11,Math.abs(p.valley));
+        double upland=ramp(.36,-.34,p.erosion);
+        double fold=RELIEF.getValue(x*.012+p.erosion,z*.012+p.coast);
+        double bar=RELIEF.getValue(z*.033+23,x*.033-19);
+        double rise=2.5+flank*(1.5+2*upland)+1.6*fold+.7*bar;
+        return sea+1+(int)Math.round(inland*valley*rise);
+    }
+
     Shape column(int x,int z,int ground,int sea) {
         var basePoint=x>=0 && z>=0 && x<=16 && z<=16?raw(x,z):null;
         var p=basePoint==null?border(x,z):route(basePoint,x,z);
@@ -218,8 +232,12 @@ final class Landform {
                 // Keep coasts, fiords and mountain uplift. The atlas alone
                 // owns inland water, including former vanilla river valleys.
                 if(result.channel() || result.kind==Kind.BANK)result=new Shape(Kind.BASE,ground,ground);
-                if(result.floor<sea && p.coast>-.11 && result.kind!=Kind.SEA)
-                    return new Shape(Kind.RIDGE,sea+1,sea+1);
+                if(result.floor<sea+10 && p.coast>-.11 && result.kind!=Kind.SEA
+                        && (result.floor<sea || (result.kind==Kind.BASE || result.kind==Kind.RIDGE)
+                        && Math.abs(p.valley)<.19)) {
+                    int y=dryValleyFloor(p,originX+x,originZ+z,sea);
+                    if(y>result.floor)return new Shape(Kind.RIDGE,y,y);
+                }
                 if(result.kind==Kind.BASE && result.floor<sea)
                     return new Shape(Kind.SEA,result.floor,sea);
                 return reef(p,result,ground,sea);

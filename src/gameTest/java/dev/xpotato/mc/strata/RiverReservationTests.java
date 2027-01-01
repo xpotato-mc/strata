@@ -86,6 +86,34 @@ public final class RiverReservationTests {
         }
         var west=g.atlas(state).tile(-513,-2304);
         var east=g.atlas(state).tile(-512,-2304);
+        // One absolute lattice for adjoining windows; compare against actual
+        // dry columns before river carving, not the atlas's own predictions.
+        var prior=WaterAtlas.heights(17,62,AtlasClimate.sample(state.sampler(),-512,-2048,17));
+        var survey=AtlasClimate.cached(state.sampler(),62);
+        var plan=WaterAtlas.heights(17,62,survey.sample(-512,-2048,17));
+        var shifted=WaterAtlas.heights(17,62,survey.sample(-448,-2048,17));
+        var base=new net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator(g.getBiomeSource(),g.generatorSettings());
+        int dry=0,oldError=0,newError=0;
+        for(int j=1;j<16;j++)for(int i=2;i<16;i++) {
+            int k=i+17*j,x=-1024+i*64,z=-2560+j*64;
+            h.assertTrue(plan[k]==shifted[k-1],"inconsistent elevation at "+x+","+z);
+            int y=base.getBaseHeight(x,z,type,h.getLevel(),state)-1;
+            if(y<=63)continue;
+            y=Watershed.relief(Landform.single(state.sampler(),x,z),x,z,y,62,state.sampler());
+            oldError+=Math.abs(y-prior[k]);newError+=Math.abs(y-plan[k]);dry++;
+        }
+        System.out.println("ELEVATION21 land="+dry+" absoluteError="+oldError+" -> "+newError);
+        h.assertTrue(dry>0 && newError<oldError,"terrain survey did not improve over climate only");
+        for(var tile:java.util.List.of(east,west)) {
+            var links=tile.w().links();
+            for(var link:links.values()) {
+                if(link.next()==null)h.assertTrue(link.stage()==62,"mouth stage");
+                else {
+                    var receiver=links.get(link.next());
+                    h.assertTrue(receiver!=null && receiver.stage()<=link.stage(),"broken or uphill channel");
+                }
+            }
+        }
         for(int z=-2560;z<-1536;z++) {
             h.assertTrue(west.footprint().nativeWeight(-512,z)==east.footprint().nativeWeight(-512,z),
                     "discontinuous river influence z="+z);
@@ -129,7 +157,14 @@ public final class RiverReservationTests {
             if(!shelf.base.getNoiseBiome(x,16,z,state.sampler()).is(net.minecraft.tags.BiomeTags.IS_RIVER)
                     || g.waterProfile(state,x*4,z*4,0).wet())continue;
             var chunk=TerrainProbe.run(h,g,state,x*4,z*4,Landform.Kind.BASE);
-            for(int y=-12;y<72;y++)h.assertTrue(!chunk.getNoiseBiome(x,y,z).is(net.minecraft.tags.BiomeTags.IS_RIVER),
+            int top=chunk.getHeight(type,x*4,z*4);
+            var biome=chunk.getNoiseBiome(x,top>>2,z);
+            var inland=shelf.inland.orElseThrow();
+            h.assertTrue(!TropicalShelf.aquatic(biome) && !biome.equals(inland.stream())
+                    && !biome.equals(inland.lake()) && !biome.equals(inland.delta())
+                    && !biome.equals(shelf.lagoon) && !biome.equals(shelf.reef),"wet surface biome on old river "+x+","+z);
+            for(int y=chunk.getMinBuildHeight()>>2;y<chunk.getMaxBuildHeight()>>2;y++)
+                h.assertTrue(!chunk.getNoiseBiome(x,y,z).is(net.minecraft.tags.BiomeTags.IS_RIVER),
                     "buried river in dry column "+x+","+y+","+z);
             removed++;
         }

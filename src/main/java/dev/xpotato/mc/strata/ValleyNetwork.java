@@ -119,20 +119,26 @@ final class ValleyNetwork {
         return solve(relief,minimum,gates,false);
     }
     Result solve(int relief,int minimum,Highlands.Gates gates,boolean feeders) {
+        return solve(relief,minimum,gates,feeders,false);
+    }
+    Result solve(int relief,int minimum,Highlands.Gates gates,boolean feeders,boolean nativeTerrain) {
         if(minimum<512) throw new IllegalArgumentException("short river");
         if(relief<0 || relief>8 || !ocean.isEmpty()) throw new IllegalArgumentException();
         oceans();
         var order=grow(relief,gates);
         var candidates=new ArrayList<Integer>();
+        var secondary=new ArrayList<Integer>();
         int wet=0;
         for(int i=0;i<n;i++) {
             if(land[i].wet()) wet++;
             boolean spring=gates!=null && gates.head()[i];
             if(spring && (dist[i]>=1024 || flow[i]>=500)) continue;
-            if(dist[i]>=minimum && stage[i]>=sea+8 && (flow[i]>=36 || spring) && i%w>0 && i%w<w-1 && i/w>0 && i/w<w-1)
-                candidates.add(i);
+            if(stage[i]<sea+8 || i%w==0 || i%w==w-1 || i/w==0 || i/w==w-1)continue;
+            if(dist[i]>=minimum && (flow[i]>=36 || spring))candidates.add(i);
+            else if(nativeTerrain && feeders && !spring && dist[i]>=384 && flow[i]>=24)secondary.add(i);
         }
-        candidates.sort(Comparator.<Integer>comparingInt(i->dist[i]+4*(stage[i]-sea)).reversed().thenComparingInt(i->i));
+        var priority=Comparator.<Integer>comparingInt(i->dist[i]+4*(stage[i]-sea)).reversed().thenComparingInt(i->i);
+        candidates.sort(priority);
         var sources=new ArrayList<Integer>();
         for(int i:candidates) if(accept(i,minimum,512)) sources.add(i);
         if(feeders) {
@@ -140,6 +146,20 @@ final class ValleyNetwork {
             // on the original network and the same crossing checks.
             var primary=(BitSet)active.clone();
             var occupied=new BitSet();
+            if(nativeTerrain) {
+                // Independent tributaries need 192 blocks to the junction and
+                // 192 more to the sea. Keep the mainstem threshold for new
+                // outlets, but allow smaller catchments on established trunks.
+                var incoming=new BitSet();
+                for(int i=primary.nextSetBit(0);i>=0;i=primary.nextSetBit(i+1)) {
+                    int j=next[i];
+                    if(j<0)continue;
+                    if(incoming.get(j))occupied.set(j);
+                    incoming.set(j);
+                }
+                secondary.sort(priority);
+                candidates.addAll(secondary);
+            }
             for(int i:candidates) {
                 if(active.get(i) || gates!=null && gates.head()[i])continue;
                 int j=i;

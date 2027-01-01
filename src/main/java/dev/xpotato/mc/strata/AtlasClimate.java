@@ -8,12 +8,22 @@ final class AtlasClimate {
         return sample(sampler,0,0,w);
     }
     static WaterAtlas.Climate[] sample(Climate.Sampler sampler,int x,int z,int w) {
+        return sample(sampler,x,z,w,null);
+    }
+    private static WaterAtlas.Climate[] sample(Climate.Sampler sampler,int x,int z,int w,Integer sea) {
         var input=new WaterAtlas.Climate[w*w];
         for(int i=0;i<input.length;i++) {
             if(Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
             var c=new DensityFunction.SinglePointContext(x+(i%w-w/2)*64,64,z+(i/w-w/2)*64);
-            input[i]=new WaterAtlas.Climate(sampler.continentalness().compute(c),sampler.erosion().compute(c),
-                    (int)Math.clamp(10+12*sampler.humidity().compute(c),1,24));
+            double coast=sampler.continentalness().compute(c),erosion=sampler.erosion().compute(c);
+            int rain=(int)Math.clamp(10+12*sampler.humidity().compute(c),1,24);
+            if(sea==null)input[i]=new WaterAtlas.Climate(coast,erosion,rain);
+            else {
+                // Project the large_biomes density offset before caves or carving.
+                int ground=(int)Math.round(64+128*sampler.depth().compute(c));
+                int y=Watershed.relief(new Landform.Point(coast,erosion,0),c.blockX(),c.blockZ(),ground,sea,sampler);
+                input[i]=new WaterAtlas.Climate(coast,erosion,rain,y);
+            }
         }
         return input;
     }
@@ -21,6 +31,9 @@ final class AtlasClimate {
     /** Bound retained samples per world. Noise is a pure function of position.
      * Cache only climate, never mutable chunks or a window-dependent result. */
     static RegionalAtlas.ClimateSource cached(Climate.Sampler sampler) {
+        return cached(sampler,null);
+    }
+    static RegionalAtlas.ClimateSource cached(Climate.Sampler sampler,Integer sea) {
         return new RegionalAtlas.ClimateSource() {
             private static final int N=32;
             private final java.util.Map<Long,WaterAtlas.Climate[]> pages=
@@ -42,7 +55,7 @@ final class AtlasClimate {
                         int cols=Math.min(N-ix,w-dx);
                         long key=((long)px<<32)|(pz&0xffffffffL);
                         var page=pages.computeIfAbsent(key,k->AtlasClimate.sample(sampler,
-                                (px*N+N/2)*64,(pz*N+N/2)*64,N));
+                                (px*N+N/2)*64,(pz*N+N/2)*64,N,sea));
                         for(int j=0;j<rows;j++)
                             System.arraycopy(page,(iz+j)*N+ix,out,(dz+j)*w+dx,cols);
                         dx+=cols;

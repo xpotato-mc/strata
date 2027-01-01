@@ -75,8 +75,11 @@ final class TropicalShelf extends BiomeSource {
         final Bank[] cache=new Bank[16];
     }
     private final ThreadLocal<Banks> banks=ThreadLocal.withInitial(Banks::new);
+    private static boolean riverBiome(Holder<Biome> b) {
+        return b.is(Biomes.RIVER) || b.is(Biomes.FROZEN_RIVER) || b.is(net.minecraft.tags.BiomeTags.IS_RIVER);
+    }
     static boolean aquatic(Holder<Biome> b) {
-        return b.is(Biomes.RIVER) || b.is(Biomes.FROZEN_RIVER) || b.is(net.minecraft.tags.BiomeTags.IS_OCEAN)
+        return riverBiome(b) || b.is(net.minecraft.tags.BiomeTags.IS_OCEAN)
                 || b.is(Region.DELTA) || b.is(Region.KELP) || b.is(Region.VENT);
     }
     Holder<Biome> bank(int x,int z,Climate.Sampler sampler) {
@@ -104,7 +107,7 @@ final class TropicalShelf extends BiomeSource {
     }
     @Override public Holder<Biome> getNoiseBiome(int x,int y,int z,Climate.Sampler sampler) {
         var original=base.getNoiseBiome(x,y,z,sampler);
-        if(layout==46 && (original.is(Biomes.RIVER) || original.is(Biomes.FROZEN_RIVER)))
+        if(layout==46 && riverBiome(original))
             original=bank(x,z,sampler);
         if(caves.isPresent() && y>=-12 && y<=8) {
             var cave=caves.get().choose(original,x,y,z,sampler);
