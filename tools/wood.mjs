@@ -155,6 +155,7 @@ for(const [code,stem,names] of [["ja_jp","ウバメガシの",["原木","板材"
   [log,plank,leaf,sap].forEach((b,i)=>l["block.strata."+b]=stem+names[i]);
   l["block.strata.riverbed"]=code==="ja_jp"?"河床の砂利":"Riverbed Gravel";
   l["generator.strata.continents"]=code==="ja_jp"?"Strata 大陸と深海":"Strata Continents";
+  l["generator.strata.tall_watershed"]=code==="ja_jp"?"Strata 大陸と深海・新水系（高度拡張）":"Strata Watershed Continents (Extended Height)";
   l["generator.strata.watershed_continents"]=code==="ja_jp"?"Strata 大陸と深海・新水系（実験用）":"Strata Watershed Continents (Experimental)";
   json(a+"lang/"+code,{
     "block.strata.river_pebbles":code==="ja_jp"?"川原の小石":"River Pebbles",

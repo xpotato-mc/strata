@@ -1,0 +1,20 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "strata:tall",
+      "generator": {
+        "type": "strata:tall_watershed",
+        "biome_source": {"type":"strata:tropical_shelf","base":{"type":"minecraft:multi_noise","preset":"minecraft:overworld"},"lagoon":"strata:lagoon","reef":"strata:coral_reef","caves":{"limestone":"strata:limestone_caves","crystal":"strata:crystal_vault","lake":"strata:subterranean_lake","volcanic":"strata:lava_tubes","fungal":"strata:fungal_caves"},"regions":{"gorge":"strata:mist_gorge","montane":"strata:montane_forest","woods":"strata:autumn_woods","marsh":"strata:salt_marsh","kelp":"strata:kelp_forest","vent":"strata:vent_field"},"inland":{"lake":"strata:upland_lake","stream":"strata:mountain_stream","delta":"strata:river_delta"}},
+        "settings":"minecraft:large_biomes"
+      }
+    },
+    "minecraft:the_nether": {
+      "type":"minecraft:the_nether",
+      "generator":{"type":"minecraft:noise","biome_source":{"type":"minecraft:multi_noise","preset":"minecraft:nether"},"settings":"minecraft:nether"}
+    },
+    "minecraft:the_end": {
+      "type":"minecraft:the_end",
+      "generator":{"type":"minecraft:noise","biome_source":{"type":"minecraft:the_end"},"settings":"minecraft:end"}
+    }
+  }
+}

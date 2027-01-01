@@ -46,8 +46,12 @@ final class TropicalShelf extends BiomeSource {
     }
     private final boolean relief,cataracts;
     private final int layout;
-    TropicalShelf forLayout(int layout) {
-        return new TropicalShelf(base,lagoon,reef,inland,regions,layout>=24?caves:Optional.empty(),layout>=16,layout>=17,layout);
+    private boolean tall;
+    TropicalShelf forLayout(int layout) {return forLayout(layout,false);}
+    TropicalShelf forLayout(int layout,boolean tall) {
+        var result=new TropicalShelf(base,lagoon,reef,inland,regions,layout>=24?caves:Optional.empty(),layout>=16,layout>=17,layout);
+        result.tall=tall;
+        return result;
     }
     private TropicalShelf(BiomeSource base,Holder<Biome> lagoon,Holder<Biome> reef,Optional<Inland> inland,Optional<Region> regions,Optional<CaveRegions> caves,boolean relief,boolean falls,int layout) {
         this.layout=layout;
@@ -105,7 +109,29 @@ final class TropicalShelf extends BiomeSource {
         b.cache[slot]=new Bank(x,z,chosen);
         return chosen;
     }
-    @Override public Holder<Biome> getNoiseBiome(int x,int y,int z,Climate.Sampler sampler) {
+  // Quart coordinates. Keep two extra samples on either side for boundary blending.
+  private static class Cache {
+   java.lang.ref.WeakReference<Climate.Sampler> ref=new java.lang.ref.WeakReference<>(null);
+   final int[] xs=new int[32], zs=new int[32];
+   @SuppressWarnings("unchecked") final Holder<Biome>[] values=(Holder<Biome>[])new Holder<?>[32];
+  }
+  private final ThreadLocal<Cache> local=ThreadLocal.withInitial(Cache::new);
+  @Override public Holder<Biome> getNoiseBiome(int x,int y,int z,Climate.Sampler sampler){
+   if(!tall || y>=-26 && y<=81)return sampleHeight(x,y,z,sampler);
+   var c=local.get();
+   if(c.ref.get()!=sampler){
+    java.util.Arrays.fill(c.values,null);
+    c.ref=new java.lang.ref.WeakReference<>(sampler);
+   }
+   int slot=(x&3)+4*(z&3)+(y<0?0:16);
+   if(c.values[slot]==null||c.xs[slot]!=x||c.zs[slot]!=z){
+    var value=sampleHeight(x,y<0?-26:81,z,sampler);
+    c.xs[slot]=x;c.zs[slot]=z;c.values[slot]=value;
+   }
+   return c.values[slot];
+  }
+
+    private Holder<Biome> sampleHeight(int x,int y,int z,Climate.Sampler sampler) {
         var original=base.getNoiseBiome(x,y,z,sampler);
         if(layout==46 && riverBiome(original))
             original=bank(x,z,sampler);

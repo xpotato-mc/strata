@@ -18,10 +18,15 @@ final class IntegratedAtlas {
     private final long seed;
     private final RegionalAtlas atlas;
     private final BiomeSource biomes;
+    private final TallRelief relief;
     IntegratedAtlas(RandomState state,int sea,long seed) {
         this(state,sea,seed,null);
     }
     IntegratedAtlas(RandomState state,int sea,long seed,BiomeSource biomes) {
+        this(state,sea,seed,biomes,false);
+    }
+    IntegratedAtlas(RandomState state,int sea,long seed,BiomeSource biomes,boolean tall) {
+        relief=tall?new TallRelief(seed,sea):null;
         this.biomes=biomes;
         this.sea=sea;
         this.seed=seed;
@@ -49,13 +54,15 @@ final class IntegratedAtlas {
     Landform.Shape merge(int x,int z,Landform.Shape original) {
         var t=tile(x,z);
         double weight=t.footprint.nativeWeight(x,z);
-        if(weight==1)return original;
+        if(weight==1)return relief==null?original:relief.apply(x,z,original,weight,original.floor());
         var planned=shape(x,z);
         if(weight==0)return planned;
-        int bed=(int)Math.round(planned.floor()+(original.floor()-planned.floor())*weight);
-        if(bed<sea)return new Landform.Shape(Landform.Kind.SEA,bed,sea,original.form());
-        return new Landform.Shape(original.kind()==Landform.Kind.SHORE?Landform.Kind.SHORE:Landform.Kind.RIDGE,
-                bed,bed,original.form());
+        double floor=planned.floor()+(original.floor()-planned.floor())*weight;
+        int bed=(int)Math.round(floor);
+        var blended=bed<sea?new Landform.Shape(Landform.Kind.SEA,bed,sea,original.form())
+                :new Landform.Shape(original.kind()==Landform.Kind.SHORE?Landform.Kind.SHORE:Landform.Kind.RIDGE,
+                        bed,bed,original.form());
+        return relief==null?blended:relief.apply(x,z,blended,weight,floor);
     }
     Landform.Shape shape(int x,int z) {
         var t=tile(x,z);
@@ -67,7 +74,9 @@ final class IntegratedAtlas {
         var b=t.w.body(x,z);
         return b!=null && b.kind()==LakeDistricts.Kind.OCEAN?Landform.Kind.SEA:Landform.Kind.LAKE;
     }
-    private static int join(int bed,int low,java.util.function.IntFunction<net.minecraft.world.level.block.state.BlockState> read) {
+    private int join(int bed,int low,java.util.function.IntFunction<net.minecraft.world.level.block.state.BlockState> read) {
+        // The extended underground belongs to the deep generator.
+        if(relief!=null)low=Math.max(low,-96);
         int y=Math.max(low+5,bed-11);
         while(y>low+5 && !read.apply(y-1).blocksMotion()) y--;
         return y;
@@ -135,7 +144,8 @@ final class IntegratedAtlas {
         }
         if(c.river() || c.top()>c.bed()) {
             var mask=((ProtoChunk)chunk).getOrCreateCarvingMask(GenerationStep.Carving.AIR);
-            for(int y=c.bed()-5;y<=c.top();y++)mask.set(x&15,y,z&15);
+            int bottom=relief==null?c.bed()-5:Math.max(-96,c.bed()-5);
+            for(int y=bottom;y<=c.top();y++)mask.set(x&15,y,z&15);
         }
     }
     void biomes(ChunkAccess chunk,Tile t,TropicalShelf shelf,Registry<Biome> registry,Landform.Shape[] shapes) {
@@ -176,11 +186,25 @@ final class IntegratedAtlas {
                 else if(!original.is(net.minecraft.tags.BiomeTags.IS_OCEAN))target=c.bed()<sea-24?deep:ocean;
             } else if(TropicalShelf.aquatic(original) || original.equals(shelf.lagoon) || original.equals(shelf.reef))
                 target=shelf.bank(x>>2,z>>2,owner.sampler());
-            if(target!=null)patches[i]=new Patch(c.bed()-4,chunk.getMaxBuildHeight(),target);
+            if(target!=null)patches[i]=new Patch(c.bed()-4,relief==null?chunk.getMaxBuildHeight():c.top()+16,target);
         }
-        chunk.fillBiomesFromNoise((x,y,z,s)->{
+        net.minecraft.world.level.biome.BiomeResolver resolver=(x,y,z,s)->{
             var patch=patches[(x&3)+4*(z&3)];
             return patch!=null && y*4>=patch.bottom && y*4<=patch.top?patch.biome:chunk.getNoiseBiome(x,y,z);
-        },owner.sampler());
+        };
+        if(relief==null) {
+            chunk.fillBiomesFromNoise(resolver,owner.sampler());
+            return;
+        }
+        // Do not materialize the shared upper and lower bands for a surface correction.
+        int min=Integer.MAX_VALUE,max=Integer.MIN_VALUE;
+        for(var patch:patches)if(patch!=null) {
+            min=Math.min(min,patch.bottom);
+            max=Math.max(max,patch.top);
+        }
+        if(min>max)return;
+        var pos=chunk.getPos();
+        for(int i=Math.max(0,chunk.getSectionIndex(min));i<=Math.min(chunk.getSectionsCount()-1,chunk.getSectionIndex(max));i++)
+            chunk.getSection(i).fillBiomesFromNoise(resolver,owner.sampler(),pos.x*4,chunk.getSectionYFromSectionIndex(i)*4,pos.z*4);
     }
 }

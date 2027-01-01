@@ -58,13 +58,25 @@ final class RiverReservation {
             var b=piece.getBoundingBox();
             if(b.getXSpan()<4 || b.getZSpan()<4 || b.getYSpan()<3)continue;
             int x=b.getCenter().getX(),z=b.getCenter().getZ();
-            if(g.waterProfile(state.randomState(),x,z,0).wet())return true;
+            var center=g.waterProfile(state.randomState(),x,z,0);
+            if(center.wet())return true;
+            var bounds=net.minecraft.world.level.LevelHeightAccessor.create(g.getMinY(),g.getGenDepth());
+            if(g.tall && !supported(g.getBaseColumn(x,z,bounds,state.randomState()),center.floor()))return true;
             for(int u:new int[]{b.minX()+1,b.maxX()-1})for(int v:new int[]{b.minZ()+1,b.maxZ()-1}) {
                 var s=g.waterProfile(state.randomState(),u,v,0);
                 if(s.water()-s.floor()>=2)return true;
+                if(g.tall && (Math.abs(s.floor()-center.floor())>4 ||
+                        !supported(g.getBaseColumn(u,v,bounds,state.randomState()),s.floor())))return true;
             }
         }
         return false;
+    }
+
+    // Check real, pre-placement solid columns. A high dirt shelf may have
+    // dry corners yet no load-bearing rock below it. Never request world chunks.
+    static boolean supported(net.minecraft.world.level.NoiseColumn column,int y) {
+        for(int d=0;d<4;d++)if(!column.getBlock(y-d).blocksMotion())return false;
+        return true;
     }
 
     static boolean reachable(ChunkPos origin,BoundingBox box) {

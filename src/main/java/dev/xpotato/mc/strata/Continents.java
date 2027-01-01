@@ -27,12 +27,16 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-final class Continents extends NoiseBasedChunkGenerator {
+final class Continents extends HeightBands {
     private static final MapCodec<Continents> FORMAT=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base),
             com.mojang.serialization.Codec.intRange(1,45).optionalFieldOf("layout",1).forGetter(g->g.layout)
     ).apply(b,Continents::new));
+    private static final MapCodec<Continents> TALL=RecordCodecBuilder.mapCodec(b->b.group(
+            BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
+            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base)
+    ).apply(b,(source,settings)->new Continents(source,settings,46,true)));
     private static final MapCodec<Continents> INTEGRATED=RecordCodecBuilder.mapCodec(b->b.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(Continents::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g->g.base)
@@ -42,17 +46,21 @@ final class Continents extends NoiseBasedChunkGenerator {
         registry.register("continents",()->FORMAT);
         registry.register("river_lab_v17",()->RiverLab.FORMAT);
         registry.register("river_overworld",()->RiverOverworld.FORMAT);
+        registry.register("tall_watershed",()->TALL);
         registry.register("watershed_continents",()->INTEGRATED);
         registry.register(bus);
     }
     final Holder<NoiseGeneratorSettings> base;
     final int layout;
     private Continents(BiomeSource source,Holder<NoiseGeneratorSettings> settings,int layout) {
-        super(source instanceof TropicalShelf shelf?shelf.forLayout(layout):source,layout>=2?Basins.expand(settings,layout):settings);
+        this(source,settings,layout,false);
+    }
+    private Continents(BiomeSource source,Holder<NoiseGeneratorSettings> settings,int layout,boolean tall) {
+        super(source instanceof TropicalShelf shelf?shelf.forLayout(layout,tall):source,layout>=2?Basins.expand(settings,layout):settings,tall);
         this.base=settings;
         this.layout=layout;
     }
-    @Override protected MapCodec<? extends ChunkGenerator> codec() { return layout==46?INTEGRATED:FORMAT; }
+    @Override protected MapCodec<? extends ChunkGenerator> codec() { return tall?TALL:layout==46?INTEGRATED:FORMAT; }
 
     private volatile IntegratedAtlas integrated;
     private volatile long worldSeed;
@@ -67,7 +75,7 @@ final class Continents extends NoiseBasedChunkGenerator {
     }
     synchronized IntegratedAtlas atlas(RandomState state) {
         if(integrated==null || integrated.owner!=state)
-            integrated=new IntegratedAtlas(state,getSeaLevel()-1,worldSeed,getBiomeSource());
+            integrated=new IntegratedAtlas(state,getSeaLevel()-1,worldSeed,getBiomeSource(),tall);
         return integrated;
     }
     RiverReservation reservation(RandomState state) {
@@ -163,9 +171,9 @@ final class Continents extends NoiseBasedChunkGenerator {
     }
 
     @Override public NoiseColumn getBaseColumn(int x,int z,LevelHeightAccessor world,RandomState state) {
-        if(layout==46 && atlas(state).tile(x,z).core(x,z)) return atlas(state).column(x,z,world,super.getBaseColumn(x,z,world,state));
-        var column=super.getBaseColumn(x,z,world,state);
-        int top=world.getMaxBuildHeight()-1;
+        if(layout==46 && atlas(state).tile(x,z).core(x,z)) return atlas(state).column(x,z,world,extend(super.getBaseColumn(x,z,world,state),world));
+        var column=extend(super.getBaseColumn(x,z,world,state),world);
+        int top=(tall?320:world.getMaxBuildHeight())-1;
         while(top>=world.getMinBuildHeight() && column.getBlock(top).isAir()) top--;
         int floor=top;
         while(floor>=world.getMinBuildHeight() && !column.getBlock(floor).blocksMotion()) floor--;
@@ -313,6 +321,11 @@ final class Continents extends NoiseBasedChunkGenerator {
     }
 
     @Override public void buildSurface(ChunkAccess chunk,WorldGenerationContext context,RandomState state,
+            StructureManager structures,BiomeManager biomes,Registry<Biome> registry,Blender blender) {
+        surface(chunk,()->buildTerrain(chunk,context,state,structures,biomes,registry,blender));
+    }
+
+    private void buildTerrain(ChunkAccess chunk,WorldGenerationContext context,RandomState state,
             StructureManager structures,BiomeManager biomes,Registry<Biome> registry,Blender blender) {
         var integration=layout==46?atlas(state):null;
         var origin=chunk.getPos();

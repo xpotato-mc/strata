@@ -1,0 +1,112 @@
+package dev.xpotato.mc.strata;
+
+import java.util.List;
+import java.util.function.Predicate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.*;
+import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder("strata")
+@PrefixGameTestTemplate(false)
+public final class HeightTests {
+    @GameTest(templateNamespace="strata",template="channel",timeoutTicks=1200)
+    public static void heightBands(GameTestHelper h) {
+        var reg=h.getLevel().registryAccess();
+        var g=(Continents)reg.registryOrThrow(Registries.WORLD_PRESET)
+                .get(ResourceLocation.parse("strata:tall_watershed")).overworld().orElseThrow().generator();
+        long seed=8820207447823036703L;
+        var state=RandomState.create(g.generatorSettings().value(),reg.registryOrThrow(Registries.NOISE).asLookup(),seed);
+        g.createState(reg.registryOrThrow(Registries.STRUCTURE_SET).asLookup(),state,seed);
+
+        var slab=new net.minecraft.world.level.NoiseColumn(90,new net.minecraft.world.level.block.state.BlockState[]{
+                Blocks.AIR.defaultBlockState(),Blocks.STONE.defaultBlockState(),Blocks.STONE.defaultBlockState(),
+                Blocks.DIRT.defaultBlockState(),Blocks.GRASS_BLOCK.defaultBlockState()});
+        h.assertTrue(!RiverReservation.supported(slab,93)&&RiverReservation.supported(slab,94),"floating shelf");
+        var level=h.getLevel();
+        var registry=reg.registryOrThrow(Registries.BIOME);
+        var bounds=net.minecraft.world.level.LevelHeightAccessor.create(-1024,2048);
+        h.assertTrue(HeightBands.enabled(g) && g.getMinY()==-96,"Strata noise band");
+        var structures=new StructureManager(level,level.getServer().getWorldData().worldGenOptions(),null) {
+            @Override public List<StructureStart> startsForStructure(ChunkPos pos,Predicate<Structure> filter) {
+                return List.of();
+            }
+        };
+        var blender=Blender.empty();
+        var biomes=new BiomeManager((a,b,c)->g.getBiomeSource().getNoiseBiome(a,b,c,state.sampler()),seed);
+        for(int[] point:new int[][]{{-1870,329},{532,1563},{281,-635}}) {
+            int x=point[0],z=point[1];
+            var chunk=new ProtoChunk(new ChunkPos(x>>4,z>>4),UpgradeData.EMPTY,bounds,registry,null);
+            if(HeightBands.SHARE)HeightBands.prepare(registry,chunk.getSections());
+            g.createBiomes(state,blender,structures,chunk).join();
+            chunk.setPersistedStatus(ChunkStatus.BIOMES);
+            g.fillFromNoise(blender,state,structures,chunk).join();
+            chunk.setPersistedStatus(ChunkStatus.NOISE);
+            g.buildSurface(chunk,new WorldGenerationContext(g,bounds),state,structures,biomes,registry,blender);
+            var column=g.getBaseColumn(x,z,bounds,state);
+            for(int y:new int[]{-1024,-1023,-512,-97,320,1023}) {
+                var expected=y==-1024?Blocks.BEDROCK:y<0?Blocks.DEEPSLATE:Blocks.AIR;
+                h.assertTrue(chunk.getBlockState(new BlockPos(x,y,z)).is(expected) && column.getBlock(y).is(expected),"height "+y);
+            }
+            for(int y=-96;y<-90;y++)h.assertTrue(!chunk.getBlockState(new BlockPos(x,y,z)).is(Blocks.BEDROCK),"old floor");
+            chunk.setBlockState(new BlockPos(x,-512,z),Blocks.GOLD_BLOCK.defaultBlockState(),false);
+            h.assertTrue(chunk.getBlockState(new BlockPos(x,-512,z)).is(Blocks.GOLD_BLOCK)
+                    && chunk.getBlockState(new BlockPos(x,-496,z)).is(Blocks.DEEPSLATE),"shared write");
+            int actual=chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x,z);
+            int predicted=g.getBaseHeight(x,z,Heightmap.Types.WORLD_SURFACE_WG,bounds,state)-1;
+            System.out.println("HEIGHT26 x="+x+" z="+z+" predicted="+predicted+" actual="+actual);
+            h.assertTrue(actual==predicted,"surface mismatch "+actual+" vs "+predicted);
+        }
+        // Exercise first writes on distinct wrappers using the same two templates.
+        var initial=new net.minecraft.world.level.chunk.LevelChunkSection(registry).getBiomes();
+        var wrappers=new HeightBands.Uniform[128];
+        for(int i=0;i<128;i++)wrappers[i]=new HeightBands.Uniform((i&1)==0,initial);
+        java.util.stream.IntStream.range(0,128).parallel().forEach(i->{
+            if(i%4<2)wrappers[i].setBlockState(0,0,0,Blocks.GOLD_BLOCK.defaultBlockState());
+            wrappers[i].recalcBlockCounts();
+        });
+        for(int i=0;i<128;i++){
+            var section=wrappers[i];
+            var original=(i&1)==0?Blocks.DEEPSLATE:Blocks.AIR;
+            h.assertTrue(section.hasOnlyAir()==(i%4==3),"empty count "+i);
+            h.assertTrue(section.getBlockState(0,0,0).is(i%4<2?Blocks.GOLD_BLOCK:original),"isolation "+i);
+            if(i%4==2)for(int k=0;k<4096;k++)
+                h.assertTrue(section.getBlockState(k&15,k>>8,(k>>4)&15).is(Blocks.DEEPSLATE),"shared stone");
+        }
+        System.out.println("HEIGHT26_COW_OK");
+        var live=level.getServer().getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse("strata:height_check")));
+        h.assertTrue(live!=null && live.getMinBuildHeight()==-1024 && live.getMaxBuildHeight()==1024,"dimension");
+        var c=live.getChunk(0,0);
+        System.out.println("LIVE26 "+c.getSectionsCount()+" sections shared="+java.util.Arrays.stream(c.getSections()).filter(HeightBands::canRepeat).count());
+        var pos=new BlockPos(2,-700,2);
+        var prev=pos.above(16);
+        var high=new BlockPos(2,1023,2);
+        live.setBlock(pos,Blocks.GOLD_BLOCK.defaultBlockState(),2);
+        live.setBlock(high,Blocks.GLASS.defaultBlockState(),2);
+        var tag=net.minecraft.world.level.chunk.storage.ChunkSerializer.write(live,c);
+        var back=net.minecraft.world.level.chunk.storage.ChunkSerializer.read(live,live.getPoiManager(),new net.minecraft.world.level.chunk.storage.RegionStorageInfo("height26",live.dimension(),"chunk"),c.getPos(),tag);
+        h.assertTrue(back.getBlockState(pos).is(Blocks.GOLD_BLOCK)&&back.getBlockState(high).is(Blocks.GLASS)
+                &&back.getBlockState(prev).is(Blocks.DEEPSLATE),"readback");
+        for(int y=-1024;y<1024;y++) {
+            var at=new BlockPos(2,y,2);
+            h.assertTrue(back.getBlockState(at)==c.getBlockState(at)&&back.getNoiseBiome(0,y>>2,0).equals(c.getNoiseBiome(0,y>>2,0)),"roundtrip "+y);
+        }
+        System.out.println("LIVE26 READBACK_OK");
+        h.succeed();
+    }
+}

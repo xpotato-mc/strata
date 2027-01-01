@@ -63,7 +63,12 @@ final class AtlasBlocks {
         boolean marsh=terrain.floodplain.columns.containsKey(p);
         boolean rock=!terrain.rocks.isEmpty() && terrain.rocks.containsKey(new OutletSurvey.Pos(x,z));
         int aquifer=-18+(int)Math.round(12*table.getValue(x/180.0,z/180.0));
-        for(int y=low;y<=high;y++) {
+        int active=low==-1024?-96:low;
+        if(active>low) {
+            java.util.Arrays.fill(blocks,1,active-low,Blocks.DEEPSLATE.defaultBlockState());
+            blocks[0]=Blocks.BEDROCK.defaultBlockState();
+        }
+        for(int y=active;y<=high;y++) {
             BlockState b;
             if(y==low) b=Blocks.BEDROCK.defaultBlockState();
             else if(y>c.top()) b=curtain(y==high);
@@ -87,7 +92,7 @@ final class AtlasBlocks {
                     RiverNoise.sample(x,z,5,321)>0?Blocks.MUD:Blocks.GRASS_BLOCK).defaultBlockState();
             else if(deposit!=null && c.bed()-y<deposit.depth())
                 b=sediment.layer(p,deposit,c.bed()-y,c.top()>c.bed());
-            else if(y<=c.bed()-12 && y<32 && y>low+5 && cavity.getValue(x/42.0,y/23.0,z/42.0)>.56) {
+            else if(y<=c.bed()-12 && y<32 && y>active+5 && cavity.getValue(x/42.0,y/23.0,z/42.0)>.56) {
                 if(y>aquifer) continue;
                 b=Blocks.WATER.defaultBlockState();
             } else if(face!=null && c.bed()-y<face.depth())b=face.layer(y,c.bed()-y);
