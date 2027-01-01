@@ -6,6 +6,13 @@
   "mixins": [
     "LaneMixin",
     "BoatMixin",
+    "SorterAccess",
+    "ForwardQueue",
+    "PlayerLead",
+    "DrySetup",
+    "DryCells",
+    "GridCorners",
+    "GridFill",
     "RiverIceMixin",
     "TreeFeatureMixin",
     "MobCategoryMixin",

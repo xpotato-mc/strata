@@ -25,8 +25,36 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("strata")
 @PrefixGameTestTemplate(false)
 public final class HeightTests {
+    private static void checkFlightQueue(GameTestHelper h) {
+        class Queue extends net.minecraft.server.level.ChunkTaskPriorityQueue<String> {
+            Queue(){super("strata_flight_test",4);}
+            void put(int x,int z,String value){
+                submit(java.util.Optional.of(value),ChunkPos.asLong(x,z),Math.max(Math.abs(x),Math.abs(z)));
+            }
+            String take(){return pop().findFirst().orElseThrow().left().orElseThrow();}
+        }
+        var q=new Queue();
+        q.put(-1,0,"behind");
+        q.put(0,1,"side");
+        q.put(2,0,"east2");
+        q.put(3,0,"east3");
+        q.put(4,0,"east4");
+        ((FlightBias)q).strata$heading(new FlightBias.Heading(0,0,1,0,System.nanoTime()));
+        h.assertTrue(q.take().equals("east2") && q.take().equals("east3") && q.take().equals("east4"),"forward order");
+        h.assertTrue(q.take().equals("behind"),"FIFO turn");
+        q.put(1,0,"east1");
+        ((FlightBias)q).strata$heading(new FlightBias.Heading(0,0,1,0,System.nanoTime()-2_000_000_000L));
+        h.assertTrue(q.take().equals("side") && q.take().equals("east1") && q.pop()==null,"expired heading");
+        q.put(1,0,"old");
+        q.put(0,-2,"north");
+        ((FlightBias)q).strata$heading(new FlightBias.Heading(0,0,0,-1,System.nanoTime()));
+        h.assertTrue(q.take().equals("north") && q.take().equals("old") && q.pop()==null,"north turn");
+    }
+
+
     @GameTest(templateNamespace="strata",template="channel",timeoutTicks=1200)
     public static void heightBands(GameTestHelper h) {
+        checkFlightQueue(h);
         var reg=h.getLevel().registryAccess();
         var g=(Continents)reg.registryOrThrow(Registries.WORLD_PRESET)
                 .get(ResourceLocation.parse("strata:tall_watershed")).overworld().orElseThrow().generator();
