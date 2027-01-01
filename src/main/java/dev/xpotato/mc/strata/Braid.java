@@ -28,7 +28,9 @@ final class Braid {
             if(before.size()<21 || after.size()<22)continue;
             var m=after.getFirst();var c=t.cell(m);
             if(c==null || c.kind()==Kind.STREAM)continue;
-            int tag=Objects.hash(n.x(),n.z(),n.flow()*37);
+            // Avoid the linear hash's short cycles on a 64-block lattice.
+            int tag=new SplittableRandom(((long)n.x()<<32) ^ Integer.toUnsignedLong(n.z())
+                    ^ (0x9e3779b97f4a7c15L*n.flow())).nextInt();
             if(Math.floorMod(tag,c.kind()==Kind.GREAT?3:7)!=1)continue;
             var a=before.get(before.size()-21);var b=after.get(21);
             int dx=b.x()-a.x(),dz=b.z()-a.z();
@@ -49,26 +51,34 @@ final class Braid {
             }
             Arrays.sort(spans);
             int width=Math.clamp(spans[2],3,15);
+            // Signed distance from the local chord. Prefer the inside of bends.
+            double bend=(dx*(double)(a.z()-m.z())-dz*(double)(a.x()-m.x()))/Math.hypot(dx,dz);
+            double patch=RiverNoise.sample(m.x(),m.z(),173,731);
+            double chance=Math.clamp(.57+.055*(width-5)+.21*patch+.045*Math.min(4,Math.abs(bend)),.30,.94);
+            if(draw(tag,1)>=chance)continue;
             int radius=Math.clamp(4+width+width/2+Math.floorMod(tag/13,3),9,20);
-            int sign=Math.floorMod(tag/31,2)*2-1;
-            int dir=tag%2==0?1:-1;
+            int sign=Math.abs(bend)>.9?(bend>0?1:-1):(draw(tag,2)<.5?1:-1);
+            int dir=draw(tag,3)<.5?1:-1;
             int start=splits.size(),main=0;
+            // Slide along the axis, keeping the original tile and safety checks.
+            int drift=(int)Math.round((draw(tag,4)*2-1)*Math.min(10,26-radius));
             for(int r=radius;r>=9 && main==0;r-=2) {
-                if(place(t,water,n,frame,before,after,c,sign,tag,width,0,r))main=r;
-                else if(place(t,water,n,frame,before,after,c,-sign,tag,width,0,r)){
+                if(place(t,water,n,frame,before,after,c,sign,tag,width,drift,r))main=r;
+                else if(place(t,water,n,frame,before,after,c,-sign,tag,width,drift,r)){
                     main=r;sign=-sign;
                 }
             }
-            if(main==0)continue;
-            if(c.kind()!=Kind.GREAT && width<7)continue;
-            // Offset bars return separately to the trunk, with a wet gap.
-            int gap=2+Math.floorMod(tag/37,3);
-            int shortR=Math.clamp(5+width/2,7,10);
+            if(main==0 || width<6 || draw(tag,5)>.43+.09*(width-6)+.26*patch)continue;
+            // Short arms return independently. A third island needs a broad reach.
+            int gap=2+(int)(draw(tag,6)*4);
+            int shortR=Math.clamp(5+width/2+(int)(draw(tag,7)*3)-1,7,10);
+            int centre=drift/3;
             boolean left=place(t,water,n,frame,before,after,c,-sign,tag+47,width,
-                    dir*(shortR+gap),shortR);
-            int tail=Math.max(7,shortR-1);
-            boolean right=place(t,water,n,frame,before,after,c,-sign,tag+73,width,
-                    -dir*(tail+gap),tail);
+                    centre+dir*(shortR+gap),shortR);
+            int tail=7+(int)(draw(tag,8)*3);
+            boolean right=(!left || width>=8 && draw(tag,9)<.55+.28*patch)
+                    && place(t,water,n,frame,before,after,c,-sign,tag+73,width,
+                    centre-dir*(tail+2+(int)(draw(tag,10)*4)),tail);
             if(!left && !right) {
                 int shift=dir*(5+Math.floorMod(tag/23,4));
                 place(t,water,n,frame,before,after,c,-sign,tag+47,width,shift,Math.max(7,main-4));
@@ -76,6 +86,10 @@ final class Braid {
             if(splits.size()>start+1)triples.add(m);
             if(left && right)trains.add(m);
         }
+    }
+
+    private static double draw(int tag,int salt) {
+        return new SplittableRandom(((long)tag<<32) ^ salt).nextDouble();
     }
 
     private boolean place(AtlasTerrain t,Map<Pos,Cell> water,ValleyNetwork.Point n,Frame frame,

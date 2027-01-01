@@ -59,6 +59,7 @@ public final class RegionalAudit {
         };
         var wide=new RegionalAtlas(climate,62,GORGES,CURVES).window(new RegionalAtlas.Box(0,0,8192));
         if(CURVES) CurveAudit.run(seed,wide);
+        if(CURVES) ShoalProfileAudit.run(seed,wide);
         if(GORGES) measure(seed,wide,new Highlands(climate,62));
         var other=new RegionalAtlas(climate,62,GORGES,CURVES);
         var corner=new RegionalAtlas.Box(-4096,4096,512);

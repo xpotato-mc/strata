@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.151'
 }
 group = 'dev.xpotato.mc'
-version = '0.64.0-alpha.13'
+version = '0.64.0-alpha.14'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 base.archivesName = 'strata-neoforge-1.21.1'
 def surveyBiome = providers.environmentVariable('STRATA_SPAWN_SURVEY').orNull
@@ -17,7 +17,7 @@ sourceSets {
     atlas {}
     gameTest {
         if (spawnSurvey) java.include '**/SpawnSurvey.java'
-        else if (hydroSurvey) java.include '**/BankView.java', '**/CurveAudit.java', '**/GorgeView.java', '**/FallTest.java', '**/RegionalAudit.java', '**/AtlasReplay.java', '**/AtlasBlockAudit.java', '**/StreamSectionTest.java', '**/HydrologySurvey.java', '**/DrainageChecks.java', '**/DrainageAtlas.java', '**/ReliefAudit.java', '**/ValleyRelief.java', '**/BasinChecks.java', '**/BasinPreparation.java', '**/LandscapeEvolution.java', '**/EvolutionAudit.java', '**/BankAudit.java', '**/DryBasin.java', '**/StageTree.java', '**/JoinAudit.java', '**/ValleySearch.java', '**/SlopeSurvey.java'
+        else if (hydroSurvey) java.include '**/ShoalProfileAudit.java', '**/BankView.java', '**/CurveAudit.java', '**/GorgeView.java', '**/FallTest.java', '**/RegionalAudit.java', '**/AtlasReplay.java', '**/AtlasBlockAudit.java', '**/StreamSectionTest.java', '**/HydrologySurvey.java', '**/DrainageChecks.java', '**/DrainageAtlas.java', '**/ReliefAudit.java', '**/ValleyRelief.java', '**/BasinChecks.java', '**/BasinPreparation.java', '**/LandscapeEvolution.java', '**/EvolutionAudit.java', '**/BankAudit.java', '**/DryBasin.java', '**/StageTree.java', '**/JoinAudit.java', '**/ValleySearch.java', '**/SlopeSurvey.java'
         else java.exclude '**/SpawnSurvey.java', '**/HydrologySurvey.java'
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
