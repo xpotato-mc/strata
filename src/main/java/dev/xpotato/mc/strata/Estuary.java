@@ -4,7 +4,7 @@ import java.util.*;
 import static dev.xpotato.mc.strata.OutletSurvey.Pos;
 import static dev.xpotato.mc.strata.AtlasTerrain.side;
 
-/** Sea-level shoulders and submerged sand tongues around admitted outlets.
+/** Landward tidal shoulders and shallow sand margins around admitted outlets.
  * Run once before releasing the rasterized axes, only for integrated terrain. */
 final class Estuary {
     private record Cut(int depth,boolean sand) {}
@@ -73,7 +73,7 @@ final class Estuary {
                 int x=a.x(),z=a.z();
                 double u=(x-tip.x())*dx+(z-tip.z())*dz;
                 double v=(z-tip.z())*dx-(x-tip.x())*dz;
-                if(u< -36 || u>24 || Math.abs(v)>width+6 || !surface.contains(x,z))continue;
+                if(u< -46 || u>20 || Math.abs(v)>width+7 || !surface.contains(x,z))continue;
                 var old=water.get(a);
                 if(old!=null) {
                     if(own.contains(a))q.add(a);
@@ -81,17 +81,26 @@ final class Estuary {
                 }
                 if(t.protectedBed(a) || t.braid.bars.containsKey(a) || t.gravelFlat.columns.containsKey(a)
                         || t.bankRelief.columns.containsKey(a) || t.floodplain.columns.containsKey(a))continue;
+                // The ocean is already connected. Never paint the axis footprint
+                // onto submerged shelf, even when the solver tip lies offshore.
                 int h=surface.height(x,z);
-                if(u>=0 && h<sea)open=true;
-                // Stop before high bluffs or deep water. Do not bridge two
-                // independent mouths, nor expose a side outlet above sea level.
-                if(h>sea+3 || h<sea-5)continue;
-                double f=Math.clamp((u+36)/46.,0,1);
+                if(h<sea) {open=true;continue;}
+                if(h>sea+3)continue;
+                var ground=t.column(x,z);
+                if(ground.bed()<sea || ground.top()!=ground.bed() || ground.bed()>sea+3)continue;
+                // Measure the local shoreline along the outlet heading. On
+                // oblique coasts each bank opens at a different chainage.
+                int inland=1;
+                for(;inland<=36;inland++) {
+                    int sx=x+(int)Math.round(dx*inland),sz=z+(int)Math.round(dz*inland);
+                    if(!surface.contains(sx,sz) || surface.height(sx,sz)<sea)break;
+                }
+                double f=smooth(1-inland/37.);
                 double shift=3.4*RiverNoise.sample(x,z,19,2543);
                 double r=Math.abs(v-shift);
-                double w=1.5+width*f*(1-.38*Math.max(0,(u-9)/15.))
-                        +1.5*RiverNoise.sample(x,z,8,2549);
-                if(r>w)continue;
+                double w=(2+width*f+1.5*RiverNoise.sample(x,z,8,2549))
+                        *smooth((u+46)/18.)*smooth((20-u)/16.);
+                if(w<=0 || r>=w)continue;
                 boolean safe=true;
                 for(int d=0;d<4;d++) {
                     var b=side(a,d);
@@ -101,11 +110,9 @@ final class Estuary {
                     }
                 }
                 if(!safe)continue;
-                boolean sand=r>w*.48;
-                int depth=sand?1+(r<w*.73?1:0):kind==RiverScale.Kind.GREAT?4:3;
-                // Limit sediment accumulation to one block below the shoal;
-                // the navigation lane and original bed remain untouched.
-                accepted.put(a,new Cut(Math.max(depth,sea-h-(sand?1:0)),sand));
+                double core=smooth(1-r/w)*smooth((inland-1)/8.);
+                int depth=1+(int)Math.round((kind==RiverScale.Kind.GREAT?3:2)*core);
+                accepted.put(a,new Cut(depth,depth==1 || r>w*.55));
                 q.add(a);
             }
         }
@@ -114,5 +121,10 @@ final class Estuary {
             water.put(p,new RiverScale.Cell(sea,kind,cut.sand?RiverScale.Form.INNER:RiverScale.Form.WIDE));
             pools.put(p,cut.depth);
         });
+    }
+
+    private static double smooth(double v) {
+        double a=Math.clamp(v,0,1);
+        return a*a*(3-2*a);
     }
 }

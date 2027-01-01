@@ -38,7 +38,7 @@ final class IntegratedAtlas {
             var t=atlas.window(new RegionalAtlas.Box(cx,cz,WaterFootprint.RADIUS));
             t.terrain().estuaries();
             t.terrain().headwaters((a,b)->biomes!=null &&
-                    biomes.getNoiseBiome(a>>2,16,b>>2,owner.sampler()).is(Biomes.DESERT));
+                    biomes.getNoiseBiome(a>>2,t.terrain().cell(new OutletSurvey.Pos(a,b)).y()>>2,b>>2,owner.sampler()).is(Biomes.DESERT));
             t.terrain().taperBanks(t.terrain().oases.banks.keySet());
             t.terrain().axis.clear();
             var blocks=new AtlasBlocks(t.terrain(),seed);

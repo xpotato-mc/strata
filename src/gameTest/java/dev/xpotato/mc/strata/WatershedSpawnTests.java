@@ -50,6 +50,23 @@ public final class WatershedSpawnTests {
         shoulders+=landing.supportedBanks();
         h.assertTrue(terrain.estuaryColumns>0 && shoulders>0,"missing estuary or bank taper");
         System.out.println("LANDSCAPE22 sand="+pool+" fringe="+fringe+" mouth="+mouths+" shoulder="+shoulders);
+        var mouth=g.atlas(state).tile(-1728,2848).w();
+        var reference=new RegionalAtlas(AtlasClimate.cached(state.sampler(),62),62,true,true,true)
+                .window(mouth.box());
+        int shelf=0,cut=0;
+        for(int z=2768;z<2928;z++)for(int x=-1808;x< -1648;x++) {
+            var before=reference.column(x,z);
+            var after=mouth.column(x,z);
+            if(before.river() || before.top()>before.bed()) {
+                h.assertTrue(before.equals(after),"changed original channel or shelf at "+x+","+z);
+                if(!before.river())shelf++;
+            } else if(after.river()) {
+                cut++;
+                h.assertTrue(after.top()==62 && after.bed()<62,"invalid tidal stage");
+            }
+        }
+        h.assertTrue(shelf>1000 && cut>30,"missing marine shelf or landward widening");
+        System.out.println("MOUTH23 shelf="+shelf+" cut="+cut);
         h.succeed();
     }
 }
