@@ -100,6 +100,14 @@ public final class HeightTests {
         h.assertTrue(shapes[0].floor()==90 && shapes[8*16+3].floor()>90 && shapes[8*16+3].floor()<100,"slope");
         System.out.println("VILLAGE27_OK");
         // Exercise first writes on distinct wrappers using the same two templates.
+        var decode=new HeightBands.Decode();decode.client=true;
+        var packet=new net.minecraft.world.level.chunk.LevelChunkSection(registry);
+        var received=HeightBands.receive(packet,decode);
+        var repeated=HeightBands.duplicate(received);
+        h.assertTrue(HeightBands.canRepeat(received) && received.getBiomes()==packet.getBiomes()
+                && repeated.getBiomes() instanceof net.minecraft.world.level.chunk.PalettedContainer<?>
+                && repeated.getBiomes()!=received.getBiomes(),"native client palette");
+        System.out.println("NATIVE28_OK");
         var initial=new net.minecraft.world.level.chunk.LevelChunkSection(registry).getBiomes();
         var wrappers=new HeightBands.Uniform[128];
         for(int i=0;i<128;i++)wrappers[i]=new HeightBands.Uniform((i&1)==0,initial);
