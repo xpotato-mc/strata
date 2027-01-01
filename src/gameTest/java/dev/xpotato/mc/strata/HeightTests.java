@@ -136,6 +136,7 @@ public final class HeightTests {
         var live=level.getServer().getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse("strata:height_check")));
         h.assertTrue(live!=null && live.getMinBuildHeight()==-1024 && live.getMaxBuildHeight()==1024,"dimension");
         verifyBeard(h,live);
+        verifySurvey(h,g,state,bounds);
         var c=live.getChunk(0,0);
         System.out.println("LIVE26 "+c.getSectionsCount()+" sections shared="+java.util.Arrays.stream(c.getSections()).filter(HeightBands::canRepeat).count());
         var pos=new BlockPos(2,-700,2);
@@ -207,6 +208,32 @@ public final class HeightTests {
             h.assertTrue(edges>100 && walls*20<edges && longest<30,"sparse channel, steep or straight banks "+center);
         }
         h.succeed();
+    }
+
+    private static void verifySurvey(GameTestHelper h,Continents g,RandomState state,
+            net.minecraft.world.level.LevelHeightAccessor bounds) {
+        int count=0;
+        for(int[] point:new int[][]{{-1872,328},{532,1560},{280,-636},{1488,-2136},{-4,-4},{0,0}}) {
+            int x0=point[0],z0=point[1];
+            var cell=new SurveyCell(g,state,x0,z0);
+            try {
+                var points=new java.util.ArrayList<Long>();
+                for(int i=0;i<32;i++) {
+                    int offset=i<16?i:((31-i)*7)&15;
+                    points.add(ChunkPos.asLong(x0+(offset&3),z0+(offset>>2)));
+                }
+                int[] floors=cell.floors(points,bounds.getMinBuildHeight()-1);
+                for(int i=0;i<32;i++) {
+                    int offset=i<16?i:((31-i)*7)&15;
+                    int x=x0+(offset&3),z=z0+(offset>>2);
+                    int expected=g.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,bounds,state)-1;
+                    int actual=g.surveyBed(x,z,bounds,state,floors[i]);
+                    h.assertTrue(actual==expected,"shared survey mismatch at "+x+","+z+" "+actual+" vs "+expected);
+                    count++;
+                }
+            } finally {cell.stopInterpolation();}
+        }
+        System.out.println("SURVEY33_OK "+count);
     }
 
     private static void verifyBeard(GameTestHelper h,net.minecraft.server.level.ServerLevel live) {

@@ -6,6 +6,8 @@ Minecraft Java 1.21.1、NeoForge 21.1.268、Java 21。Core や Cultivation を�
 
 ## 0.64.0 の試し方
 
+- **試練の間の地盤調査（0.64.0-alpha.33）**　[NeoForge 用 JAR](https://github.com/xpotato-mc/strata/releases/download/v0.64.0-alpha.33/strata-neoforge-1.21.1-0.64.0-alpha.33.jar)　高度拡張で大きな構造物を調べる際に、同じ4×4ブロック内の補間処理を共有します。調査地点と配置条件は維持します。他の生成MODとの比較や切り分けには、起動引数 `-Dstrata.survey.noSharing=true` で地点ごとの計算に戻せます。
+
 - **構造物周辺の連続生成（0.64.0-alpha.32）**　[NeoForge 用 JAR](https://github.com/xpotato-mc/strata/releases/download/v0.64.0-alpha.32/strata-neoforge-1.21.1-0.64.0-alpha.32.jar)　高度拡張で構造物と接続点の影響が届かない高さの密度計算を省略します。Java 21・6 GiB のサーバー試験で48チャンクの連続取得は各2回平均8.71秒から8.20秒に短縮。最も遅いチャンクの平均は1.10秒から1.19秒に伸びました。飛行中の表示速度は未測定です。
 
 - **高度拡張と海底神殿（0.64.0-alpha.31）**　[NeoForge 用 JAR](https://github.com/xpotato-mc/strata/releases/download/v0.64.0-alpha.31/strata-neoforge-1.21.1-0.64.0-alpha.31.jar) を専用環境で使用してください。Y=-53 以下の海底神殿を再読み込みした際に、保存した高さから移動する不具合を修正しました。すでに移動した状態で上書き保存された神殿は復元できません。

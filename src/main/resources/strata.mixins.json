@@ -14,6 +14,7 @@
     "StructureLevel", "VillageNoiseMixin",
     "ChunkMixin",
     "SurfaceMixin",
+    "FluidAccess",
     "SaveMixin",
     "RestoreMixin"
   ],

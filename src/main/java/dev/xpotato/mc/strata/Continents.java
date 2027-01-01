@@ -173,6 +173,17 @@ final class Continents extends HeightBands {
         cache.types[i]=type;cache.xs[i]=x;cache.zs[i]=z;cache.heights[i]=y;
         return y;
     }
+    int surveyBed(int x,int z,LevelHeightAccessor bounds,RandomState state,int floor) {
+        var tile=atlas(state).tile(x,z);
+        if(tile.core(x,z))return tile.blocks().height(x,z,Heightmap.Types.OCEAN_FLOOR_WG)-1;
+        var shape=sampleProfile(state,x,z,floor);
+        if(checkRoof(shape,floor)) {
+            var column=super.getBaseColumn(x,z,bounds,state);
+            shape=openRoof(shape,column::getBlock,bounds);
+        }
+        return shape.kind()==Landform.Kind.BASE?floor:shape.floor();
+    }
+
     private int uncachedHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState state) {
         if(layout==46 && atlas(state).tile(x,z).core(x,z)) return atlas(state).tile(x,z).blocks().height(x,z,type);
         int original=super.getBaseHeight(x,z,type,world,state);

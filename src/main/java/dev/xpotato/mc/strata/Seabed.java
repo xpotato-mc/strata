@@ -32,18 +32,40 @@ public final class Seabed {
                 for(int z:new int[]{q.minZ(),q.getCenter().getZ(),q.maxZ()})
                     ceilings.merge(net.minecraft.world.level.ChunkPos.asLong(x,z),q.maxY(),Math::max);
         }
-        var points=ceilings.keySet().toArray(Long[]::new);
-        int helpers=g.tall && points.length>=96?AtlasClimate.HELPERS:0;
+        var ns=g.generatorSettings().value().noiseSettings();
+        boolean share=g.tall && ceilings.size()>=96 && world.getMinBuildHeight()==-1024
+                && world.getMaxBuildHeight()==1024 && ns.minY()==-96 && ns.height()==416
+                && ns.getCellWidth()==4 && ns.getCellHeight()==8
+                && !Boolean.getBoolean("strata.survey.noSharing");
+        var groups=new java.util.LinkedHashMap<Long,java.util.ArrayList<Long>>();
+        for(long pos:ceilings.keySet()) {
+            long key=share?pos & 0xfffffffcfffffffcL:pos;
+            groups.computeIfAbsent(key,k->new java.util.ArrayList<>()).add(pos);
+        }
+        var points=java.util.List.copyOf(groups.values());
+        int helpers=g.tall && ceilings.size()>=96?AtlasClimate.HELPERS:0;
         var bounds=net.minecraft.world.level.LevelHeightAccessor.create(world.getMinBuildHeight(),world.getHeight());
         var jobs=new java.util.ArrayList<java.util.concurrent.CompletableFuture<Integer>>();
         // Never send a live chunk to workers, or queue work on a pool whose
         // threads can be waiting for an atlas or climate page.
         java.util.function.IntUnaryOperator batch=lane->{
             int result=0;
-            for(int i=lane;i<points.length;i+=helpers+1){
-                long packed=points[i];
-                int bed=g.getBaseHeight((int)packed,(int)(packed>>32),Heightmap.Types.OCEAN_FLOOR_WG,bounds,state)-1;
-                if(bed<g.getSeaLevel()-1)result=Math.max(result,ceilings.get(packed)+5-bed);
+            for(int i=lane;i<points.size();i+=helpers+1){
+                var group=points.get(i);
+                long origin=group.getFirst();
+                var cell=group.size()<2?null:new SurveyCell(g,state,(int)origin & ~3,(int)(origin>>32) & ~3);
+                try {
+                    int[] floors=cell==null?null:cell.floors(group,bounds.getMinBuildHeight()-1);
+                    for(int j=0;j<group.size();j++) {
+                        long packed=group.get(j);
+                        int x=(int)packed,z=(int)(packed>>32);
+                        int bed=floors==null?g.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,bounds,state)-1
+                                :g.surveyBed(x,z,bounds,state,floors[j]);
+                        if(bed<g.getSeaLevel()-1)result=Math.max(result,ceilings.get(packed)+5-bed);
+                    }
+                } finally {
+                    if(cell!=null)cell.stopInterpolation();
+                }
             }
             return result;
         };
