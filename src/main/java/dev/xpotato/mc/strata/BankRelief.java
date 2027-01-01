@@ -16,7 +16,18 @@ final class BankRelief {
             var n=t.plan.network().points().get(e.getKey());
             if(n.distance()<128)continue;
             var line=e.getValue();
-            for(int i=13;i+13<line.size();i+=24) {
+            // Pick local maxima of curvature and bank texture, including across
+            // overlapping neighbourhoods. No constant sampling stride.
+            double[] scores=new double[line.size()];
+            for(int i=12;i+12<line.size();i++) {
+                var a=line.get(i-12);var b=line.get(i+12);var p=line.get(i);
+                double dx=b.x()-a.x(),dz=b.z()-a.z();
+                double bend=Math.abs(dx*(p.z()-a.z())-dz*(p.x()-a.x()))/Math.max(1,Math.hypot(dx,dz));
+                scores[i]=2+Math.min(3,bend)+RiverNoise.sample(p.x(),p.z(),9,802);
+            }
+            peaks: for(int i=12;i+12<line.size();i++) {
+                for(int j=i-12;j<=i+12;j++)
+                    if(scores[j]>scores[i] || j<i && scores[j]==scores[i])continue peaks;
                 var m=line.get(i);var c=t.cell(m);
                 if(c==null || c.kind()==RiverScale.Kind.STREAM)continue;
                 var a=line.get(i-12);var b=line.get(i+12);

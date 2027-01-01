@@ -25,7 +25,27 @@ final class ShoalProfileAudit {
                 samples++;last=depth;
             }
         }
+        var arms=new java.util.HashSet<Pos>();
+        for(var split:t.braid.splits)arms.addAll(split.branch());
+        long lowered=0,baseline=0;
         for(var p:t.positions()) {
+            if(w.box().contains(p) && t.lowered(p)) {
+                var centre=t.cell(p);var col=t.column(p.x(),p.z());
+                int raw=t.rawDepth(p,centre);
+                if(centre.form()!=RiverScale.Form.WIDE || t.protectedBed(p) || arms.contains(p)
+                    || col.top()!=centre.y() || col.bed()!=centre.y()-raw-1)
+                    throw new AssertionError("shelf changed a protected column "+p);
+                boolean needed=false;
+                for(int k=0;k<4;k++) {
+                    var q=AtlasTerrain.side(p,k);var b=t.cell(q);
+                    if(b==null || b.y()!=centre.y() || b.kind()==RiverScale.Kind.STREAM ||
+                            b.form()==RiverScale.Form.OUTER || arms.contains(q) || t.protectedBed(q))
+                        throw new AssertionError("sensitive shelf edge "+p);
+                    if(b.form()!=RiverScale.Form.WIDE && t.rawDepth(q,b)-raw>=3)needed=true;
+                }
+                if(!needed)throw new AssertionError("unnecessary cut "+p);
+                lowered++;
+            }
             var c=t.cell(p);
             if(!w.box().contains(p) || c.kind()==RiverScale.Kind.STREAM || c.form()==RiverScale.Form.WIDE)continue;
             for(int i=0;i<4;i++) {
@@ -33,9 +53,13 @@ final class ShoalProfileAudit {
                 var other=t.cell(q);
                 if(other==null || other.form()!=RiverScale.Form.WIDE || other.y()!=c.y())continue;
                 shelves++;
+                if(t.column(q.x(),q.z()).bed()+(t.lowered(q)?1:0)-t.column(p.x(),p.z()).bed()>=3)baseline++;
                 if(t.column(q.x(),q.z()).bed()-t.column(p.x(),p.z()).bed()>=3)cliffs++;
             }
         }
+        if(cliffs>baseline)
+            throw new AssertionError("shelf steps "+seed);
+        System.out.printf("SLOPE,%s,%d,%d,%d%n",seed,lowered,baseline,cliffs);
         System.out.printf("PROFILE,%s,%d,%d,%d,%d,%d,%d%n",seed,total,steps,samples,flat,shelves,cliffs);
         for(var split:t.braid.splits) {
             var p=split.island();

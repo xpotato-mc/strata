@@ -279,6 +279,15 @@ final class DrainageChecks {
             check(ValleyRelief.adjust(raw,ground,62,-.2,0)==ground,"coastal edit");
             check(ValleyRelief.adjust(raw,ground,62,.3,.6)==ground,"ridge edit");
         }
+        var shelf=new RiverScale.Cell(62,RiverScale.Kind.GREAT,RiverScale.Form.WIDE);
+        check(!ShelfSlope.eligible(shelf,null),"shore must stay shallow");
+        for(var form:RiverScale.Form.values()) {
+            var adjacent=new RiverScale.Cell(62,RiverScale.Kind.GREAT,form);
+            boolean ok=switch(form){case INNER,CHANNEL,WIDE -> true;default -> false;};
+            check(ShelfSlope.eligible(shelf,adjacent)==ok,"shelf protection "+form);
+            check(!ShelfSlope.eligible(shelf,new RiverScale.Cell(63,RiverScale.Kind.GREAT,form)),"stage change");
+            check(!ShelfSlope.eligible(shelf,new RiverScale.Cell(62,RiverScale.Kind.STREAM,form)),"stream");
+        }
         BasinChecks.fixtures();
         outlets();
         cacheCheck();
