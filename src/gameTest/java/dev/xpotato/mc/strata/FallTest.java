@@ -36,8 +36,21 @@ final class FallTest {
     }
 
     private record Sample(long seed,int x,int z,int drop,int[][] bed,int[][] stage,int[][] high) {}
-    private static Sample sample,pair;
+    private static Sample sample,pair,rock;
     static void capture(long seed,Highlands.Ridge r,AtlasTerrain terrain) {
+        if(rock==null)for(var b:terrain.splits) {
+            if(!b.center().equals(r.at(b.u(),b.v())) || b.radius()<2 || Math.abs(b.v())>2)continue;
+            int y=terrain.column(b.center().x(),b.center().z()).bed();
+            int[][] bed=new int[19][17],stage=new int[19][17],high=new int[19][17];
+            for(int i=0;i<19;i++)for(int j=0;j<17;j++) {
+                var p=r.at(b.u()+i-9,b.v()+j-8);
+                var c=terrain.column(p.x(),p.z());
+                bed[i][j]=c.bed()-y+15;
+                high[i][j]=stage[i][j]=c.top()-y+15;
+            }
+            rock=new Sample(seed,b.center().x(),b.center().z(),20,bed,stage,high);
+            break;
+        }
         if(terrain.curved() && r.lowerLift()>0) {
             if(pair==null)pair=section(seed,r,terrain,3,r.footLip());
             return;
@@ -64,14 +77,28 @@ final class FallTest {
     static void replay(GameTestHelper h) {
         var s=java.util.Objects.requireNonNull(sample,"no generated waterfall");
         var second=pair;
-        sample=null;pair=null;
+        var fork=rock;
+        sample=null;pair=null;rock=null;
         var o=h.absolutePos(new BlockPos(0,0,0));
         if("1".equals(System.getenv("STRATA_CURVES")))java.util.Objects.requireNonNull(second,"no pair");
+        if("1".equals(System.getenv("STRATA_CURVES")))java.util.Objects.requireNonNull(fork,"no boulder");
+        if(fork!=null)place(h,o.above(160),fork);
         place(h,o,s);
         if(second!=null)place(h,o.above(80),second);
         for(int delay:new int[]{200,1200})h.runAfterDelay(delay,()->{
             verify(h,o,s,1,delay);
             if(second!=null)verify(h,o.above(80),second,2,delay);
+            if(fork!=null) {
+                var origin=o.above(160);
+                for(int i=6;i<=12;i++)for(int j=6;j<=10;j++) {
+                    var p=origin.offset(i,fork.stage[i][j],j);
+                    boolean wet=fork.stage[i][j]>fork.bed[i][j];
+                    h.assertTrue(wet==(h.getLevel().getFluidState(p).isSource()),"fork changed "+p);
+                    if(i==6 || i==12 || j==6 || j==10)h.assertTrue(wet,"missing bypass");
+                    if(j==8 && i>6 && i<12)h.assertTrue(!wet && h.getLevel().getFluidState(p.above()).isEmpty(),"submerged rock");
+                }
+                System.out.printf("FORK,%d,%d,%d,%d%n",fork.seed,fork.x,fork.z,delay);
+            }
             if(delay==1200)h.succeed();
         });
     }

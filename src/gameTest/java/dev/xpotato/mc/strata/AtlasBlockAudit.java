@@ -91,6 +91,12 @@ final class AtlasBlockAudit {
                 hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
             }
         }
+        for(var split:reference.terrain().splits) {
+            var p=split.center();
+            if(!reference.box().contains(p))continue;
+            var q=new ChunkPos(p.x()>>4,p.z()>>4);
+            hashes.computeIfAbsent(q,c->generate(writer,reference.terrain(),c,bounds,biomes));
+        }
         if(hashes.isEmpty()) {
             var q=new ChunkPos(-24,55);
             hashes.put(q,generate(writer,reference.terrain(),q,bounds,biomes));

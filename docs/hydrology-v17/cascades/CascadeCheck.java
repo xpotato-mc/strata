@@ -49,12 +49,47 @@ public final class CascadeCheck {
             var box=new RegionalAtlas.Box(r.x(),r.z(),192);
             var w=atlas.window(box);
             boxes.put(box,read(atlas,box));
+            int forks=0,shift=0;
+            for(var split:w.terrain().splits) {
+                if(!r.at(split.u(),split.v()).equals(split.center()))continue;
+                forks++;
+                int v0=split.v();
+                for(int u=split.u()-split.radius()-1;u<=split.u()+split.radius()+1;u++) {
+                    var mid=r.at(u,v0);
+                    boolean edge=Math.abs(u-split.u())>split.radius();
+                    if(w.column(mid.x(),mid.z()).river()!=edge)throw new AssertionError("rock "+mid);
+                    for(int j=-2;j<=2;j++) {
+                        var q=r.at(u,v0+j);
+                        if((edge || Math.abs(j)==2) && !w.column(q.x(),q.z()).river())throw new AssertionError("branch "+q);
+                    }
+                }
+            }
             int prev=Integer.MAX_VALUE;
+            int first=Math.max(61,r.footLip()+r.poolLength()+3);
+            int reach=1<<7;
             for(int k=0;k<=r.footLip()+104;k++) {
                 var p=r.at(k,0);
-                var c=w.column(p.x(),p.z());
-                if(!c.river() || c.top()>prev || c.top()<=c.bed())throw new AssertionError("profile "+p);
-                prev=c.top();
+                var center=w.column(p.x(),p.z());
+                if(k<first) {
+                    if(!center.river() || center.top()>prev || center.top()<=center.bed())
+                        throw new AssertionError("profile "+p);
+                    prev=center.top();
+                } else {
+                    if(!center.river())shift++;
+                    int mask=0,stage=Integer.MIN_VALUE;
+                    for(int j=-7;j<=7;j++) {
+                        var q=r.at(k,j);var c=w.column(q.x(),q.z());
+                        if(!c.river())continue;
+                        if(c.top()<=c.bed() || c.top()>prev || stage!=Integer.MIN_VALUE && stage!=c.top())
+                            throw new AssertionError("grade "+q);
+                        stage=c.top();
+                        mask|=1<<(j+7);
+                    }
+                    reach&=mask;
+                    for(int n=0;n<14;n++)reach|=((reach<<1)|(reach>>1))&mask;
+                    if(mask==0 || mask!=reach)throw new AssertionError("unfed lane "+p);
+                    prev=stage;
+                }
                 for(int j=-7;j<=7;j++) {
                     var q=r.at(k,j);
                     var wet=w.column(q.x(),q.z());
@@ -68,6 +103,18 @@ public final class CascadeCheck {
                 }
                 checked++;
             }
+            reach=1<<7;
+            for(int k=r.footLip()+104;k>=first;k--) {
+                int mask=0;
+                for(int j=-7;j<=7;j++) {
+                    var q=r.at(k,j);
+                    if(w.column(q.x(),q.z()).river())mask|=1<<(j+7);
+                }
+                reach&=mask;
+                for(int n=0;n<14;n++)reach|=((reach<<1)|(reach>>1))&mask;
+                if(mask!=reach)throw new AssertionError("trapped lane "+r.at(k,0));
+            }
+            System.out.println("ROCK,"+v[0]+","+x+","+z+","+forks+","+shift+","+w.terrain().rocks.size());
         }
         try(var workers=Executors.newFixedThreadPool(3)) {
             var jobs=new ArrayList<Future<?>>();

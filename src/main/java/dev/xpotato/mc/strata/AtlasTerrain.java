@@ -21,6 +21,22 @@ final class AtlasTerrain {
     private final Map<Pos,Integer> falling=new HashMap<>(),pools=new HashMap<>();
     int fallingTop(int x,int z) {return falling.getOrDefault(new Pos(x,z),Integer.MIN_VALUE);}
     Set<Pos> drops() {return Collections.unmodifiableSet(falling.keySet());}
+    final Map<Pos,Integer> rocks=new HashMap<>();
+    final List<Torrent.Split> splits=new ArrayList<>();
+    private RiverScale.Shape divert(RiverScale.Shape shape,List<Integer> group,int last) {
+        for(int source:group) {
+            var a=plan.network().points().get(source);
+            var r=mountains.at(a.x(),a.z());
+            if(r==null || r.x()!=a.x() || r.z()!=a.z())continue;
+            var wet=new LinkedHashMap<>(shape.water());
+            var t=new Torrent(r,plan.surface(),wet);
+            if(!t.carve())continue;
+            var edited=new RiverScale.Shape(wet,shape.locked(),shape.lips());
+            if(!valid(edited,group,last))continue;
+            shape=edited;rocks.putAll(t.rock);splits.addAll(t.splits);
+        }
+        return shape;
+    }
     private void waterfall(Highlands.Ridge r,boolean varied) {
         if(varied) {
             if(r.lowerLift()>0) plunge(r,r.lip(),r.footLip()-r.lip()-2,true);
@@ -165,6 +181,7 @@ final class AtlasTerrain {
                 break;
             }
             if(shape==null)continue;
+            if(curves && mountains!=null)shape=divert(shape,group,e.getKey());
             water.putAll(shape.water());admitted+=group.size();trees++;
             if(mountains!=null) for(int source:group) {
                 var a=graph.points().get(source);
@@ -218,6 +235,7 @@ final class AtlasTerrain {
             if(b!=null && !falling.isEmpty()) h=Math.max(h,falling.getOrDefault(neighbor,Integer.MIN_VALUE));
             if(b!=null) h=Math.max(h,b.y());
         }
+        if(!rocks.isEmpty())h=Math.max(h,rocks.getOrDefault(pos,h));
         return new Column(h,h,false);
     }
 }

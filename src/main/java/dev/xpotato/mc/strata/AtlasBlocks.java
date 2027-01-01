@@ -45,6 +45,7 @@ final class AtlasBlocks {
         var c=terrain.column(x,z);
         int high=Math.max(c.top(),terrain.fallingTop(x,z));
         if(c.bed()<low+5 || high>=chunk.getMaxBuildHeight()) throw new IllegalArgumentException("world height");
+        boolean rock=!terrain.rocks.isEmpty() && terrain.rocks.containsKey(new OutletSurvey.Pos(x,z));
         int aquifer=-18+(int)Math.round(12*table.getValue(x/180.0,z/180.0));
         for(int y=low;y<=high;y++) {
             BlockState b;
@@ -54,7 +55,8 @@ final class AtlasBlocks {
             else if(y<=c.bed()-12 && y<32 && y>low+5 && cavity.getValue(x/42.0,y/23.0,z/42.0)>.56) {
                 if(y>aquifer) continue;
                 b=Blocks.WATER.defaultBlockState();
-            } else if(terrain.curved() && y==c.bed()) {
+            } else if(rock && y>=c.bed()-6)b=Blocks.ANDESITE.defaultBlockState();
+            else if(terrain.curved() && y==c.bed()) {
                 boolean sand=c.river() && terrain.cell(new OutletSurvey.Pos(x,z)).form()==RiverScale.Form.INNER;
                 b=(sand?Blocks.SAND:c.river()?Blocks.GRAVEL:c.bed()<c.top()?Blocks.SAND:
                         c.bed()>115?Blocks.STONE:Blocks.GRASS_BLOCK).defaultBlockState();
