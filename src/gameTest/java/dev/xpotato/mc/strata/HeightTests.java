@@ -135,6 +135,7 @@ public final class HeightTests {
         System.out.println("HEIGHT26_COW_OK");
         var live=level.getServer().getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse("strata:height_check")));
         h.assertTrue(live!=null && live.getMinBuildHeight()==-1024 && live.getMaxBuildHeight()==1024,"dimension");
+        verifyBeard(h,live);
         var c=live.getChunk(0,0);
         System.out.println("LIVE26 "+c.getSectionsCount()+" sections shared="+java.util.Arrays.stream(c.getSections()).filter(HeightBands::canRepeat).count());
         var pos=new BlockPos(2,-700,2);
@@ -206,5 +207,24 @@ public final class HeightTests {
             h.assertTrue(edges>100 && walls*20<edges && longest<30,"sparse channel, steep or straight banks "+center);
         }
         h.succeed();
+    }
+
+    private static void verifyBeard(GameTestHelper h,net.minecraft.server.level.ServerLevel live) {
+        var joints=new it.unimi.dsi.fastutil.objects.ObjectArrayList<net.minecraft.world.level.levelgen.structure.pools.JigsawJunction>();
+        joints.add(new net.minecraft.world.level.levelgen.structure.pools.JigsawJunction(7,-175,3,0,
+                net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection.RIGID));
+        for(var kind:net.minecraft.world.level.levelgen.structure.TerrainAdjustment.values()) {
+            var pieces=new it.unimi.dsi.fastutil.objects.ObjectArrayList<Beardifier.Rigid>();
+            pieces.add(new Beardifier.Rigid(new net.minecraft.world.level.levelgen.structure.BoundingBox(0,-80,0,8,-65,8),kind,21));
+            pieces.add(new Beardifier.Rigid(new net.minecraft.world.level.levelgen.structure.BoundingBox(1,430,1,5,434,5),kind,-17));
+            var raw=new Beardifier(pieces.iterator(),joints.iterator());
+            var fast=BoundedBeard.bound(new Beardifier(pieces.iterator(),joints.iterator()),live,pieces.iterator(),joints.iterator());
+            h.assertTrue(fast instanceof BoundedBeard,"tall beard bounds");
+            for(int y=-1024;y<1024;y++)for(int x=-12;x<=20;x+=4) {
+                var point=new DensityFunction.SinglePointContext(x,y,3);
+                h.assertTrue(Double.doubleToLongBits(raw.compute(point))==Double.doubleToLongBits(fast.compute(point)),
+                        "structure density changed");
+            }
+        }
     }
 }
