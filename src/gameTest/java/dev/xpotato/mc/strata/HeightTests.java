@@ -50,6 +50,19 @@ public final class HeightTests {
         h.assertTrue(FlightPath.targets(null,12).isEmpty()
                 && FlightPath.targets(east,4).size()==3
                 && FlightPath.targets(new FlightBias.Heading(0,0,1,-1,now),12).size()==5,"bounded path");
+        var strip=FlightPath.corridor(north,12);
+        h.assertTrue(strip.contains(new ChunkPos(3,-8)) && strip.contains(new ChunkPos(-6,-1))
+                && strip.contains(new ChunkPos(6,-1)) && !strip.contains(new ChunkPos(0,5)),"front and flanks");
+        for(int view=2;view<=16;view++)for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
+            if(dx==0 && dz==0)continue;
+            var path=FlightPath.corridor(new FlightBias.Heading(-7,19,dx,dz,now),view);
+            h.assertTrue(path.size()<=88,"path budget");
+            for(var pos:path){
+                int x=pos.x+7,z=pos.z-19;
+                h.assertTrue(x*x+z*z<view*view,"path beyond view");
+            }
+        }
+        h.assertTrue(FlightPath.corridor(null,12).isEmpty(),"clear on reset");
         var lanes=new Queue();
         for(int i=-3;i<=3;i++)lanes.put(5,i,"ahead");
         lanes.put(0,-4,"right");
