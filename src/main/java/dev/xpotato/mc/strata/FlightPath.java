@@ -14,7 +14,9 @@ public final class FlightPath {
     private static final boolean OFF=Boolean.getBoolean("strata.noPath");
     private static final boolean LINE=Boolean.getBoolean("strata.linePath");
     private static final int LEVEL=ChunkLevel.byStatus(LINE?FullChunkStatus.FULL:FullChunkStatus.BLOCK_TICKING);
+    private static final boolean LEGACY=Boolean.getBoolean("strata.legacyCorridor");
     private int lastView;
+    private long lastFast;
     private Set<ChunkPos> active=Set.of();
     private FlightBias.Heading last,previous;
 
@@ -39,17 +41,31 @@ public final class FlightPath {
             int across=Math.abs(x*h.dz()-z*h.dx());
             boolean front=along>0 && along<=end && across<=width;
             boolean side=Math.abs(along)<=1 && across<=2*width;
+            // Prepare the outer flanks before the player reaches the turn.
+            // Shift the rear strip forward, keeping the same ticket budget.
+            if(!LEGACY && !diagonal && across>width && across<=2*width)
+                side=along>=0 && along<=2;
             if(front || side)result.add(new ChunkPos(h.x()+x,h.z()+z));
         }
         return result;
     }
 
-    public void update(DistanceManager manager,FlightBias.Heading h,int view){
-        if(OFF)return;
+    // Only bridge a delayed sample on an already established fast path.
+    // Repeated slow samples cannot extend the grace period.
+    boolean tracking(FlightBias.Heading h){
         var prior=previous;
         previous=h;
-        // Slow movement, a new player or a gap in movement cannot start a path.
-        if(h!=null && (prior==null || h.time()-prior.time()>100_000_000L))h=null;
+        if(h==null || prior==null){lastFast=0;return false;}
+        if(h.time()-prior.time()<=100_000_000L){
+            lastFast=h.time();
+            return true;
+        }
+        return !LEGACY && lastFast!=0 && h.time()-lastFast<=350_000_000L;
+    }
+
+    public void update(DistanceManager manager,FlightBias.Heading h,int view){
+        if(OFF)return;
+        if(!tracking(h))h=null;
         if(h==null && active.isEmpty())return;
         if(h!=null && last!=null && lastView==view && h.x()==last.x() && h.z()==last.z()
                 && h.dx()==last.dx() && h.dz()==last.dz()
