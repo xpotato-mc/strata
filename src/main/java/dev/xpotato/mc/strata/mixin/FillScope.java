@@ -2,30 +2,22 @@ package dev.xpotato.mc.strata.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import dev.xpotato.mc.strata.*;
-import net.minecraft.world.level.StructureManager;
-import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.levelgen.*;
-import net.minecraft.world.level.levelgen.blending.Blender;
+import dev.xpotato.mc.strata.NoisePairs;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import org.spongepowered.asm.mixin.Mixin;
 
-@Mixin(NoiseBasedChunkGenerator.class)
+@Mixin(RandomState.class)
 abstract class FillScope {
-    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method="doFill",
-            at=@org.spongepowered.asm.mixin.injection.At(value="INVOKE",
-            target="Lnet/minecraft/world/level/chunk/ChunkAccess;getOrCreateNoiseChunk(Ljava/util/function/Function;)Lnet/minecraft/world/level/levelgen/NoiseChunk;"))
-    private NoiseChunk strata$reference(NoiseChunk noise){
-        if(NoisePairs.active() && !((CellGrid.Target)noise).strata$reuseBuffers())NoisePairs.active(false);
-        return noise;
-    }
-
-    @WrapMethod(method="doFill")
-    private ChunkAccess strata$fill(Blender blender,StructureManager structures,RandomState state,
-                                      ChunkAccess chunk,int start,int count,Operation<ChunkAccess> original){
+    // Resolve the generator once, while constructing its noise graph.
+    @WrapMethod(method="create(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;Lnet/minecraft/core/HolderGetter;J)Lnet/minecraft/world/level/levelgen/RandomState;")
+    private static RandomState strata$init(NoiseGeneratorSettings settings,
+            HolderGetter<NormalNoise.NoiseParameters> registry,long seed,Operation<RandomState> original){
         boolean before=NoisePairs.active();
-        boolean use=NoisePairs.ENABLED && HeightBands.enabled(this);
-        NoisePairs.active(use);
-        try{return original.call(blender,structures,state,chunk,start,count);}
+        NoisePairs.active(NoisePairs.ENABLED && NoisePairs.registered(settings));
+        try{return original.call(settings,registry,seed);}
         finally{NoisePairs.active(before);}
     }
 }

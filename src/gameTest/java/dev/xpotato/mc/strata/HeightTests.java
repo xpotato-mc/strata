@@ -133,19 +133,23 @@ public final class HeightTests {
         if(NoisePairs.ENABLED){
             var rng=net.minecraft.util.RandomSource.create(823774);
             for(int seed=0;seed<8;seed++){
-                var noise=new net.minecraft.world.level.levelgen.synth.ImprovedNoise(rng);
+                long key=rng.nextLong();
+                var noise=new net.minecraft.world.level.levelgen.synth.ImprovedNoise(net.minecraft.util.RandomSource.create(key));
+                net.minecraft.world.level.levelgen.synth.ImprovedNoise paired;
+                NoisePairs.active(true);
+                try{paired=new net.minecraft.world.level.levelgen.synth.ImprovedNoise(net.minecraft.util.RandomSource.create(key));}
+                finally{NoisePairs.active(false);}
+                h.assertTrue(((NoisePairs.Target)(Object)paired).strata$paired()
+                        && !((NoisePairs.Target)(Object)noise).strata$paired(),"paired sampler selection");
                 for(int i=0;i<8192;i++){
                     double x=i<512?i-256-noise.xo:rng.nextDouble()*60000000-30000000;
                     double y=i<512?i-256-noise.yo:rng.nextDouble()*2048-1024;
                     double z=i<512?256-i-noise.zo:rng.nextDouble()*60000000-30000000;
                     double step=(i&1)==0?0:0.125;
                     double ref=noise.noise(x,y,z,step,0.375);
-                    NoisePairs.active(true);
-                    try{
-                        double fast=noise.noise(x,y,z,step,0.375);
-                        if(Double.doubleToRawLongBits(ref)!=Double.doubleToRawLongBits(fast))
-                            throw new AssertionError("noise pair "+seed+" "+i);
-                    }finally{NoisePairs.active(false);}
+                    double fast=paired.noise(x,y,z,step,0.375);
+                    if(Double.doubleToRawLongBits(ref)!=Double.doubleToRawLongBits(fast))
+                        throw new AssertionError("noise pair "+seed+" "+i);
                 }
             }
             System.out.println("STRATA_NOISE_PAIRS_OK 65536");
@@ -164,6 +168,13 @@ public final class HeightTests {
                 .get(ResourceLocation.parse("strata:tall_watershed")).overworld().orElseThrow().generator();
         long seed=8820207447823036703L;
         var state=RandomState.create(g.generatorSettings().value(),reg.registryOrThrow(Registries.NOISE).asLookup(),seed);
+        var cfg=g.generatorSettings().value();
+        var referenceSettings=new net.minecraft.world.level.levelgen.NoiseGeneratorSettings(
+                cfg.noiseSettings(),cfg.defaultBlock(),cfg.defaultFluid(),cfg.noiseRouter(),cfg.surfaceRule(),
+                cfg.spawnTarget(),cfg.seaLevel(),cfg.disableMobGeneration(),cfg.aquifersEnabled(),
+                cfg.oreVeinsEnabled(),cfg.useLegacyRandomSource());
+        h.assertTrue(NoisePairs.registered(cfg) && !NoisePairs.registered(referenceSettings),"settings identity");
+        var controlState=RandomState.create(referenceSettings,reg.registryOrThrow(Registries.NOISE).asLookup(),seed);
         g.createState(reg.registryOrThrow(Registries.STRUCTURE_SET).asLookup(),state,seed);
 
         // Compare actual vanilla village layout with and without the rejection hook.
@@ -198,6 +209,7 @@ public final class HeightTests {
         };
         var blender=Blender.empty();
         var biomes=new BiomeManager((a,b,c)->g.getBiomeSource().getNoiseBiome(a,b,c,state.sampler()),seed);
+        var controlBiomes=new BiomeManager((a,b,c)->g.getBiomeSource().getNoiseBiome(a,b,c,controlState.sampler()),seed);
         for(int[] point:new int[][]{{-1870,329},{532,1563},{281,-635}}) {
             int x=point[0],z=point[1];
             // A completed survey must satisfy prefetch anywhere inside its tile.
@@ -215,11 +227,11 @@ public final class HeightTests {
             chunk.setPersistedStatus(ChunkStatus.NOISE);
             var control=new ProtoChunk(chunk.getPos(),UpgradeData.EMPTY,bounds,registry,null);
             if(HeightBands.SHARE)HeightBands.prepare(registry,control.getSections());
-            g.createBiomes(state,blender,structures,control).join();
+            g.createBiomes(controlState,blender,structures,control).join();
             control.setPersistedStatus(ChunkStatus.BIOMES);
             var refNoise=control.getOrCreateNoiseChunk(c->{throw new AssertionError("missing noise");});
             ((CellGrid.Target)(Object)refNoise).strata$referenceGrid();
-            g.fillFromNoise(blender,state,structures,control).join();
+            g.fillFromNoise(blender,controlState,structures,control).join();
             control.setPersistedStatus(ChunkStatus.NOISE);
             var fastNoise=chunk.getOrCreateNoiseChunk(c->{throw new AssertionError("missing noise");});
             if(CellScratch.enabled() && !Boolean.getBoolean("strata.noGrid"))
@@ -232,8 +244,8 @@ public final class HeightTests {
                         throw new AssertionError("noise divergence "+i+" "+k);
             }
             g.buildSurface(chunk,new WorldGenerationContext(g,bounds),state,structures,biomes,registry,blender);
-            SurfacePass.reference(()->g.buildSurface(control,new WorldGenerationContext(g,bounds),state,
-                    structures,biomes,registry,blender));
+            SurfacePass.reference(()->g.buildSurface(control,new WorldGenerationContext(g,bounds),controlState,
+                    structures,controlBiomes,registry,blender));
             var cursor=new BlockPos.MutableBlockPos();
             for(int xx=x&~15;xx<(x&~15)+16;xx++)for(int zz=z&~15;zz<(z&~15)+16;zz++){
                 for(int yy=-1024;yy<1024;yy++){

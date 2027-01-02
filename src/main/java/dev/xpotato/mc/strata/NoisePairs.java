@@ -12,6 +12,18 @@ public final class NoisePairs {
         else ACTIVE.remove();
     }
 
+    // Identity only: vanilla settings with the same height must not opt in.
+    private static final java.util.List<java.lang.ref.WeakReference<Object>> SETTINGS=new java.util.ArrayList<>();
+    static synchronized void register(Object settings){
+        SETTINGS.removeIf(ref->ref.get()==null);
+        if(!registered(settings))SETTINGS.add(new java.lang.ref.WeakReference<>(settings));
+    }
+    public static synchronized boolean registered(Object settings){
+        for(var ref:SETTINGS)if(ref.get()==settings)return true;
+        return false;
+    }
+    public interface Target { boolean strata$paired(); }
+
     private final int[] pairs=new int[256];
     public NoisePairs(byte[] p){
         for(int i=0;i<256;i++)pairs[i]=(p[i]&255)|((p[(i+1)&255]&255)<<8);

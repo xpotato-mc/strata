@@ -14,6 +14,7 @@ public abstract class HeightBands extends NoiseBasedChunkGenerator {
  final boolean tall;
  HeightBands(BiomeSource source,Holder<NoiseGeneratorSettings> settings,boolean tall){
   super(source,settings);this.tall=tall;
+  if(tall && settings.kind()==Holder.Kind.DIRECT)NoisePairs.register(settings.value());
  }
  public static boolean enabled(Object g){return g instanceof HeightBands b && b.tall;}
  final net.minecraft.world.level.NoiseColumn extend(net.minecraft.world.level.NoiseColumn raw,net.minecraft.world.level.LevelHeightAccessor h){
