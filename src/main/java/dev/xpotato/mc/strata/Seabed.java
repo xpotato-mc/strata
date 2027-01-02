@@ -48,9 +48,14 @@ public final class Seabed {
         var jobs=new java.util.ArrayList<java.util.concurrent.CompletableFuture<Integer>>();
         // Never send a live chunk to workers, or queue work on a pool whose
         // threads can be waiting for an atlas or climate page.
+        // Survey cells have different costs. Let the caller drain any unclaimed
+        // groups while helpers are busy, retaining the same maximum reduction.
+        var next=helpers>0 && !Boolean.getBoolean("strata.fixedSurveyLanes")
+                ?new java.util.concurrent.atomic.AtomicInteger():null;
         java.util.function.IntUnaryOperator batch=lane->{
             int result=0;
-            for(int i=lane;i<points.size();i+=helpers+1){
+            for(int i=next==null?lane:next.getAndIncrement();i<points.size();
+                    i=next==null?i+helpers+1:next.getAndIncrement()){
                 var group=points.get(i);
                 long origin=group.getFirst();
                 var cell=group.size()<2?null:new SurveyCell(g,state,(int)origin & ~3,(int)(origin>>32) & ~3);

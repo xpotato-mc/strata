@@ -130,6 +130,26 @@ public final class HeightTests {
     @GameTest(templateNamespace="strata",template="channel",timeoutTicks=1200)
     public static void heightBands(GameTestHelper h) {
         checkFlightQueue(h);
+        if(NoisePairs.ENABLED){
+            var rng=net.minecraft.util.RandomSource.create(823774);
+            for(int seed=0;seed<8;seed++){
+                var noise=new net.minecraft.world.level.levelgen.synth.ImprovedNoise(rng);
+                for(int i=0;i<8192;i++){
+                    double x=i<512?i-256-noise.xo:rng.nextDouble()*60000000-30000000;
+                    double y=i<512?i-256-noise.yo:rng.nextDouble()*2048-1024;
+                    double z=i<512?256-i-noise.zo:rng.nextDouble()*60000000-30000000;
+                    double step=(i&1)==0?0:0.125;
+                    double ref=noise.noise(x,y,z,step,0.375);
+                    NoisePairs.active(true);
+                    try{
+                        double fast=noise.noise(x,y,z,step,0.375);
+                        if(Double.doubleToRawLongBits(ref)!=Double.doubleToRawLongBits(fast))
+                            throw new AssertionError("noise pair "+seed+" "+i);
+                    }finally{NoisePairs.active(false);}
+                }
+            }
+            System.out.println("STRATA_NOISE_PAIRS_OK 65536");
+        }
         try(var pool=new java.util.concurrent.ForkJoinPool(4)){
             for(int mask=0;mask<64;mask++){
                 int bits=mask;

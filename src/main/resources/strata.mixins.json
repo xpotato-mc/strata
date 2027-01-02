@@ -12,6 +12,8 @@
     "PlayerLead",
     "FlightMove",
     "DrySetup",
+    "PairedNoise",
+    "FillScope",
     "DryCells",
     "GridCorners",
     "GridFill",
