@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.*;
 @Mixin(ChunkTaskPriorityQueue.class)
 abstract class ForwardQueue<T> implements FlightBias {
     @Shadow @Final private List<Long2ObjectLinkedOpenHashMap<List<Optional<T>>>> taskQueue;
+    @Unique private static final boolean STRATA_TILES=!Boolean.getBoolean("strata.legacyGroups");
     @Unique private volatile Heading strata$heading;
     @Unique private int strata$turn;
     @Unique private long strata$seenTurn;
@@ -25,6 +26,8 @@ abstract class ForwardQueue<T> implements FlightBias {
         if(row.size()<2 || ++strata$turn%3==0)return;
         var iter=row.keySet().iterator();
         long key=0;
+        // Keep equally distant left and right tiles from interleaving.
+        // A missing adjacent column can hold up an entire row of sends.
         int best=Integer.MAX_VALUE;
         for(int i=0;i<40 && iter.hasNext();i++){
             long id=iter.nextLong();
@@ -35,6 +38,16 @@ abstract class ForwardQueue<T> implements FlightBias {
             if(along< -scale || along>10*scale || across>5*scale)continue;
             int score=(Math.max(0,along)/ (3*scale))*6+((across+scale)/(3*scale))*5
                     +(along<0?4:0);
+            if(STRATA_TILES && scale==1){
+                int cross=x*h.dz()-z*h.dx();
+                // Rank compact tiles centred on the path and both flanks.
+                // A fixed side per three-chunk strip breaks mirror ties.
+                int band=Math.floorDiv(along+1,3);
+                int lane=(across+1)/3;
+                int strip=h.dx()!=0?h.x():h.z();
+                int preference=(Math.floorDiv(strip,3)&1)==0?1:-1;
+                score=band*12+lane*10+(lane!=0 && cross*preference<0?1:0);
+            }
             if(score<best){key=id;best=score;if(best==0)break;}
         }
         if(best!=Integer.MAX_VALUE)row.getAndMoveToFirst(key);

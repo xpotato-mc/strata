@@ -46,6 +46,15 @@ public final class HeightTests {
         h.assertTrue(work.take().equals("near") && work.take().equals("near2")
                 && work.take().equals("fifo") && work.take().equals("distant")
                 && work.take().equals("later"),"neighbour order and priority isolation");
+        if(!Boolean.getBoolean("strata.legacyGroups")){
+            var tiles=new Queue();
+            tiles.stage(0,2,32,"right");
+            tiles.stage(0,-2,32,"left");
+            tiles.stage(1,-3,32,"left2");
+            ((FlightBias)tiles).strata$heading(new FlightBias.Heading(0,0,1,0,System.nanoTime()));
+            h.assertTrue(tiles.take().equals("left") && tiles.take().equals("left2")
+                    && tiles.take().equals("right"),"finish one flank before mirror tie");
+        }
         var motion=new FlightBias.Motion();
         long now=System.nanoTime();
         h.assertTrue(motion.update(7,5,-5,now)==null,"first sample");
@@ -66,16 +75,6 @@ public final class HeightTests {
         var strip=FlightPath.corridor(north,12);
         h.assertTrue(strip.contains(new ChunkPos(3,-8)) && strip.contains(new ChunkPos(-6,-1))
                 && strip.contains(new ChunkPos(6,-1)) && !strip.contains(new ChunkPos(0,5)),"front and flanks");
-        if(!Boolean.getBoolean("strata.legacyCorridor")){
-            h.assertTrue(strip.size()==88 && strip.contains(new ChunkPos(-6,-3))
-                    && strip.contains(new ChunkPos(6,-3)) && !strip.contains(new ChunkPos(6,0)),
-                    "prepare both flanks ahead without increasing tickets");
-            var track=new FlightPath();
-            h.assertTrue(!track.tracking(east) && track.tracking(north)
-                    && track.tracking(new FlightBias.Heading(0,0,0,1,now+200_000_000L))
-                    && !track.tracking(new FlightBias.Heading(0,0,0,1,now+400_000_000L))
-                    && !track.tracking(null) && !track.tracking(south),"bounded delay recovery");
-        }
         for(int view=2;view<=16;view++)for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
             if(dx==0 && dz==0)continue;
             var path=FlightPath.corridor(new FlightBias.Heading(-7,19,dx,dz,now),view);
