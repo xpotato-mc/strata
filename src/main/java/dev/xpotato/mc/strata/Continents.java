@@ -473,7 +473,12 @@ final class Continents extends HeightBands {
         if(!pieces.isEmpty()) TerrainIntegrity.support(chunk,pieces,shapes,getSeaLevel()-1);
         if(tile!=null && getBiomeSource() instanceof TropicalShelf shelf && shelf.inland.isPresent())
             integration.biomes(chunk,tile,shelf,registry,shapes);
-        super.buildSurface(chunk,context,state,structures,biomes,registry,blender);
+        boolean compact=tall && layout==46 && SurfacePass.begin();
+        try {
+            super.buildSurface(chunk,context,state,structures,biomes,registry,blender);
+        } finally {
+            if(compact)SurfacePass.end();
+        }
         if(tall){
             for(int i=0;i<256;i++){
                 var s=shapes[i];

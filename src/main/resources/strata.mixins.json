@@ -23,6 +23,8 @@
     "StructureLevel", "VillageNoiseMixin", "VillageExpansion",
     "ChunkMixin",
     "SurfaceMixin",
+    "SurfaceContext",
+    "SurfaceSequence",
     "FluidAccess",
     "SaveMixin",
     "RestoreMixin"

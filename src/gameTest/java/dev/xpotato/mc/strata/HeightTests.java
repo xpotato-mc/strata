@@ -185,6 +185,23 @@ public final class HeightTests {
             g.fillFromNoise(blender,state,structures,chunk).join();
             chunk.setPersistedStatus(ChunkStatus.NOISE);
             g.buildSurface(chunk,new WorldGenerationContext(g,bounds),state,structures,biomes,registry,blender);
+            var control=new ProtoChunk(chunk.getPos(),UpgradeData.EMPTY,bounds,registry,null);
+            if(HeightBands.SHARE)HeightBands.prepare(registry,control.getSections());
+            g.createBiomes(state,blender,structures,control).join();
+            control.setPersistedStatus(ChunkStatus.BIOMES);
+            g.fillFromNoise(blender,state,structures,control).join();
+            control.setPersistedStatus(ChunkStatus.NOISE);
+            SurfacePass.reference(()->g.buildSurface(control,new WorldGenerationContext(g,bounds),state,
+                    structures,biomes,registry,blender));
+            var cursor=new BlockPos.MutableBlockPos();
+            for(int xx=x&~15;xx<(x&~15)+16;xx++)for(int zz=z&~15;zz<(z&~15)+16;zz++){
+                for(int yy=-1024;yy<1024;yy++){
+                    cursor.set(xx,yy,zz);
+                    if(chunk.getBlockState(cursor)!=control.getBlockState(cursor))
+                        throw new AssertionError("surface divergence "+cursor);
+                }
+            }
+            System.out.println("SURFACE_PARITY "+chunk.getPos());
             var column=g.getBaseColumn(x,z,bounds,state);
             for(int y:new int[]{-1024,-1023,-512,-97,320,1023}) {
                 var expected=y==-1024?Blocks.BEDROCK:y<0?Blocks.DEEPSLATE:Blocks.AIR;
