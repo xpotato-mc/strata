@@ -31,8 +31,21 @@ public final class HeightTests {
             void put(int x,int z,String value){
                 submit(java.util.Optional.of(value),ChunkPos.asLong(x,z),Math.max(Math.abs(x),Math.abs(z)));
             }
+            void stage(int x,int z,int priority,String value){
+                submit(java.util.Optional.of(value),ChunkPos.asLong(x,z),priority);
+            }
             String take(){return pop().findFirst().orElseThrow().left().orElseThrow();}
         }
+        var work=new Queue();
+        work.stage(-5,0,32,"fifo");
+        work.stage(8,0,32,"distant");
+        work.stage(2,1,32,"near");
+        work.stage(1,0,33,"later");
+        work.stage(2,-1,32,"near2");
+        ((FlightBias)work).strata$heading(new FlightBias.Heading(0,0,1,0,System.nanoTime()));
+        h.assertTrue(work.take().equals("near") && work.take().equals("near2")
+                && work.take().equals("fifo") && work.take().equals("distant")
+                && work.take().equals("later"),"neighbour order and priority isolation");
         var motion=new FlightBias.Motion();
         long now=System.nanoTime();
         h.assertTrue(motion.update(7,5,-5,now)==null,"first sample");

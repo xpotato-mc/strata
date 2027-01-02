@@ -17,12 +17,40 @@ abstract class ForwardQueue<T> implements FlightBias {
     @Unique private long strata$seenTurn;
     public void strata$heading(Heading value){strata$heading=value;}
 
+    // Generation tasks and player acquisition have separate sorters. Within
+    // one generation level, complete successive three-wide neighbourhoods
+    // instead of chasing the centre line. Leave a third of selections FIFO.
+    @Unique private void strata$group(int first,Heading h){
+        var row=taskQueue.get(first);
+        if(row.size()<2 || ++strata$turn%3==0)return;
+        var iter=row.keySet().iterator();
+        long key=0;
+        int best=Integer.MAX_VALUE;
+        for(int i=0;i<40 && iter.hasNext();i++){
+            long id=iter.nextLong();
+            int x=ChunkPos.getX(id)-h.x(),z=ChunkPos.getZ(id)-h.z();
+            int along=x*h.dx()+z*h.dz();
+            int across=Math.abs(x*h.dz()-z*h.dx());
+            int scale=h.dx()!=0 && h.dz()!=0?2:1;
+            if(along< -scale || along>10*scale || across>5*scale)continue;
+            int score=(Math.max(0,along)/ (3*scale))*6+((across+scale)/(3*scale))*5
+                    +(along<0?4:0);
+            if(score<best){key=id;best=score;if(best==0)break;}
+        }
+        if(best!=Integer.MAX_VALUE)row.getAndMoveToFirst(key);
+    }
+
     // Select an existing bucket on the sorter's own thread. Never move a
     // ticket between levels or bypass acquisition and release bookkeeping.
     @ModifyVariable(method="pop",at=@At("STORE"),ordinal=0,require=1)
     private int strata$select(int first){
         var h=strata$heading;
-        if(h==null || first==0 || first>12)return first;
+        if(h==null || first==0)return first;
+        if(first>12){
+            if(first>=31 && first<=35 && System.nanoTime()-h.time()<850_000_000L)
+                strata$group(first,h);
+            return first;
+        }
         long now=System.nanoTime();
         if(now-h.time()>=850_000_000L)return first;
         boolean turning=h.turned()!=0 && now-h.turned()<1_300_000_000L;

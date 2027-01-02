@@ -13,6 +13,7 @@ abstract class PlayerLead implements FlightTracker {
     @Shadow @Final private ChunkTaskPriorityQueueSorter ticketThrottler;
     @Shadow @Final private Long2ObjectMap<ObjectSet<ServerPlayer>> playersPerChunk;
     @Unique private static final boolean STRATA_LEAD=!Boolean.getBoolean("strata.noLead");
+    @Unique private static final boolean STRATA_GROUP=!Boolean.getBoolean("strata.noGroup");
     @Unique private FlightPath strata$path;
     @Unique private FlightBias.Motion strata$motion;
     @Unique private FlightBias.Heading strata$sent;
@@ -39,5 +40,14 @@ abstract class PlayerLead implements FlightTracker {
         strata$sent=next;
         for(var queue:((SorterAccess)ticketThrottler).strata$queues().values())
             ((FlightBias)queue).strata$heading(next);
+        if(STRATA_GROUP){
+            var map=player.serverLevel().getChunkSource().chunkMap;
+            var sorter=((GenerationAccess)map).strata$generationSorter();
+            for(var entry:((SorterAccess)sorter).strata$queues().entrySet()){
+                if(entry.getKey() instanceof net.minecraft.util.thread.ProcessorHandle<?> handle
+                        && "worldgen".equals(handle.name()))
+                    ((FlightBias)entry.getValue()).strata$heading(next);
+            }
+        }
     }
 }

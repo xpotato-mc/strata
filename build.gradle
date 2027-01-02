@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.151'
 }
 group = 'dev.xpotato.mc'
-version = '0.64.0-alpha.41'
+version = '0.64.0-alpha.42'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 base.archivesName = 'strata-neoforge-1.21.1'
 def surveyBiome = providers.environmentVariable('STRATA_SPAWN_SURVEY').orNull
