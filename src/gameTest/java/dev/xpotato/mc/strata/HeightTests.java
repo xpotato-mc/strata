@@ -184,13 +184,25 @@ public final class HeightTests {
             chunk.setPersistedStatus(ChunkStatus.BIOMES);
             g.fillFromNoise(blender,state,structures,chunk).join();
             chunk.setPersistedStatus(ChunkStatus.NOISE);
-            g.buildSurface(chunk,new WorldGenerationContext(g,bounds),state,structures,biomes,registry,blender);
             var control=new ProtoChunk(chunk.getPos(),UpgradeData.EMPTY,bounds,registry,null);
             if(HeightBands.SHARE)HeightBands.prepare(registry,control.getSections());
             g.createBiomes(state,blender,structures,control).join();
             control.setPersistedStatus(ChunkStatus.BIOMES);
+            var refNoise=control.getOrCreateNoiseChunk(c->{throw new AssertionError("missing noise");});
+            ((CellGrid.Target)(Object)refNoise).strata$referenceGrid();
             g.fillFromNoise(blender,state,structures,control).join();
             control.setPersistedStatus(ChunkStatus.NOISE);
+            var fastNoise=chunk.getOrCreateNoiseChunk(c->{throw new AssertionError("missing noise");});
+            if(CellScratch.enabled() && !Boolean.getBoolean("strata.noGrid"))
+                h.assertTrue(((CellGrid.Target)(Object)fastNoise).strata$reuseBuffers(),"inactive grid");
+            for(int i=0;i<chunk.getSections().length;i++){
+                var left=chunk.getSections()[i];
+                var right=control.getSections()[i];
+                for(int k=0;k<4096;k++)
+                    if(left.getBlockState(k&15,k>>8,(k>>4)&15)!=right.getBlockState(k&15,k>>8,(k>>4)&15))
+                        throw new AssertionError("noise divergence "+i+" "+k);
+            }
+            g.buildSurface(chunk,new WorldGenerationContext(g,bounds),state,structures,biomes,registry,blender);
             SurfacePass.reference(()->g.buildSurface(control,new WorldGenerationContext(g,bounds),state,
                     structures,biomes,registry,blender));
             var cursor=new BlockPos.MutableBlockPos();

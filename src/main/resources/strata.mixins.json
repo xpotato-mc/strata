@@ -15,6 +15,7 @@
     "DryCells",
     "GridCorners",
     "GridFill",
+    "DensitySum",
     "RiverIceMixin",
     "TreeFeatureMixin",
     "MobCategoryMixin",
